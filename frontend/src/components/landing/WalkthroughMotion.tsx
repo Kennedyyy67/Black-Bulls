@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 // Load scroll effects separately so the landing content renders first.
-export default function LandingMotion({ scope }: { scope: RefObject<HTMLDivElement | null> }) {
+export default function WalkthroughMotion({ scope }: { scope: RefObject<HTMLElement | null> }) {
   useGSAP(() => {
     const motion = gsap.matchMedia();
 

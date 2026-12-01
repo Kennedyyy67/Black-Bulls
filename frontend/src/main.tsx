@@ -5,7 +5,7 @@ import App from "./App";
 import { SessionProvider } from "./lib/session";
 import { ToastProvider } from "./lib/toast";
 import "./styles/base.css";
-import "./styles/landing.css";
+import "./components/landing/landing.css";
 import "./styles/auth.css";
 import "./styles/dashboard.css";
 import "./styles/pages.css";
