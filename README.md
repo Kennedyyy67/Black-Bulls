@@ -52,7 +52,7 @@ On phones and portrait tablets, the dashboard switches to **Chat | Map** tabs.
 
 - **Never guessed.** Answers come verbatim from the service records. Off-topic questions get "I couldn't find that… and I won't guess", plus suggestions.
 - **Every value carries its status from the reference** (Fixed, Supplied, Waived, Variable, Estimate, Unverified). Cards show **Cited** only when a source is listed as verified, and **Source to check** otherwise.
-- **Map pins say how they were made:** supplied Plus Code, geocoded from the address, approximate, or near the district centre. 140 of the 180 barangay halls were geocoded with OpenStreetMap Nominatim (`npm run geocode --workspace backend`). The other 40 sit near their district centre and are flagged for admins to confirm.
+- **Map pins say how they were made:** supplied Plus Code, geocoded from the address, approximate, or the centre of the barangay. None of the 180 barangay-hall pins marks the hall itself yet. Each lies inside its own barangay's official boundary (NAMRIA, via PSA codes): a name match from OpenStreetMap Nominatim (`npm run geocode --workspace backend`) where that falls inside the boundary, otherwise a point inside the boundary. All are flagged for admins to confirm. Boundaries come from NAMRIA and PSA via [barangay-boundaries-repository](https://github.com/bendlikeabamboo/barangay-boundaries-repository) (MIT); `npm run boundary-pins --workspace backend -- <barangays.geojson>` regenerates the pins.
 
 ## Project structure
 

@@ -50,6 +50,15 @@ test("health and catalogue", async () => {
   assert.equal(o.body.offices.filter((x: { kind: string }) => x.kind === "barangay").length, 180);
 });
 
+test("every barangay hall has a pin inside Iloilo City, never the district-centre fallback", async () => {
+  const o = await call("/offices");
+  const halls = o.body.offices.filter((x: { kind: string }) => x.kind === "barangay");
+  const fallback = halls.filter((x: { coordSource: string }) => x.coordSource === "district-centroid");
+  assert.deepEqual(fallback.map((x: { id: string }) => x.id), []);
+  const outside = halls.filter((x: { lat: number; lng: number }) => !(x.lat > 10.65 && x.lat < 10.78 && x.lng > 122.48 && x.lng < 122.63));
+  assert.deepEqual(outside.map((x: { id: string }) => x.id), []);
+});
+
 test("ask returns a cited answer and refuses unknowns", async () => {
   const r = await call("/ask", { method: "POST", body: JSON.stringify({ question: "Magkano ang PSA birth certificate?" }) });
   assert.equal(r.body.type, "answer");
