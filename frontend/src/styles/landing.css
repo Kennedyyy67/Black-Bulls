@@ -484,6 +484,15 @@
   }
 }
 
+/* blur behind a sticky header repaints on every scroll frame; phones get a solid bar instead */
+@media (max-width: 900px) {
+  .landing-header {
+    background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 /* ── Mobile ── */
 @media (max-width: 720px) {
   .nav-cta {
