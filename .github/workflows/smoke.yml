@@ -1,0 +1,50 @@
+name: Production smoke test
+
+# Vercel reports each deployment back to GitHub. When a production deployment
+# succeeds, check that the live site and API actually answer.
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Deployment URL to check
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: ${{ github.event.inputs.url || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+    steps:
+      - name: Home page loads
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/")
+          echo "GET / -> $code"; test "$code" = 200
+
+      - name: Deep link falls back to the SPA
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/ask")
+          echo "GET /ask -> $code"; test "$code" = 200
+
+      - name: API health
+        run: |
+          body=$(curl -sf "$URL/api/health")
+          echo "$body"
+          echo "$body" | grep -q '"ok":true'
+          echo "$body" | grep -q '"services":19'
+
+      - name: Cited answer
+        run: |
+          body=$(curl -sf -X POST "$URL/api/ask" -H 'Content-Type: application/json' \
+            -d '{"question":"Pila ang bayad sa PSA birth certificate?"}')
+          echo "$body" | head -c 300; echo
+          echo "$body" | grep -q '"type":"answer"'
+          echo "$body" | grep -q '"psa-birth-certificate"'
