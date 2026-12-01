@@ -17,7 +17,9 @@ npm run dev
 
 Open **http://localhost:5173**. The API runs on http://localhost:8787 and Vite proxies `/api` to it.
 
-To try a production build on one port instead, run `npm start` and open http://localhost:8787.
+To try a production build on one port instead, run `GOVPATH_ADMIN_PASSWORD=<choose one> npm start` and open http://localhost:8787. Production mode never falls back to the demo admin password.
+
+**Live:** https://govpath-chi.vercel.app
 
 ### Demo accounts
 
@@ -86,6 +88,41 @@ Accounts, checklists and admin edits are stored in `backend/data/db.json` (git-i
 | GET | `/api/admin/overview` | Admin only |
 | PATCH | `/api/admin/offices/:id` | Admin only |
 | POST | `/api/admin/services/:id/verify` | Admin only |
+
+## Deployment and CI/CD
+
+**Hosting.** The Vercel project `govpath` is connected to this repository.
+
+- The frontend (`frontend/dist`) is served from Vercel's CDN.
+- The whole Express API runs as one Vercel Function, [api/index.ts](api/index.ts), in `sin1` (Singapore), the closest region to Iloilo.
+- [vercel.json](vercel.json) sends `/api/*` to the function, falls back to the single-page app for other routes, and sets security headers.
+
+**Continuous deployment.** Vercel's GitHub integration deploys automatically:
+
+- Every push to `main` goes to production.
+- Every other branch or pull request gets a preview URL.
+
+**Continuous integration.** Two GitHub Actions workflows:
+
+- [ci.yml](.github/workflows/ci.yml) runs on every push to `main` and every pull request. On Node 22 and 24 it runs `npm ci`, typechecks backend and frontend, runs the retrieval and API tests, and builds the frontend.
+- [smoke.yml](.github/workflows/smoke.yml) runs when Vercel reports a successful production deployment. It checks the home page, the SPA fallback, `/api/health`, and that a Hiligaynon question gets a cited answer. You can also run it by hand from the Actions tab with any URL.
+
+**Production environment variables** (Vercel → Project → Settings → Environment Variables):
+
+| Variable | Purpose |
+|---|---|
+| `BLOB_READ_WRITE_TOKEN` | Added automatically when a **private** Vercel Blob store is connected to the project. It persists accounts, checklists and admin edits. Without it, data lives in the function's `/tmp` and resets on cold starts, and `/api/health` reports `"storage":"file"` instead of `"blob"`. |
+| `GOVPATH_SESSION_SECRET` | A long random string for signing session cookies, so sign-ins stay valid across function instances. |
+| `GOVPATH_ADMIN_PASSWORD` | Creates `admin@govpath.local` (or `GOVPATH_ADMIN_EMAIL`) on first boot. Without it, production has no admin account. |
+
+To set them up from the CLI (run in the repo after `vercel link`):
+
+```bash
+vercel blob create-store govpath-data --access private --region sin1 -e production -e preview
+openssl rand -hex 32 | vercel env add GOVPATH_SESSION_SECRET production --sensitive
+vercel env add GOVPATH_ADMIN_PASSWORD production --sensitive   # type a strong password
+vercel deploy --prod                                           # or push to main
+```
 
 ## Notes and next steps
 
