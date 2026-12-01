@@ -146,21 +146,37 @@ export default function Landing() {
       </header>
 
       <main>
-        <div className="above-fold">
-        <section className="hero">
-          <span className="hero-pill">Smart Cities &amp; Civic Tech · Iloilo City</span>
-          <h1>Know exactly what to bring, what it costs, and how to get there.</h1>
-          <p>
-            GovPath answers your questions about Iloilo government offices — cited to the real Citizen's Charter, never
-            guessed — then maps and routes you there. No account needed.
-          </p>
-          <div className="hero-actions">
-            <Link className="btn-primary btn-lg" to="/ask">
-              Ask your question →
-            </Link>
-            <a className="btn-ghost btn-lg" href="#how">
-              See how it works
-            </a>
+        <section className="hero" aria-labelledby="hero-title">
+          <img
+            className="hero-landscape"
+            src="/images/iloilo-hero.webp"
+            alt=""
+            width="1536"
+            height="1024"
+            fetchPriority="high"
+          />
+          <div className="hero-content">
+            <h1 id="hero-title">A little clarity.<br />An easier city hall trip.</h1>
+            <p>
+              Know what to bring, what to pay, and where to go.
+              Get answers from official sources, with directions to the right office.
+            </p>
+            <div className="hero-actions">
+              <Link className="btn-primary btn-lg" to="/ask">
+                Ask your question <Icon name="arrow" size={18} />
+              </Link>
+              <a className="btn-ghost btn-lg" href="#how">
+                See how it works
+              </a>
+            </div>
+            <div className="hero-assurance">
+              <p>No account needed. Start with a question.</p>
+              <ul aria-label="GovPath features">
+                <li><Icon name="doc" size={17} /> Cited answers</li>
+                <li><Icon name="map" size={17} /> Mapped offices</li>
+                <li><Icon name="navigate" size={17} /> GPS directions</li>
+              </ul>
+            </div>
           </div>
         </section>
 
@@ -174,7 +190,6 @@ export default function Landing() {
             ))}
           </div>
         </section>
-        </div>
 
         <section id="solution" className="solution">
           <div className="section-inner">
