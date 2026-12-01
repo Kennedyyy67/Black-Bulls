@@ -1,0 +1,317 @@
+/**
+ * The GovPath API as an Express app with no listener, so it runs both as a local
+ * server (src/server.ts) and as a Vercel Function (api/index.ts).
+ */
+import express, { type NextFunction, type Request, type RequestHandler, type Response } from "express";
+import cookieParser from "cookie-parser";
+import { SERVICES, CATEGORY_LABELS } from "./data/services.js";
+import { DISTRICTS } from "./data/barangays.js";
+import type { Office } from "./data/types.js";
+import { ask } from "./lib/answer.js";
+import { allOffices, officeById, serviceById, serviceDTO } from "./lib/directory.js";
+import { route, type Mode } from "./lib/routing.js";
+import { audit, ConflictError, db, refresh, save, storageMode } from "./lib/store.js";
+import {
+  clearSession,
+  createUser,
+  ensureAdmin,
+  findUserByEmail,
+  issueSession,
+  publicUser,
+  rateLimit,
+  requireAdmin,
+  requireUser,
+  sessionMiddleware,
+  verifyPassword,
+} from "./lib/auth.js";
+
+/**
+ * Wrap an async handler: forward errors to Express (v4 doesn't), and when a save
+ * loses a race with another instance, reload the data and run the handler once more.
+ */
+function ah(fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>): RequestHandler {
+  return (req, res, next) => {
+    fn(req, res, next).catch(async (err) => {
+      if (err instanceof ConflictError && !res.headersSent) {
+        try {
+          await refresh();
+          await fn(req, res, next);
+          return;
+        } catch (again) {
+          return next(again);
+        }
+      }
+      next(err);
+    });
+  };
+}
+
+/** one-time boot (load data, seed admin); retried on the next request if it fails */
+let booting: Promise<void> | null = null;
+function boot(): Promise<void> {
+  booting ??= (async () => {
+    await refresh();
+    await ensureAdmin();
+  })().catch((err) => {
+    booting = null;
+    throw err;
+  });
+  return booting;
+}
+
+export const app = express();
+
+app.disable("x-powered-by");
+// behind Vercel's edge the client IP arrives in X-Forwarded-For; locally only trust the Vite proxy
+app.set("trust proxy", process.env.VERCEL ? true : "loopback");
+app.use(express.json({ limit: "32kb" }));
+app.use(cookieParser());
+
+const api = express.Router();
+
+// make every request see the latest shared data (a 304 round-trip when unchanged)
+api.use(
+  ah(async (req, _res, next) => {
+    await boot();
+    if (req.path !== "/route" && req.path !== "/health") await refresh();
+    next();
+  }),
+);
+api.use(sessionMiddleware);
+
+// ── Public: directory, services, Q&A, routing ────────────────────────────────
+
+api.get("/health", (_req, res) => {
+  res.json({ ok: true, services: SERVICES.length, offices: allOffices().length, storage: storageMode });
+});
+
+api.get("/services", (_req, res) => {
+  res.json({ categories: CATEGORY_LABELS, services: SERVICES.map(serviceDTO) });
+});
+
+api.get("/services/:id", (req, res) => {
+  const s = serviceById(req.params.id);
+  if (!s) return void res.status(404).json({ error: "No service with that id." });
+  res.json({ service: serviceDTO(s), office: officeById(s.officeId) });
+});
+
+api.get("/offices", (_req, res) => {
+  res.json({ districts: DISTRICTS, offices: allOffices() });
+});
+
+api.post("/ask", (req, res) => {
+  const question = typeof req.body?.question === "string" ? req.body.question.slice(0, 500) : "";
+  if (!question.trim()) return void res.status(400).json({ error: "Type a question first." });
+  const lastServiceId = typeof req.body?.lastServiceId === "string" ? req.body.lastServiceId : null;
+  const barangayId = typeof req.body?.barangayId === "string" ? req.body.barangayId : null;
+  res.json(ask({ question, lastServiceId, barangayId }));
+});
+
+function parsePoint(v: unknown): [number, number] | null {
+  if (typeof v !== "string") return null;
+  const [a, b] = v.split(",").map(Number);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return null;
+  return [a, b];
+}
+
+api.get(
+  "/route",
+  ah(async (req, res) => {
+    const from = parsePoint(req.query.from);
+    const to = parsePoint(req.query.to);
+    const mode: Mode = req.query.mode === "foot" ? "foot" : "car";
+    if (!from || !to) return void res.status(400).json({ error: "Expected from=lat,lng and to=lat,lng." });
+    res.json(await route(from, to, mode));
+  }),
+);
+
+// ── Accounts ─────────────────────────────────────────────────────────────────
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const authLimit = rateLimit(12, 60_000);
+
+api.get("/auth/me", (req, res) => {
+  res.json({ user: req.user ? publicUser(req.user) : null });
+});
+
+api.post(
+  "/auth/signup",
+  authLimit,
+  ah(async (req, res) => {
+    const email = String(req.body?.email ?? "").trim();
+    const password = String(req.body?.password ?? "");
+    if (!EMAIL_RE.test(email)) return void res.status(400).json({ error: "Enter a valid email address.", field: "email" });
+    if (password.length < 8)
+      return void res.status(400).json({ error: "Use at least 8 characters for your password.", field: "password" });
+    if (findUserByEmail(email))
+      return void res.status(409).json({ error: "An account with this email already exists. Log in instead.", field: "email" });
+    const user = await createUser(email, password);
+    issueSession(res, user);
+    res.status(201).json({ user: publicUser(user) });
+  }),
+);
+
+api.post(
+  "/auth/login",
+  authLimit,
+  ah(async (req, res) => {
+    const email = String(req.body?.email ?? "").trim();
+    const password = String(req.body?.password ?? "");
+    const user = findUserByEmail(email);
+    if (!user || !(await verifyPassword(user, password)))
+      return void res.status(401).json({ error: "That email and password don't match an account." });
+    issueSession(res, user);
+    res.json({ user: publicUser(user) });
+  }),
+);
+
+api.post("/auth/logout", (_req, res) => {
+  clearSession(res);
+  res.json({ ok: true });
+});
+
+// ── Saved checklist (signed-in only) ─────────────────────────────────────────
+
+function checklistFor(userId: string) {
+  return (db.checklists[userId] ??= []);
+}
+
+function checklistView(userId: string) {
+  return checklistFor(userId)
+    .map((item) => {
+      const s = serviceById(item.serviceId);
+      if (!s) return null;
+      const office = s.officeId === "barangay" ? officeById(item.barangayId ?? null) : officeById(s.officeId);
+      return { ...item, service: serviceDTO(s), office };
+    })
+    .filter(Boolean);
+}
+
+api.get("/checklist", requireUser, (req, res) => {
+  res.json({ items: checklistView(req.user!.id) });
+});
+
+api.post(
+  "/checklist",
+  requireUser,
+  ah(async (req, res) => {
+    const serviceId = String(req.body?.serviceId ?? "");
+    if (!serviceById(serviceId)) return void res.status(400).json({ error: "Unknown service." });
+    const list = checklistFor(req.user!.id);
+    const barangayId = typeof req.body?.barangayId === "string" ? req.body.barangayId : null;
+    const existing = list.find((i) => i.serviceId === serviceId);
+    if (existing) {
+      if (barangayId) existing.barangayId = barangayId;
+    } else {
+      list.unshift({ serviceId, checked: [], barangayId, addedAt: new Date().toISOString() });
+    }
+    await save();
+    res.status(existing ? 200 : 201).json({ items: checklistView(req.user!.id) });
+  }),
+);
+
+api.patch(
+  "/checklist/:serviceId",
+  requireUser,
+  ah(async (req, res) => {
+    const list = checklistFor(req.user!.id);
+    const item = list.find((i) => i.serviceId === req.params.serviceId);
+    if (!item) return void res.status(404).json({ error: "That service isn't on your checklist." });
+    const s = serviceById(item.serviceId)!;
+    if (Array.isArray(req.body?.checked)) {
+      const valid = new Set(s.requirements.map((r) => r.label));
+      item.checked = (req.body.checked as unknown[]).filter((x): x is string => typeof x === "string" && valid.has(x));
+    }
+    if (typeof req.body?.barangayId === "string" || req.body?.barangayId === null) item.barangayId = req.body.barangayId;
+    await save();
+    res.json({ items: checklistView(req.user!.id) });
+  }),
+);
+
+api.delete(
+  "/checklist/:serviceId",
+  requireUser,
+  ah(async (req, res) => {
+    db.checklists[req.user!.id] = checklistFor(req.user!.id).filter((i) => i.serviceId !== req.params.serviceId);
+    await save();
+    res.json({ items: checklistView(req.user!.id) });
+  }),
+);
+
+// ── Admin: office data ───────────────────────────────────────────────────────
+
+const EDITABLE: Array<keyof Office> = ["name", "shortName", "address", "phone", "lat", "lng", "note", "lastVerified"];
+
+api.get("/admin/overview", requireAdmin, (_req, res) => {
+  res.json({
+    offices: allOffices(),
+    services: SERVICES.map(serviceDTO),
+    users: db.users.length,
+    audit: db.audit.slice(0, 25),
+  });
+});
+
+api.patch(
+  "/admin/offices/:id",
+  requireAdmin,
+  ah(async (req, res) => {
+    const office = officeById(req.params.id);
+    if (!office) return void res.status(404).json({ error: "No office with that id." });
+    const patch: Partial<Office> = {};
+    for (const key of EDITABLE) {
+      if (!(key in (req.body ?? {}))) continue;
+      const v = req.body[key];
+      if (key === "lat" || key === "lng") {
+        const n = Number(v);
+        const limit = key === "lat" ? 90 : 180;
+        if (!Number.isFinite(n) || Math.abs(n) > limit)
+          return void res
+            .status(400)
+            .json({ error: `${key === "lat" ? "Latitude" : "Longitude"} must be a number.`, field: key });
+        (patch as Record<string, unknown>)[key] = n;
+      } else if (key === "lastVerified") {
+        if (v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(v)))
+          return void res.status(400).json({ error: "Use a YYYY-MM-DD date.", field: key });
+        patch.lastVerified = v;
+      } else {
+        const s = String(v ?? "").trim();
+        if ((key === "name" || key === "address") && !s)
+          return void res.status(400).json({ error: "This field can't be empty.", field: key });
+        (patch as Record<string, unknown>)[key] = s.slice(0, 400);
+      }
+    }
+    if ("lat" in patch || "lng" in patch) patch.coordSource = "approximate";
+    db.officeOverrides[office.id] = { ...(db.officeOverrides[office.id] ?? {}), ...patch };
+    audit(req.user!.email, "office.update", office.id);
+    await save();
+    res.json({ office: officeById(office.id) });
+  }),
+);
+
+api.post(
+  "/admin/services/:id/verify",
+  requireAdmin,
+  ah(async (req, res) => {
+    const s = serviceById(req.params.id);
+    if (!s) return void res.status(404).json({ error: "No service with that id." });
+    const date = new Date().toISOString().slice(0, 10);
+    db.serviceVerifications[s.id] = { date, by: req.user!.email };
+    audit(req.user!.email, "service.verify", s.id);
+    await save();
+    res.json({ service: serviceDTO(s) });
+  }),
+);
+
+app.use("/api", api);
+app.use("/api", (_req, res) => res.status(404).json({ error: "Not found." }));
+
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);
+  if (err instanceof ConflictError) {
+    res.status(409).json({ error: err.message });
+    return;
+  }
+  res.status(500).json({ error: "Something went wrong on our side. Please try again." });
+});
+
+export default app;

@@ -1,0 +1,145 @@
+/**
+ * Persistence for accounts, saved checklists and admin edits.
+ *
+ * - Local / single process: a JSON file (backend/data/db.json), kept in memory.
+ * - Vercel (BLOB_READ_WRITE_TOKEN set): one private Vercel Blob. Every API request
+ *   re-reads it (a cheap 304 when unchanged) so all serverless instances agree, and
+ *   writes use the blob's ETag so concurrent updates are detected, not lost.
+ */
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomBytes } from "node:crypto";
+import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
+import type { Office } from "../data/types.js";
+
+export interface User {
+  id: string;
+  email: string;
+  passwordHash: string;
+  role: "resident" | "admin";
+  createdAt: string;
+}
+
+export interface ChecklistItem {
+  serviceId: string;
+  /** requirement labels the resident has ticked off */
+  checked: string[];
+  /** for barangay services: which hall the resident picked */
+  barangayId?: string | null;
+  addedAt: string;
+}
+
+export interface AuditEntry {
+  at: string;
+  by: string;
+  action: string;
+  target: string;
+}
+
+export interface DB {
+  secret: string;
+  users: User[];
+  checklists: Record<string, ChecklistItem[]>;
+  officeOverrides: Record<string, Partial<Office>>;
+  serviceVerifications: Record<string, { date: string; by: string }>;
+  audit: AuditEntry[];
+}
+
+/** thrown when another instance saved first; the request is retried once */
+export class ConflictError extends Error {
+  constructor() {
+    super("GovPath data changed while saving. Please try again.");
+  }
+}
+
+const here = dirname(fileURLToPath(import.meta.url));
+const USE_BLOB = !!process.env.BLOB_READ_WRITE_TOKEN;
+const BLOB_PATH = process.env.GOVPATH_BLOB_PATH ?? "govpath/db.json";
+const DATA_DIR =
+  process.env.GOVPATH_DATA_DIR ?? (process.env.VERCEL ? "/tmp/govpath" : join(here, "../../data"));
+const FILE = join(DATA_DIR, "db.json");
+
+export const storageMode: "blob" | "file" = USE_BLOB ? "blob" : "file";
+
+function empty(): DB {
+  return {
+    secret: randomBytes(32).toString("hex"),
+    users: [],
+    checklists: {},
+    officeOverrides: {},
+    serviceVerifications: {},
+    audit: [],
+  };
+}
+
+/** the live database object — always mutated in place so imports stay valid */
+export const db: DB = empty();
+let etag: string | null = null;
+
+function replace(data: Partial<DB>): void {
+  const next = { ...empty(), ...data };
+  Object.assign(db, next);
+}
+
+function loadFile(): void {
+  if (!existsSync(FILE)) return;
+  try {
+    replace(JSON.parse(readFileSync(FILE, "utf8")));
+  } catch {
+    console.warn(`[store] ${FILE} is unreadable — starting fresh (the old file is left untouched).`);
+  }
+}
+
+if (!USE_BLOB) {
+  loadFile();
+  if (process.env.VERCEL) {
+    console.warn("[store] BLOB_READ_WRITE_TOKEN is not set — data lives in /tmp and resets on cold starts.");
+  }
+}
+
+/** pull the latest copy (blob mode); a no-op for the local file */
+export async function refresh(): Promise<void> {
+  if (!USE_BLOB) return;
+  const res = await get(BLOB_PATH, { access: "private", useCache: false, ...(etag ? { ifNoneMatch: etag } : {}) });
+  if (!res) return; // not created yet — first save will create it
+  if (res.statusCode === 304) return;
+  const text = await new Response(res.stream).text();
+  replace(JSON.parse(text));
+  etag = res.blob.etag;
+}
+
+export async function save(): Promise<void> {
+  const body = JSON.stringify(db, null, 2);
+  if (USE_BLOB) {
+    try {
+      const res = await put(BLOB_PATH, body, {
+        access: "private",
+        contentType: "application/json",
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+        ...(etag ? { ifMatch: etag } : {}),
+      });
+      etag = res.etag;
+    } catch (err) {
+      if (err instanceof BlobPreconditionFailedError) throw new ConflictError();
+      throw err;
+    }
+    return;
+  }
+  mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = `${FILE}.tmp`;
+  writeFileSync(tmp, body);
+  renameSync(tmp, FILE);
+}
+
+export function audit(by: string, action: string, target: string): void {
+  db.audit.unshift({ at: new Date().toISOString(), by, action, target });
+  db.audit = db.audit.slice(0, 200);
+}
+
+/** signing key for session cookies: env override in production, else persisted with the data */
+export function sessionSecret(): string {
+  return process.env.GOVPATH_SESSION_SECRET || db.secret;
+}

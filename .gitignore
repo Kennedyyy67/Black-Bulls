@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+vendor/
+venv/
+.venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+out/
+.next/
+coverage/
+
+# Caches
+.cache/
+__pycache__/
+*.py[cod]
+
+# Logs
+*.log
+logs/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# GovPath local data (accounts, checklists, admin edits)
+backend/data/
+*.tmp
+/.gstack/
+
+# Vercel
+.vercel
+.env*.local
+
+# Local AI/editor tooling
+.gemini/
+.impeccable/

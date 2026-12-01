@@ -1,0 +1,126 @@
+/**
+ * End-to-end API checks against a real Express listener with a throwaway data dir.
+ * Routing is left out on purpose: it calls a public OSRM server and CI shouldn't depend on it.
+ */
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+
+const dataDir = mkdtempSync(join(tmpdir(), "govpath-test-"));
+process.env.GOVPATH_DATA_DIR = dataDir;
+process.env.GOVPATH_ADMIN_EMAIL = "admin@test.local";
+process.env.GOVPATH_ADMIN_PASSWORD = "test-admin-password";
+delete process.env.BLOB_READ_WRITE_TOKEN;
+
+let server: Server;
+let base = "";
+
+before(async () => {
+  const { app } = await import("../src/app.js");
+  server = app.listen(0);
+  await new Promise((r) => server.once("listening", r));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
+});
+
+after(() => {
+  server?.close();
+  rmSync(dataDir, { recursive: true, force: true });
+});
+
+async function call(path: string, init: RequestInit & { cookie?: string } = {}) {
+  const res = await fetch(base + path, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init.cookie ? { Cookie: init.cookie } : {}) },
+  });
+  const body = await res.json();
+  return { status: res.status, body, cookie: res.headers.get("set-cookie")?.split(";")[0] ?? "" };
+}
+
+test("health and catalogue", async () => {
+  const h = await call("/health");
+  assert.equal(h.status, 200);
+  assert.equal(h.body.services, 19);
+  const s = await call("/services");
+  assert.equal(s.body.services.length, 19);
+  const o = await call("/offices");
+  assert.equal(o.body.offices.filter((x: { kind: string }) => x.kind === "barangay").length, 180);
+});
+
+test("ask returns a cited answer and refuses unknowns", async () => {
+  const r = await call("/ask", { method: "POST", body: JSON.stringify({ question: "Magkano ang PSA birth certificate?" }) });
+  assert.equal(r.body.type, "answer");
+  assert.equal(r.body.service.id, "psa-birth-certificate");
+  assert.equal(r.body.language, "fil");
+  const n = await call("/ask", { method: "POST", body: JSON.stringify({ question: "best lechon in town" }) });
+  assert.equal(n.body.type, "nomatch");
+  const bad = await call("/ask", { method: "POST", body: JSON.stringify({ question: "  " }) });
+  assert.equal(bad.status, 400);
+});
+
+test("accounts and checklist", async () => {
+  const weak = await call("/auth/signup", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "short" }) });
+  assert.equal(weak.status, 400);
+
+  const anon = await call("/checklist");
+  assert.equal(anon.status, 401);
+
+  const su = await call("/auth/signup", {
+    method: "POST",
+    body: JSON.stringify({ email: "resident@test.local", password: "resident-pass-1" }),
+  });
+  assert.equal(su.status, 201);
+  assert.ok(su.cookie.startsWith("gp_session="));
+
+  const dup = await call("/auth/signup", {
+    method: "POST",
+    body: JSON.stringify({ email: "resident@test.local", password: "resident-pass-1" }),
+  });
+  assert.equal(dup.status, 409);
+
+  const saved = await call("/checklist", { method: "POST", cookie: su.cookie, body: JSON.stringify({ serviceId: "psa-cenomar" }) });
+  assert.equal(saved.status, 201);
+  assert.equal(saved.body.items.length, 1);
+
+  const ticked = await call("/checklist/psa-cenomar", {
+    method: "PATCH",
+    cookie: su.cookie,
+    body: JSON.stringify({ checked: ["Valid ID or authorization", "not a real requirement"] }),
+  });
+  assert.deepEqual(ticked.body.items[0].checked, ["Valid ID or authorization"]);
+
+  const forbidden = await call("/admin/overview", { cookie: su.cookie });
+  assert.equal(forbidden.status, 403);
+
+  const removed = await call("/checklist/psa-cenomar", { method: "DELETE", cookie: su.cookie });
+  assert.equal(removed.body.items.length, 0);
+});
+
+test("admin can edit office data", async () => {
+  const bad = await call("/auth/login", { method: "POST", body: JSON.stringify({ email: "admin@test.local", password: "nope" }) });
+  assert.equal(bad.status, 401);
+  const li = await call("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email: "admin@test.local", password: "test-admin-password" }),
+  });
+  assert.equal(li.status, 200);
+  assert.equal(li.body.user.role, "admin");
+
+  const edit = await call("/admin/offices/psa-iloilo", {
+    method: "PATCH",
+    cookie: li.cookie,
+    body: JSON.stringify({ phone: "(033) 123-4567", lat: "10.7" }),
+  });
+  assert.equal(edit.status, 200);
+  assert.equal(edit.body.office.phone, "(033) 123-4567");
+  assert.equal(edit.body.office.lat, 10.7);
+
+  const invalid = await call("/admin/offices/psa-iloilo", { method: "PATCH", cookie: li.cookie, body: JSON.stringify({ lat: "north" }) });
+  assert.equal(invalid.status, 400);
+
+  const verify = await call("/admin/services/psa-cenomar/verify", { method: "POST", cookie: li.cookie });
+  assert.equal(verify.body.service.verifiedByAdmin.by, "admin@test.local");
+});
