@@ -102,10 +102,10 @@ export default function Landing() {
               Sign in
             </Link>
           )}
-          <Link to="/ask" className="nav-cta">
-            Ask a question
-          </Link>
         </nav>
+        <Link to="/ask" className="nav-cta landing-header-cta">
+          Ask a question
+        </Link>
         <div className="landing-nav-mobile">
           <Link to="/ask" className="nav-cta">
             Ask
@@ -147,14 +147,36 @@ export default function Landing() {
 
       <main>
         <section className="hero" aria-labelledby="hero-title">
-          <img
-            className="hero-landscape"
-            src="/images/iloilo-hero.webp"
-            alt=""
-            width="1536"
-            height="1024"
-            fetchPriority="high"
-          />
+          <div className="hero-scene" aria-hidden="true">
+            <img
+              className="hero-landscape"
+              src="/images/hero-route-background.webp"
+              alt=""
+              width="3840"
+              height="2160"
+              fetchPriority="high"
+            />
+            <div className="hero-stop hero-stop-chat">
+              <img src="/images/hero-route-chat.webp" alt="" width="900" height="689" />
+              <span className="hero-stop-pin" />
+            </div>
+            <div className="hero-stop hero-stop-list-first">
+              <img src="/images/hero-route-list.webp" alt="" width="863" height="1013" />
+              <span className="hero-stop-pin" />
+            </div>
+            <div className="hero-stop hero-stop-list-middle">
+              <img src="/images/hero-route-list.webp" alt="" width="863" height="1013" />
+              <span className="hero-stop-pin" />
+            </div>
+            <div className="hero-stop hero-stop-list-last">
+              <img src="/images/hero-route-list.webp" alt="" width="863" height="1013" />
+              <span className="hero-stop-pin" />
+            </div>
+            <div className="hero-stop hero-stop-hall">
+              <img src="/images/hero-route-hall.webp" alt="" width="900" height="628" />
+              <span className="hero-stop-pin" />
+            </div>
+          </div>
           <div className="hero-content">
             <h1 id="hero-title">A little clarity.<br />An easier city hall trip.</h1>
             <p>
@@ -170,7 +192,6 @@ export default function Landing() {
               </a>
             </div>
             <div className="hero-assurance">
-              <p>No account needed. Start with a question.</p>
               <ul aria-label="GovPath features">
                 <li><Icon name="doc" size={17} /> Cited answers</li>
                 <li><Icon name="map" size={17} /> Mapped offices</li>

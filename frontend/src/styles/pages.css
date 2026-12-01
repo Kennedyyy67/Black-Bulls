@@ -210,7 +210,7 @@
   transition: background-color 0.15s;
 }
 .check-list label:hover {
-  background: #f7f8fb;
+  background: var(--panel);
 }
 .check-list input:focus-visible + label {
   box-shadow: var(--focus);
@@ -348,7 +348,7 @@
   padding: 22px;
   border-radius: 14px;
   border: 1px dashed #b9c6d8;
-  background: #f6f8fb;
+  background: var(--panel);
 }
 .add-card h2 {
   font-family: var(--display);
@@ -450,7 +450,7 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--muted);
-  background: #f7f8fb;
+  background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
 .data-table td {
@@ -462,7 +462,7 @@
   border-bottom: 0;
 }
 .data-table tbody tr:hover {
-  background: #fafbfd;
+  background: var(--bg);
 }
 .cell-title {
   font-weight: 700;

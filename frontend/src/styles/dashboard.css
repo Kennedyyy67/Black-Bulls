@@ -478,7 +478,7 @@
   display: none;
 }
 .answer-details summary:hover {
-  background: #f7f8fb;
+  background: var(--panel);
 }
 .answer-details summary svg {
   margin-left: auto;
@@ -639,7 +639,7 @@
   padding: 11px 14px;
   border-radius: 10px;
   border: 1px dashed #b9c6d8;
-  background: #f7f9fc;
+  background: var(--bg);
   color: var(--ink);
   font-size: 13.5px;
   text-align: left;
@@ -706,6 +706,7 @@
   padding: 0 20px;
 }
 .composer-hint {
+  font-family: var(--supporting);
   max-width: 860px;
   margin: 8px auto 0;
   font-size: 12px;
@@ -967,6 +968,7 @@
   line-height: 1.35;
 }
 .foot-office-meta {
+  font-family: var(--supporting);
   font-size: 12px;
   color: var(--muted);
 }
@@ -1119,7 +1121,7 @@
   color: var(--ink);
 }
 .nav-steps button:hover {
-  background: #f7f8fb;
+  background: var(--panel);
 }
 .nav-steps .is-current button {
   background: var(--accent-soft);
@@ -1141,7 +1143,7 @@
   font-family: var(--body);
   background: var(--map-bg);
 }
-/* mute the OSM basemap toward the mockup's cool grey map (#dde3ea) so pins carry the colour */
+/* mute the OSM basemap toward the mockup's mist-blue map surface so pins carry the colour */
 .leaflet-tile-pane {
   filter: grayscale(0.92) sepia(0.12) hue-rotate(185deg) saturate(0.9) brightness(1.06) contrast(0.88);
 }

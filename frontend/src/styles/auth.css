@@ -86,7 +86,7 @@
   padding: 18px;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--panel);
   box-shadow: var(--shadow-md);
 }
 .auth-preview-head {
