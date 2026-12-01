@@ -17,6 +17,7 @@ import {
   hasPin,
   haversine,
 } from "../lib/format";
+import { NEED_LABEL, suggestProviders } from "../lib/providers";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
@@ -149,6 +150,7 @@ export default function Dashboard() {
   }, [msgs[msgs.length - 1]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const halls = useMemo(() => offices.filter((o) => o.kind === "barangay"), [offices]);
+  const providerOffices = useMemo(() => offices.filter((o) => o.kind === "driving-school" || o.kind === "clinic"), [offices]);
   const govCount = useMemo(() => offices.filter((o) => o.kind === "government").length, [offices]);
   const activeMsg = msgs.find((m) => m.id === activeId && "kind" in m && m.kind === "answer") as
     | Extract<Msg, { kind: "answer" }>
@@ -156,6 +158,13 @@ export default function Dashboard() {
   const answerOffice = activeMsg ? activeMsg.data.barangay ?? (activeMsg.data.office?.kind === "online" ? null : activeMsg.data.office) : null;
   const focus = override ?? answerOffice;
   const savedIds = useMemo(() => new Set(checklist.map((c) => c.serviceId)), [checklist]);
+  const activeOffice = activeMsg?.data.office;
+  const providerOrigin: [number, number] =
+    start && start.kind !== "sample" ? start.point : hasPin(activeOffice) ? [activeOffice.lat, activeOffice.lng] : ILOILO_CENTER;
+  const mapSuggest = useMemo(
+    () => (activeMsg ? suggestProviders(activeMsg.data.service.id, providerOffices, providerOrigin) : []),
+    [activeMsg?.data.service.id, providerOffices, providerOrigin[0], providerOrigin[1]], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const resetRoute = useCallback(() => {
     setRouteState({ status: "idle" });
@@ -539,6 +548,17 @@ export default function Dashboard() {
                         const title = id === m.data.service.id ? m.data.service.title : undefined;
                         void askService(id, { echo: title ?? m.data.alternatives.find((a) => a.id === id)?.title ?? "Show the related service" });
                       }}
+                      providers={providerOffices}
+                      providerFrom={start && start.kind !== "sample" ? { point: start.point, label: start.label.toLowerCase() } : null}
+                      onProvider={(o) => {
+                        setLayers((l) => ({ ...l, providers: true }));
+                        setActiveId(m.id);
+                        setOverride(o);
+                        if (!split) {
+                          setTab("map");
+                          setFitKey((k) => k + 1);
+                        }
+                      }}
                       onShowProviders={() => {
                         setLayers((l) => ({ ...l, providers: true }));
                         setActiveId(m.id);
@@ -635,6 +655,30 @@ export default function Dashboard() {
               <div className="map-overlay-msg">
                 <Icon name="alert" size={16} /> Office pins couldn't load. Is the GovPath API running?
               </div>
+            )}
+            {mapSuggest.length > 0 && (
+              <details className="map-suggest" key={`${activeId}-${split}`} open={split}>
+                <summary>Suggested near {start && start.kind !== "sample" ? "you" : activeOffice?.shortName ?? "the city centre"}</summary>
+                {mapSuggest.map((g) => (
+                  <div key={g.kind}>
+                    <div className="map-suggest-kind">{NEED_LABEL[g.kind].split(" · ")[0]}</div>
+                    {g.items.map(({ o, d }) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        className={focus?.id === o.id ? "is-on" : ""}
+                        onClick={() => {
+                          setLayers((l) => ({ ...l, providers: true }));
+                          setOverride(o);
+                        }}
+                      >
+                        <span>{o.shortName}</span>
+                        <span>{formatDistance(d)}</span>
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </details>
             )}
             {picking && (
               <div className="pick-banner">
