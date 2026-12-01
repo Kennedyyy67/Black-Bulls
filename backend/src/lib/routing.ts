@@ -3,7 +3,9 @@
  * If OSRM is unreachable we fall back to a clearly-labelled straight-line estimate
  * rather than failing the resident.
  */
-export type Mode = "car" | "foot";
+/** car and foot come from OSRM; commute (jeepney) is worked out locally in commute.ts */
+export type Mode = "car" | "foot" | "commute";
+type OsrmMode = Exclude<Mode, "commute">;
 
 export interface RouteStep {
   instruction: string;
@@ -14,7 +16,7 @@ export interface RouteStep {
 }
 
 export interface RouteResult {
-  source: "osrm" | "estimate";
+  source: "osrm" | "estimate" | "jeepney";
   mode: Mode;
   distance: number; // metres
   duration: number; // seconds
@@ -79,7 +81,7 @@ function describe(step: OsrmStep, isLast: boolean): string {
   }
 }
 
-function estimate(from: [number, number], to: [number, number], mode: Mode): RouteResult {
+function estimate(from: [number, number], to: [number, number], mode: OsrmMode): RouteResult {
   const distance = haversine(from, to) * 1.3; // road-network detour factor
   const speed = mode === "car" ? 22 / 3.6 : 4.8 / 3.6; // city traffic / walking, m/s
   return {
@@ -95,7 +97,7 @@ function estimate(from: [number, number], to: [number, number], mode: Mode): Rou
   };
 }
 
-export async function route(from: [number, number], to: [number, number], mode: Mode): Promise<RouteResult> {
+export async function route(from: [number, number], to: [number, number], mode: OsrmMode): Promise<RouteResult> {
   const key = `${mode}:${from.map((n) => n.toFixed(5))}:${to.map((n) => n.toFixed(5))}`;
   const hit = cache.get(key);
   if (hit) return hit;

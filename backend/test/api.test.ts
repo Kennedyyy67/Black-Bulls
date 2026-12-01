@@ -124,3 +124,19 @@ test("admin can edit office data", async () => {
   const verify = await call("/admin/services/psa-cenomar/verify", { method: "POST", cookie: li.cookie });
   assert.equal(verify.body.service.verifiedByAdmin.by, "admin@test.local");
 });
+
+test("commute mode returns a jeepney route, or a plain 404 when none is mapped", async () => {
+  const ok = await call("/route?from=10.69683,122.54628&to=10.69262,122.57262&mode=commute");
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.source, "jeepney");
+  const none = await call("/route?from=10.6,122.5&to=10.69262,122.57262&mode=commute");
+  assert.equal(none.status, 404);
+  assert.match(none.body.error, /jeepney/);
+  assert.equal((await call("/health")).body.jeepneyRoutes, 30);
+});
+
+test("commute mode says so when you are already at the office", async () => {
+  const same = await call("/route?from=10.69262,122.57262&to=10.69262,122.57262&mode=commute");
+  assert.equal(same.status, 400);
+  assert.match(same.body.error, /already/);
+});

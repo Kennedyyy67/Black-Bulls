@@ -9,6 +9,8 @@ import { DISTRICTS } from "./data/barangays.js";
 import type { Office } from "./data/types.js";
 import { ask } from "./lib/answer.js";
 import { allOffices, officeById, serviceById, serviceDTO } from "./lib/directory.js";
+import { commuteRoute } from "./lib/commute.js";
+import { JEEPNEY_ROUTES } from "./data/jeepney-routes.js";
 import { route, type Mode } from "./lib/routing.js";
 import { audit, ConflictError, db, refresh, save, storageMode } from "./lib/store.js";
 import {
@@ -82,7 +84,7 @@ api.use(sessionMiddleware);
 // ── Public: directory, services, Q&A, routing ────────────────────────────────
 
 api.get("/health", (_req, res) => {
-  res.json({ ok: true, services: SERVICES.length, offices: allOffices().length, storage: storageMode });
+  res.json({ ok: true, services: SERVICES.length, offices: allOffices().length, jeepneyRoutes: JEEPNEY_ROUTES.length, storage: storageMode });
 });
 
 api.get("/services", (_req, res) => {
@@ -119,8 +121,18 @@ api.get(
   ah(async (req, res) => {
     const from = parsePoint(req.query.from);
     const to = parsePoint(req.query.to);
-    const mode: Mode = req.query.mode === "foot" ? "foot" : "car";
+    const mode: Mode = req.query.mode === "foot" || req.query.mode === "commute" ? req.query.mode : "car";
     if (!from || !to) return void res.status(400).json({ error: "Expected from=lat,lng and to=lat,lng." });
+    if (mode === "commute") {
+      if (Math.hypot((from[0] - to[0]) * 110_600, (from[1] - to[1]) * 109_300) < 30)
+        return void res.status(400).json({ error: "You're already at the office." });
+      const ride = commuteRoute(from, to);
+      if (!ride)
+        return void res.status(404).json({
+          error: "No mapped jeepney route links these two places within walking distance. Try Car or Walk.",
+        });
+      return void res.json(ride);
+    }
     res.json(await route(from, to, mode));
   }),
 );
