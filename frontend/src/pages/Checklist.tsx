@@ -52,21 +52,47 @@ export default function Checklist() {
     return (
       <div className="page">
         <AppHeader />
-        <main className="page-main page-center">
-          <div className="empty-card">
-            <div className="icon-circle">
-              <Icon name="list" size={22} />
+        <main className="page-main">
+          <div className="page-head">
+            <div>
+              <span className="eyebrow">Saved across visits</span>
+              <h1>Your checklist</h1>
+              <p>Keep every document you need in one place, and tick them off as you gather them before your trip.</p>
             </div>
-            <h1>Your checklist lives in your account</h1>
-            <p>Sign in to save services and tick off documents as you gather them. Asking, the map and routing all work without an account.</p>
-            <div className="empty-actions">
-              <Link to="/auth?next=%2Fchecklist" className="btn-primary">
-                Sign in or create account
-              </Link>
-              <Link to="/ask" className="btn-ghost">
-                Ask a question instead
-              </Link>
+          </div>
+          <div className="checklist-grid">
+            <div className="cta-card">
+              <div className="icon-circle">
+                <Icon name="list" size={22} />
+              </div>
+              <h2>Your checklist lives in your account</h2>
+              <p>Asking, the map and routing all work without one. Sign in only if you want your documents saved for next time.</p>
+              <ol className="cta-steps">
+                <li>
+                  <span className="step-num">1</span>
+                  <span>Ask about the service you need</span>
+                </li>
+                <li>
+                  <span className="step-num">2</span>
+                  <span>
+                    Tap <strong>Save to checklist</strong> on the answer card
+                  </span>
+                </li>
+                <li>
+                  <span className="step-num">3</span>
+                  <span>Tick off each document as you get it</span>
+                </li>
+              </ol>
+              <div className="cta-actions">
+                <Link to="/auth?next=%2Fchecklist" className="btn-primary">
+                  Sign in or create account
+                </Link>
+                <Link to="/ask" className="btn-ghost">
+                  Ask a question instead
+                </Link>
+              </div>
             </div>
+            <SamplePreview />
           </div>
         </main>
       </div>
@@ -139,20 +165,23 @@ export default function Checklist() {
         )}
 
         {checklist.length === 0 ? (
-          <div className="empty-card">
-            <div className="icon-circle">
-              <Icon name="bookmark" size={22} />
+          <div className="checklist-grid">
+            <div className="cta-card">
+              <div className="icon-circle">
+                <Icon name="bookmark" size={22} />
+              </div>
+              <h2>Nothing saved yet</h2>
+              <p>Ask about a service and tap “Save to checklist” on the answer card. It shows up here with every document to bring.</p>
+              <div className="cta-actions">
+                <Link to="/ask?q=What%20do%20I%20need%20for%20a%20barangay%20clearance%3F" className="btn-primary">
+                  Try: barangay clearance
+                </Link>
+                <Link to="/ask" className="btn-ghost">
+                  Ask your own question
+                </Link>
+              </div>
             </div>
-            <h2>Nothing saved yet</h2>
-            <p>Ask about a service and tap “Save to checklist” on the answer card. It will show up here with every document to bring.</p>
-            <div className="empty-actions">
-              <Link to="/ask?q=What%20do%20I%20need%20for%20a%20barangay%20clearance%3F" className="btn-primary">
-                Try: barangay clearance
-              </Link>
-              <Link to="/ask" className="btn-ghost">
-                Ask your own question
-              </Link>
-            </div>
+            <AddMore catalog={catalog} saved={new Set()} />
           </div>
         ) : (
           <div className="checklist-grid">
@@ -262,5 +291,58 @@ function AddMore({ catalog, saved }: { catalog: Service[]; saved: Set<string> })
         Ask about something else
       </Link>
     </aside>
+  );
+}
+
+/** A non-interactive example so signed-out visitors can see what they'd get. */
+function SamplePreview() {
+  const items: Array<[string, "Mandatory" | "Conditional", boolean]> = [
+    ["Valid government-issued ID", "Conditional", true],
+    ["Proof of residency", "Conditional", true],
+    ["Purpose-specific supporting document", "Conditional", false],
+  ];
+  return (
+    <article className="check-card sample-card" aria-label="Example checklist">
+      <span className="sample-badge">Example</span>
+      <div className="check-head">
+        <div>
+          <h2>Barangay Clearance for Personal Use</h2>
+          <div className="check-office">
+            <Icon name="pin" size={14} />
+            Barangay Tabuc Suba Hall, Jaro
+          </div>
+        </div>
+      </div>
+      <div className="progress">
+        <div className="progress-bar">
+          <span style={{ width: "67%" }} />
+        </div>
+        <span className="progress-text">2 of 3 ready</span>
+      </div>
+      <ul className="check-list">
+        {items.map(([label, level, done]) => (
+          <li key={label} className={done ? "is-done" : ""}>
+            <label>
+              <span className="checkbox" aria-hidden="true">
+                <Icon name="check" size={13} strokeWidth={3} />
+              </span>
+              <span className="check-text">{label}</span>
+              <span className={`req-tag tone-${tagTone(level)}`}>{level}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="answer-facts">
+        <div>
+          <div className="fact-label">Fee</div>
+          <div className="fact-value">Ask your barangay</div>
+        </div>
+        <div>
+          <div className="fact-label">Processing time</div>
+          <div className="fact-value">Not published</div>
+        </div>
+      </div>
+      <div className="answer-source">Saved Dec 1, 2026 · Last checked Nov 24, 2026</div>
+    </article>
   );
 }

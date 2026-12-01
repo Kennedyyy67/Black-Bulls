@@ -93,6 +93,72 @@ export default function Auth() {
       </header>
 
       <div className="auth-stage">
+        <aside className="auth-aside" aria-label="What an account adds">
+          <span className="eyebrow">Optional account</span>
+          <h2>Everything works without signing in.</h2>
+          <p className="auth-aside-lead">An account only adds two things, so your next trip to the city hall picks up where you left off.</p>
+
+          <ul className="auth-benefits">
+            <li>
+              <span className="icon-circle icon-circle-sm">
+                <Icon name="list" size={18} />
+              </span>
+              <span>
+                <strong>A saved checklist</strong>
+                Tick off each document as you gather it — it's still there on your next visit, on any device.
+              </span>
+            </li>
+            <li>
+              <span className="icon-circle icon-circle-sm">
+                <Icon name="shield" size={18} />
+              </span>
+              <span>
+                <strong>Admin access for office staff</strong>
+                Keep addresses, map pins and verification dates current for every resident.
+              </span>
+            </li>
+          </ul>
+
+          <div className="auth-preview" aria-hidden="true">
+            <div className="auth-preview-head">
+              <span>PSA Birth Certificate</span>
+              <span className="cited">Cited</span>
+            </div>
+            <div className="progress">
+              <div className="progress-bar">
+                <span style={{ width: "67%" }} />
+              </div>
+              <span className="progress-text">2 of 3 ready</span>
+            </div>
+            <ul>
+              <li className="is-done">
+                <span className="checkbox">
+                  <Icon name="check" size={12} strokeWidth={3} />
+                </span>
+                Request details for the civil-registry record
+              </li>
+              <li className="is-done">
+                <span className="checkbox">
+                  <Icon name="check" size={12} strokeWidth={3} />
+                </span>
+                Valid ID or authorization
+              </li>
+              <li>
+                <span className="checkbox" />
+                Barangay certification for first-time jobseeker
+              </li>
+            </ul>
+          </div>
+
+          <div className="auth-free">
+            <span>Always free, no account:</span>
+            <span className="tag tag-muted">Cited answers</span>
+            <span className="tag tag-muted">Office map</span>
+            <span className="tag tag-muted">GPS routing</span>
+            <span className="tag tag-muted">English · Filipino · Hiligaynon</span>
+          </div>
+        </aside>
+
         <div className="auth-card">
           <div className="auth-intro">
             <LogoMark size={40} />

@@ -9,6 +9,9 @@
   flex-direction: column;
 }
 .auth-header {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
   padding: 20px 48px;
 }
 .back-link {
@@ -24,10 +27,116 @@
 }
 .auth-stage {
   flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  align-items: center;
+  gap: 72px;
+  padding: 16px 48px 64px;
+}
+
+/* left column: why (and why not) to sign in */
+.auth-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 520px;
+}
+.auth-aside h2 {
+  font-family: var(--display);
+  font-size: 38px;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  margin: -12px 0 0;
+}
+.auth-aside-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.auth-benefits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.auth-benefits li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.auth-benefits strong {
+  display: block;
+  color: var(--ink);
+  font-size: 15.5px;
+  margin-bottom: 2px;
+}
+.auth-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+.auth-preview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 15px;
+}
+.auth-preview ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.auth-preview li {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 24px 24px 64px;
+  gap: 10px;
+}
+.auth-preview li.is-done {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: #aab3c2;
+}
+.auth-preview .checkbox {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.auth-preview .is-done .checkbox {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.auth-free {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.auth-free > span:first-child {
+  margin-right: 4px;
 }
 .auth-card {
   width: 100%;
@@ -149,12 +258,54 @@
   text-align: center;
 }
 
+@media (max-width: 1024px) {
+  .auth-header {
+    padding: 20px 32px;
+  }
+  .auth-stage {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 40px;
+    padding: 8px 32px 48px;
+  }
+  .auth-aside h2 {
+    font-size: 30px;
+  }
+  .auth-free {
+    display: none;
+  }
+}
+/* tablet & phone: the form first, the explanation below it */
+@media (max-width: 860px) {
+  .auth-stage {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 28px;
+    padding: 8px 24px 48px;
+  }
+  .auth-card {
+    order: -1;
+  }
+  .auth-aside {
+    max-width: 420px;
+    width: 100%;
+  }
+  .auth-aside h2 {
+    font-size: 24px;
+    margin-top: -14px;
+  }
+  .auth-preview {
+    display: none;
+  }
+  .auth-free {
+    display: flex;
+  }
+}
+
 @media (max-width: 640px) {
   .auth-header {
     padding: 16px 20px;
   }
   .auth-stage {
-    align-items: flex-start;
     padding: 8px 16px 40px;
   }
   .auth-card {

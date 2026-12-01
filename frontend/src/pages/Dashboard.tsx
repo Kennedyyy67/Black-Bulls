@@ -5,6 +5,7 @@ import { AnswerCard, type AnswerData } from "../components/AnswerCard";
 import { Icon, Spinner } from "../components/Icon";
 import { OfficeMap, type MapLayers } from "../components/OfficeMap";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { Welcome } from "../components/Welcome";
 import { api, ApiError } from "../lib/api";
 import {
   ILOILO_CENTER,
@@ -142,7 +143,7 @@ export default function Dashboard() {
   useEffect(() => {
     const last = msgs[msgs.length - 1];
     const el = lastMsgRef.current;
-    if (!el) return;
+    if (!el || !msgs.some((m) => m.role === "user")) return; // fresh page: keep the welcome in view
     if (last && "kind" in last && last.kind === "answer") el.scrollIntoView({ behavior: "smooth", block: "start" });
     else scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [msgs[msgs.length - 1]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -431,6 +432,7 @@ export default function Dashboard() {
       ? `https://www.google.com/maps/dir/?api=1&origin=${start.point.join(",")}&destination=${focus.lat},${focus.lng}&travelmode=${mode === "car" ? "driving" : "walking"}`
       : null;
 
+  const fresh = !msgs.some((m) => m.role === "user");
   const showChat = split || tab === "chat";
   const showMap = split || tab === "map";
 
@@ -463,7 +465,7 @@ export default function Dashboard() {
       <main className="dash-main">
         <section className="chat" hidden={!showChat} aria-label="Ask GovPath">
           <div className="chat-scroll" ref={scrollRef}>
-            <div className="chat-col">
+            <div className={`chat-col ${fresh ? "is-fresh" : ""}`}>
               {msgs.map((m, i) => {
                 const isLast = i === msgs.length - 1;
                 const ref = isLast ? lastMsgRef : undefined;
@@ -497,7 +499,7 @@ export default function Dashboard() {
                           Try again
                         </button>
                       )}
-                      {m.suggestions && m.suggestions.length > 0 && (
+                      {m.id !== "greeting" && m.suggestions && m.suggestions.length > 0 && (
                         <div className="suggestions">
                           {m.suggestions.map((s) => (
                             <button key={s} type="button" className="chip" disabled={busy} onClick={() => void ask(s)}>
@@ -550,6 +552,7 @@ export default function Dashboard() {
                   </div>
                 );
               })}
+              {fresh && <Welcome disabled={busy} onAsk={(q) => void ask(q)} />}
             </div>
           </div>
 

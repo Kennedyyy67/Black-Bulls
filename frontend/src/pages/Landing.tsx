@@ -44,7 +44,8 @@ const STEPS = [
   { title: "Get routed there", text: "Tap Route for GPS directions straight to the office door." },
 ];
 
-const CATEGORY_ORDER: Category[] = ["barangay", "nbi", "lto", "civil", "business", "social"];
+// ordered so the three masonry columns come out roughly even
+const CATEGORY_ORDER: Category[] = ["barangay", "business", "nbi", "social", "lto", "civil"];
 const CATEGORY_ICON: Record<Category, string> = {
   barangay: "flag",
   civil: "doc",
@@ -145,6 +146,7 @@ export default function Landing() {
       </header>
 
       <main>
+        <div className="above-fold">
         <section className="hero">
           <span className="hero-pill">Smart Cities &amp; Civic Tech · Iloilo City</span>
           <h1>Know exactly what to bring, what it costs, and how to get there.</h1>
@@ -172,6 +174,7 @@ export default function Landing() {
             ))}
           </div>
         </section>
+        </div>
 
         <section id="solution" className="solution">
           <div className="section-inner">

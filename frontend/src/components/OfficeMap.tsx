@@ -68,6 +68,8 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
   const groups = useRef<Record<string, L.LayerGroup>>({});
   /** a view change requested while the map was hidden (0×0) — applied once it has a size */
   const pending = useRef<((m: L.Map) => void) | null>(null);
+  /** first load frames the offices instead of a fixed point (which was mostly sea) */
+  const framed = useRef(false);
 
   /** run a camera move now if the map is visible, otherwise when it next becomes visible */
   const move = (fn: (m: L.Map) => void) => {
@@ -164,6 +166,16 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
       L.marker([o.lat, o.lng], { icon, title: o.name, keyboard: true, riseOnHover: true })
         .bindPopup(() => popupFor(o), { closeButton: true, maxWidth: 260, minWidth: 200 })
         .addTo(layer);
+    }
+    if (!framed.current && !focus && !route) {
+      const pts = offices
+        .filter((o) => o.kind === "government" && hasPin(o))
+        .map((o) => [o.lat, o.lng] as [number, number]);
+      if (pts.length > 1) {
+        framed.current = true;
+        const bounds = L.latLngBounds(pts);
+        move((mm) => mm.fitBounds(bounds, { padding: [56, 56], maxZoom: 15, animate: false }));
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offices]);
