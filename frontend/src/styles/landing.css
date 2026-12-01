@@ -2,6 +2,7 @@
    Landing — mirrors Main.dc.html (1280 design width)
    ───────────────────────────────────────────────────────────── */
 .landing {
+  --landing-copy: #36465D;
   width: 100%;
   min-height: 100vh;
   display: flex;
@@ -260,7 +261,7 @@
 }
 .hero-content > p {
   font-size: 16px;
-  color: var(--muted);
+  color: var(--landing-copy);
   max-width: 520px;
   margin: 24px 0 0;
   line-height: 1.8;
@@ -349,13 +350,80 @@
   }
 }
 
-/* footer: padding 40 48, centred muted 14 */
 .landing-footer {
-  padding: 40px 48px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 14px;
+  padding-block: clamp(44px, 6vw, 84px) 16px;
   border-top: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+.landing-footer-main,
+.landing-footer-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(20px, 5vw, 72px);
+}
+.landing-footer-main {
+  padding-bottom: clamp(36px, 5vw, 60px);
+}
+.landing-footer-brand .logo-word {
+  font-size: 21px;
+}
+.landing-footer-brand p {
+  max-width: 34ch;
+  margin: 14px 0 0;
+  color: var(--landing-copy);
+  font: 400 1.125rem / 1.45 var(--supporting);
+}
+.landing-footer-nav h2 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.landing-footer-nav ul {
+  display: grid;
+  gap: 3px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.landing-footer-nav a,
+.landing-footer-top {
+  color: var(--accent);
+  font-weight: 650;
+}
+.landing-footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+.landing-footer-nav a:hover,
+.landing-footer-top:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.landing-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--landing-copy);
+  font: 400 0.9375rem / 1.45 var(--supporting);
+}
+.landing-footer-bottom p {
+  margin: 0;
+}
+.landing-footer-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.landing-footer-top svg {
+  transform: rotate(-90deg);
 }
 
 @media (min-width: 1025px) and (max-height: 800px) {
@@ -479,9 +547,8 @@
     font-size: 10px;
     gap: 5px;
   }
-  .landing-footer {
-    padding: 28px 20px;
-    font-size: 13px;
-    line-height: 1.6;
+  .landing-footer-main {
+    grid-template-columns: 1fr;
+    gap: 28px;
   }
 }

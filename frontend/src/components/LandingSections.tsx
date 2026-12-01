@@ -2,28 +2,29 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "./Icon";
 import { api } from "../lib/api";
+import { useMediaQuery } from "../lib/useMediaQuery";
 import type { Category } from "../lib/types";
 import "../styles/landing-sections.css";
 
 const LandingMotion = lazy(() => import("./LandingMotion"));
 
 const FRICTION = [
-  { icon: "list", title: "Requirements in different places", text: "Forms, fees, and steps can be scattered across pages, posters, and office counters." },
+  { icon: "checklist", title: "Requirements in different places", text: "Forms, fees, and steps can be scattered across pages, posters, and office counters." },
   { icon: "map", title: "An office name without a route", text: "Knowing which office handles your request is only useful if you can find it." },
   { icon: "clock", title: "Another trip for a missing document", text: "A missing requirement can mean going home, gathering paperwork, and coming back." },
 ];
 
 const STEPS = [
   {
-    icon: "chat", image: "chat", title: "Ask in your own words",
+    image: "chat", title: "Ask in your own words",
     text: "Start with the task you need to finish, whether it’s getting a clearance, renewing a permit, or replacing an ID.",
   },
   {
-    icon: "doc", image: "list", title: "Check what you need",
+    image: "checklist", title: "Check what you need",
     text: "Review the requirements, fees, and steps. Check the source and see which details still need confirmation.",
   },
   {
-    icon: "navigate", image: "hall", title: "Head to the right office",
+    image: "directions", title: "Head to the right office",
     text: "Open the matched office on the map. Choose a starting point and get walking or driving directions.",
   },
 ];
@@ -42,6 +43,33 @@ const AGENCIES: ReadonlyArray<{ id: Category; icon: string; label: string }> = [
   { id: "lto", icon: "car", label: "LTO & Driving" },
   { id: "social", icon: "user", label: "PhilHealth & SSS" },
 ];
+
+function ProblemJeepney() {
+  const image = useRef<HTMLImageElement>(null);
+  const [hasEnteredView, setHasEnteredView] = useState(false);
+  const canAnimate = useMediaQuery("(prefers-reduced-motion: no-preference)");
+
+  useEffect(() => {
+    if (!canAnimate || hasEnteredView || !image.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio >= 0.6) setHasEnteredView(true);
+    }, { threshold: 0.6 });
+    observer.observe(image.current);
+    return () => observer.disconnect();
+  }, [canAnimate, hasEnteredView]);
+
+  return (
+    <img
+      ref={image}
+      className="problem-jeepney"
+      src={canAnimate && hasEnteredView ? "/images/philippine-jeepney.webp" : "/images/philippine-jeepney-still.webp"}
+      alt=""
+      width="486"
+      height="225"
+      loading="lazy"
+    />
+  );
+}
 
 function QuestionStrip() {
   const [paused, setPaused] = useState(false);
@@ -191,11 +219,14 @@ export function LandingSections() {
             <div className="problem-main">
               <h2 id="problem-heading"><span>A simple errand.</span> <span>Too many trips.</span></h2>
               <p>It’s easy to get sent from one counter to another when the basics aren’t clear before you leave.</p>
+              <div className="problem-road">
+                <ProblemJeepney />
+              </div>
             </div>
             <ul className="problem-list">
               {FRICTION.map(({ icon, title, text }) => (
                 <li key={title}>
-                  <span className="chapter-icon"><Icon name={icon} size={22} /></span>
+                  <img className="problem-icon" src={`/images/problem-${icon}.webp`} alt="" width="192" height="192" loading="lazy" />
                   <div><h3>{title}</h3><p>{text}</p></div>
                 </li>
               ))}
@@ -213,8 +244,8 @@ export function LandingSections() {
               <article className="capability capability-answer">
                 <span className="chapter-icon"><Icon name="doc" size={23} /></span>
                 <div>
-                  <h3>Answers with sources</h3>
-                  <p>See the requirements, fees, and steps alongside the source and what’s still being verified.</p>
+                  <h3>See what to bring</h3>
+                  <p>Check the requirements, fees, and steps. See where each answer comes from and what’s still being verified.</p>
                 </div>
                 <ul className="capability-file" aria-hidden="true">
                   <li><Icon name="list" size={19} /> Requirements</li>
@@ -224,15 +255,15 @@ export function LandingSections() {
               </article>
               <article className="capability capability-save">
                 <span className="chapter-icon"><Icon name="bookmark" size={23} /></span>
-                <div><h3>A checklist you can save</h3><p>Sign in to keep track of the documents you’ve gathered.</p></div>
+                <div><h3>Save your checklist</h3><p>Sign in to keep track of the documents you’ve gathered.</p></div>
               </article>
               <article className="capability capability-office">
                 <span className="chapter-icon"><Icon name="pin" size={23} /></span>
-                <div><h3>The right office, on the map</h3><p>See which office handles the service and where to find it.</p></div>
+                <div><h3>Find the right office</h3><p>See which office handles the service and where it is on the map.</p></div>
               </article>
               <article className="capability capability-route">
                 <span className="chapter-icon"><Icon name="navigate" size={23} /></span>
-                <div><h3>Directions from where you are</h3><p>Get a walking or driving route from your location or a point you choose.</p></div>
+                <div><h3>Get directions from where you are</h3><p>Choose a starting point to see your walking or driving route.</p></div>
               </article>
             </div>
             <QuestionStrip />
@@ -247,15 +278,17 @@ export function LandingSections() {
               <a className="chapter-link" href="#services">Browse the directory <Icon name="arrow" size={20} /></a>
             </div>
             <ol className="journey-list">
-              {STEPS.map(({ title, text, icon, image }) => (
+              {STEPS.map(({ title, text, image }) => (
                 <li className="journey-stop" key={title}>
                   <div className="journey-card">
                     <div>
-                      <span className="chapter-icon"><Icon name={icon} size={22} /></span>
                       <h3>{title}</h3>
                       <p>{text}</p>
                     </div>
-                    <img src={`/images/hero-route-${image}.webp`} alt="" loading="lazy" />
+                    <picture>
+                      <source media="(prefers-reduced-motion: reduce)" srcSet={`/images/journey-${image}-still.svg`} />
+                      <img src={`/images/journey-${image}.svg`} alt="" width="156" height="156" loading="lazy" />
+                    </picture>
                   </div>
                 </li>
               ))}
@@ -271,7 +304,7 @@ export function LandingSections() {
               <div className="closing-art" aria-hidden="true">
                 <Icon name="navigate" size={100} strokeWidth={1.15} />
               </div>
-              <h2 id="closing-heading">Start with a question.<br />Leave with a plan.</h2>
+              <h2 id="closing-heading">Start with a question.<br /><strong>Leave with a plan.</strong></h2>
               <p>Get the requirements and directions for your next visit to a government office in Iloilo City.</p>
               <Link className="closing-ask" to="/ask">Ask GovPath <Icon name="arrow" size={22} /></Link>
             </div>

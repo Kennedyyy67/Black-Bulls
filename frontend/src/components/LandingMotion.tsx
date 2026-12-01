@@ -10,17 +10,6 @@ export default function LandingMotion({ scope }: { scope: RefObject<HTMLDivEleme
   useGSAP(() => {
     const motion = gsap.matchMedia();
 
-    motion.add("(prefers-reduced-motion: no-preference)", () => {
-      const title = scope.current?.querySelector(".problem-main h2");
-      if (!title) return;
-      gsap.from(title.querySelectorAll("span"), {
-        color: "var(--muted)",
-        stagger: 0.18,
-        ease: "none",
-        scrollTrigger: { trigger: title, start: "top 88%", end: "center 46%", scrub: true },
-      });
-    });
-
     motion.add("(min-width: 1000px) and (min-height: 740px) and (prefers-reduced-motion: no-preference)", () => {
       const stops = gsap.utils.toArray<HTMLElement>(".journey-stop", scope.current);
       const last = stops.at(-1);

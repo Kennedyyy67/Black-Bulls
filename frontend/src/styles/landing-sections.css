@@ -40,7 +40,7 @@
   margin: 0;
   max-width: 34ch;
   font: 400 clamp(1.15rem, 1.55vw, 1.4rem) / 1.4 var(--supporting);
-  color: var(--muted);
+  color: var(--landing-copy);
 }
 
 .chapter-icon {
@@ -78,6 +78,41 @@
   margin-top: 26px;
 }
 
+.problem-road {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, clamp(250px, 28vw, 430px));
+  margin-top: 12px;
+}
+
+.problem-road::before,
+.problem-road::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  bottom: 5px;
+  height: 18px;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 54%, transparent);
+}
+
+.problem-road::before {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 58%, var(--surface));
+}
+
+.problem-road::after {
+  bottom: 13px;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--line) 0 10px, transparent 10px 19px);
+}
+
+.problem-jeepney {
+  display: block;
+  width: clamp(160px, 16vw, 224px);
+  height: auto;
+}
+
 .problem-list {
   list-style: none;
   padding: 0;
@@ -91,6 +126,13 @@
   gap: 19px;
   padding: 25px 0;
   border-bottom: 1px solid var(--line);
+}
+
+.problem-icon {
+  display: block;
+  flex: none;
+  width: clamp(46px, 4.5vw, 64px);
+  height: auto;
 }
 
 .problem-list h3,
@@ -108,11 +150,11 @@
   margin: 0;
   max-width: 44ch;
   font: 400 1.075rem / 1.43 var(--supporting);
-  color: var(--muted);
+  color: var(--landing-copy);
 }
 
 .solution-chapter {
-  background: var(--bg);
+  background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--panel) 42%, var(--bg)) 40%, var(--bg));
 }
 
 #solution-heading img {
@@ -211,8 +253,7 @@
   grid-area: office;
 }
 
-.capability-office .chapter-icon,
-.journey-card .chapter-icon {
+.capability-office .chapter-icon {
   background: var(--terracotta-soft);
   color: var(--terracotta);
 }
@@ -224,11 +265,10 @@
 }
 
 .capability-route p {
-  color: var(--panel);
+  color: var(--accent-ink);
 }
 
-.capability-route::after,
-.closing-art {
+.capability-route::after {
   position: absolute;
   z-index: -1;
   content: "";
@@ -344,7 +384,7 @@
 }
 
 .journey-chapter {
-  background: var(--panel);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--panel) 65%, var(--surface)), var(--panel) 72%);
 }
 
 .journey-layout {
@@ -375,10 +415,22 @@
 }
 
 .journey-list {
+  --route-offset: -20px;
   position: relative;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.journey-list::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--route-offset);
+  width: 2px;
+  background: repeating-linear-gradient(var(--accent) 0 7px, transparent 7px 14px);
+  opacity: 0.32;
+  mask-image: linear-gradient(transparent, #000 15% 85%, transparent);
 }
 
 .journey-stop {
@@ -392,6 +444,24 @@
 
 .journey-stop:nth-child(3) {
   z-index: 3;
+}
+
+.journey-stop::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--route-offset) + 1px);
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface);
+  transform: translate(-50%, -50%);
+}
+
+.journey-stop:last-child::before {
+  border-color: var(--terracotta);
+  background: var(--terracotta);
 }
 
 .journey-stop + .journey-stop {
@@ -416,10 +486,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.journey-card .chapter-icon {
-  margin-bottom: 22px;
-}
-
 .journey-card h3 {
   font-size: clamp(1.2rem, 2.1vw, 1.88rem);
 }
@@ -427,13 +493,27 @@
 .journey-card img {
   display: block;
   width: 100%;
-  height: 130px;
+  height: 156px;
   object-fit: contain;
-  filter: saturate(0.35);
 }
 
 .services-directory {
   background: var(--surface);
+  position: relative;
+  isolation: isolate;
+}
+
+.services-directory::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto auto;
+  width: min(50%, 460px);
+  height: clamp(64px, 10vw, 136px);
+  background: url("/images/hero-route-background.webp") left top / 780px auto no-repeat;
+  opacity: 0.34;
+  mask-image: radial-gradient(ellipse at top right, #000 5%, transparent 73%);
+  pointer-events: none;
 }
 
 .directory {
@@ -594,8 +674,8 @@
 }
 
 .directory-entry-name strong {
-  font-size: 0.95rem;
-  font-weight: 750;
+  font-size: 1rem;
+  font-weight: 800;
 }
 
 .directory-entry-name > span,
@@ -605,6 +685,8 @@
 }
 
 .directory-fee {
+  color: var(--accent);
+  font-weight: 700;
   text-align: right;
 }
 
@@ -639,16 +721,38 @@
 }
 
 .closing-art {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0 auto;
   display: grid;
   place-items: center;
-  right: -1%;
-  bottom: -13%;
+  width: min(48%, 480px);
+  height: min(100%, 320px);
   color: color-mix(in srgb, var(--terracotta), var(--terracotta-soft) 45%);
+  pointer-events: none;
+}
+
+.closing-art::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url("/images/hero-route-background.webp") left top / max(650px, 100%) auto no-repeat;
+  opacity: 0.22;
+  mask-image: radial-gradient(ellipse at bottom right, #000 12%, transparent 72%);
+}
+
+.closing-panel h2 {
+  font-weight: 600;
+}
+
+.closing-panel h2 strong {
+  font-weight: 800;
 }
 
 .closing-panel > p {
   margin-top: 24px;
-  color: var(--panel);
+  color: var(--accent-ink);
 }
 
 .closing-ask {
@@ -687,6 +791,10 @@
   .problem-layout,
   .journey-layout {
     grid-template-columns: 1fr;
+  }
+
+  .journey-list {
+    --route-offset: -13px;
   }
 
   .capability-grid {
@@ -753,10 +861,6 @@
     height: 90px;
   }
 
-  .journey-card .chapter-icon {
-    margin-bottom: 14px;
-  }
-
   .directory-toolbar {
     align-items: start;
     flex-direction: column;
@@ -771,7 +875,6 @@
     grid-column: 1;
     grid-row: 2;
     text-align: left;
-    color: var(--accent);
   }
 
   .directory-entry svg {
@@ -781,5 +884,17 @@
 
   .closing-panel {
     padding-inline: 24px;
+  }
+
+  .closing-art {
+    place-items: end;
+    width: 42%;
+    height: 125px;
+    padding: 0 14px 16px;
+  }
+
+  .closing-art svg {
+    width: 42px;
+    height: 42px;
   }
 }
