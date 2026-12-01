@@ -53,6 +53,8 @@ export function coordLabel(o: Office): string {
       return "Pin from supplied Plus Code";
     case "geocoded":
       return "Pin geocoded from address";
+    case "osm":
+      return "Pin from OpenStreetMap";
     case "district-centroid":
       return "Approximate — near district centre";
     case "approximate":
