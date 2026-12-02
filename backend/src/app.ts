@@ -10,6 +10,7 @@ import type { Office } from "./data/types.js";
 import { ask } from "./lib/answer.js";
 import { allOffices, officeById, serviceById, serviceDTO } from "./lib/directory.js";
 import { route, type Mode } from "./lib/routing.js";
+import { currentWeather } from "./lib/weather.js";
 import { audit, ConflictError, db, refresh, save, storageMode } from "./lib/store.js";
 import {
   clearSession,
@@ -73,7 +74,7 @@ const api = express.Router();
 api.use(
   ah(async (req, _res, next) => {
     await boot();
-    if (req.path !== "/route" && req.path !== "/health") await refresh();
+    if (req.path !== "/route" && req.path !== "/health" && req.path !== "/weather") await refresh();
     next();
   }),
 );
@@ -122,6 +123,13 @@ api.get(
     const mode: Mode = req.query.mode === "foot" ? "foot" : "car";
     if (!from || !to) return void res.status(400).json({ error: "Expected from=lat,lng and to=lat,lng." });
     res.json(await route(from, to, mode));
+  }),
+);
+
+api.get(
+  "/weather",
+  ah(async (_req, res) => {
+    res.json(await currentWeather());
   }),
 );
 
