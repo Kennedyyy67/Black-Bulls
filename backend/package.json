@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "geocode": "tsx scripts/geocode-barangays.ts",
-    "boundary-pins": "tsx scripts/boundary-pins.ts"
+    "boundary-pins": "tsx scripts/boundary-pins.ts",
+    "jeepney-routes": "tsx scripts/jeepney-routes.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
