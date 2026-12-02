@@ -64,7 +64,7 @@ export function FeaturesSection() {
           </article>
           <article className="capability capability-route">
             <span className="chapter-icon"><Icon name="navigate" size={23} /></span>
-            <div><h3>Get directions from where you are</h3><p>Choose a starting point to see your walking or driving route.</p></div>
+            <div><h3>Get directions from where you are</h3><p>Choose a starting point for a walking, driving or jeepney commute route, plus nearby driving schools and clinics for LTO visits.</p></div>
           </article>
         </div>
         <QuestionStrip />

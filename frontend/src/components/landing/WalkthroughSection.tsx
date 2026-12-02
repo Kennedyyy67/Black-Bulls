@@ -14,7 +14,7 @@ const STEPS = [
   },
   {
     image: "directions", title: "Head to the right office",
-    text: "Open the matched office on the map. Choose a starting point and get walking or driving directions.",
+    text: "Open the matched office on the map. Get walking, driving or jeepney commute directions, plus nearby driving schools and clinics for LTO visits.",
   },
 ];
 
