@@ -110,7 +110,7 @@ Run from the repo root with `npm run <script> --workspace backend`:
 | `route-audit` | Runs the same trips through OSRM and Valhalla, checks for one-way violations, and leaves a column for Google Maps times. |
 | `boundary-pins`, `geocode`, `jeepney-routes` | Regenerate the barangay pins, the Nominatim geocodes, and the jeepney route data. |
 
-The accuracy set was written alongside the code, and a separate blind set of 70 questions written without seeing the code was also run (66 right before the fixes in this change, which the misses were then added to the set). Treat the percentage as a regression check, not a guarantee: residents will phrase things in ways nobody has tried yet.
+The accuracy set was written alongside the code. Four more sets (460 questions) were written by independent writers who never saw the code, many of them mentioning one document while asking about another. They scored 85 of 110, 96 of 100, 93 of 120 and 124 of 130 before any fix was tuned to them, and every miss that could be fixed was fixed and kept as a test; the few that remain are listed in `backend/test/ask-eval-blind-cases.ts`. A clause that says what the resident already has or is doing ("I have my NBI clearance", "may SSS na ako", "pending") counts for much less than the clause that asks, so only the document being asked about decides the answer. Treat the percentage as a regression check, not a guarantee: residents will phrase things in ways nobody has tried yet.
 
 ## Deployment and CI/CD
 
