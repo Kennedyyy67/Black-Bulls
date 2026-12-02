@@ -105,6 +105,7 @@ Run from the repo root with `npm run <script> --workspace backend`:
 |---|---|
 | `ask-eval` | Runs the answer-accuracy question set (English, Filipino, Hiligaynon, typos, and services GovPath does not cover) and lists every miss. `npm test` fails on any miss. |
 | `pin-audit` | Checks the 17 key pins (offices, driving schools, clinics) against OpenStreetMap and the road network and writes a sheet to verify in Google Maps. |
+| `pin-crosscheck` | Checks the same 17 pins against Overture Maps, OpenStreetMap, the NAMRIA barangay boundaries, and the street and barangay in each address, then prints a table with the leads to follow up. It writes nothing to `offices.ts`. Needs the boundary file and, for Overture, an export made with `duckdb -f backend/scripts/pin-overture.sql`; see the header of the script. |
 | `pin-import` | Reads that sheet and writes verified Plus Codes (pasted from Google Maps) back into `offices.ts`. |
 | `route-audit` | Runs the same trips through OSRM and Valhalla, checks for one-way violations, and leaves a column for Google Maps times. |
 | `boundary-pins`, `geocode`, `jeepney-routes` | Regenerate the barangay pins, the Nominatim geocodes, and the jeepney route data. |

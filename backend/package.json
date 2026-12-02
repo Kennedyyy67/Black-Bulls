@@ -14,6 +14,7 @@
     "boundary-pins": "tsx scripts/boundary-pins.ts",
     "jeepney-routes": "tsx scripts/jeepney-routes.ts",
     "pin-audit": "tsx scripts/pin-audit.ts",
+    "pin-crosscheck": "tsx scripts/pin-crosscheck.ts",
     "pin-import": "tsx scripts/pin-import.ts",
     "route-audit": "tsx scripts/route-audit.ts"
   },
