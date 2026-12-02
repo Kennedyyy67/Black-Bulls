@@ -11,7 +11,10 @@
     "test": "tsx --test test/*.test.ts",
     "geocode": "tsx scripts/geocode-barangays.ts",
     "boundary-pins": "tsx scripts/boundary-pins.ts",
-    "jeepney-routes": "tsx scripts/jeepney-routes.ts"
+    "jeepney-routes": "tsx scripts/jeepney-routes.ts",
+    "pin-audit": "tsx scripts/pin-audit.ts",
+    "pin-import": "tsx scripts/pin-import.ts",
+    "route-audit": "tsx scripts/route-audit.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
