@@ -44,3 +44,6 @@ backend/data/
 # Local AI/editor tooling
 .gemini/
 .impeccable/
+
+# local copy of the shared design mockups
+/design/
