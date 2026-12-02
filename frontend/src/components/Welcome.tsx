@@ -26,13 +26,39 @@ const PROMISES = [
   { icon: "navigate", title: "Routed", text: "Tap Route for directions from where you are." },
 ];
 
-export function Welcome({ disabled, onAsk }: { disabled: boolean; onAsk: (q: string) => void }) {
+export function Welcome({
+  disabled,
+  onAsk,
+  onUseLocation,
+  locating,
+}: {
+  disabled: boolean;
+  onAsk: (q: string) => void;
+  onUseLocation: () => void;
+  locating: boolean;
+}) {
   return (
     <section className="welcome" aria-label="Get started">
+      <div className="welcome-persona">
+        <span className="welcome-persona-avatar">
+          <Icon name="chat" size={22} />
+        </span>
+        <div className="welcome-persona-text">
+          <strong>GovPath Assistant</strong>
+          <span>Your Iloilo City civic companion</span>
+        </div>
+      </div>
+      <p className="welcome-disclaimer">Independent, resident-built project · Not an official government service</p>
+
       <div className="welcome-head">
         <h2>What do you need to get done?</h2>
         <p>Tap a question to try it, or type your own below — in English, Filipino or Hiligaynon.</p>
       </div>
+
+      <button type="button" className="welcome-locate" onClick={onUseLocation} disabled={disabled || locating}>
+        <Icon name="locate" size={16} />
+        {locating ? "Finding your location…" : "Use my location for accurate routing"}
+      </button>
 
       <div className="starter-grid">
         {STARTERS.map((s) => (

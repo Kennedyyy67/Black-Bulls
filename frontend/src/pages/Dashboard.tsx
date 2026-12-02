@@ -2,11 +2,22 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AppHeader } from "../components/AppHeader";
 import { AnswerCard, type AnswerData } from "../components/AnswerCard";
+import { AskSidebar } from "../components/AskSidebar";
 import { Icon, Spinner } from "../components/Icon";
 import { OfficeMap, type MapLayers } from "../components/OfficeMap";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Welcome } from "../components/Welcome";
 import { api, ApiError } from "../lib/api";
+import {
+  loadConversationData,
+  loadCurrentId,
+  loadIndex,
+  newConversationId,
+  saveConversationData,
+  saveCurrentId,
+  touchIndex,
+  type ConversationMeta,
+} from "../lib/conversations";
 import {
   ILOILO_CENTER,
   LANGUAGE_NAME,
@@ -53,21 +64,26 @@ const GREETING: Msg = {
   ],
 };
 
-const CHAT_KEY = "gp_chat_v1";
 const BRGY_KEY = "gp_barangay";
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-function loadChat(): { msgs: Msg[]; activeId: string | null; lastServiceId: string | null } {
-  try {
-    const raw = sessionStorage.getItem(CHAT_KEY);
-    if (raw) {
-      const v = JSON.parse(raw);
-      if (Array.isArray(v.msgs) && v.msgs.length) return v;
-    }
-  } catch {
-    /* ignore */
-  }
-  return { msgs: [GREETING], activeId: null, lastServiceId: null };
+interface ChatData {
+  msgs: Msg[];
+  activeId: string | null;
+  lastServiceId: string | null;
+}
+
+function titleFor(msgs: Msg[]): string | null {
+  const firstQuestion = msgs.find((m): m is Extract<Msg, { role: "user" }> => m.role === "user");
+  if (!firstQuestion) return null;
+  return firstQuestion.text.length > 60 ? `${firstQuestion.text.slice(0, 60)}…` : firstQuestion.text;
+}
+
+function loadOrCreateConversation(): { id: string; data: ChatData } {
+  const id = loadCurrentId() ?? newConversationId();
+  const data = loadConversationData<ChatData>(id);
+  if (data && Array.isArray(data.msgs) && data.msgs.length) return { id, data };
+  return { id, data: { msgs: [GREETING], activeId: null, lastServiceId: null } };
 }
 
 function locate(): Promise<[number, number]> {
@@ -88,10 +104,12 @@ export default function Dashboard() {
   const [params, setParams] = useSearchParams();
   const split = useMediaQuery("(min-width: 900px)");
 
-  const initial = useRef(loadChat());
-  const [msgs, setMsgs] = useState<Msg[]>(initial.current.msgs.filter((m) => !("kind" in m && m.kind === "typing")));
-  const [activeId, setActiveId] = useState<string | null>(initial.current.activeId);
-  const [lastServiceId, setLastServiceId] = useState<string | null>(initial.current.lastServiceId);
+  const initial = useRef(loadOrCreateConversation());
+  const [conversationId, setConversationId] = useState(initial.current.id);
+  const [msgs, setMsgs] = useState<Msg[]>(initial.current.data.msgs.filter((m) => !("kind" in m && m.kind === "typing")));
+  const [activeId, setActiveId] = useState<string | null>(initial.current.data.activeId);
+  const [lastServiceId, setLastServiceId] = useState<string | null>(initial.current.data.lastServiceId);
+  const [conversations, setConversations] = useState<ConversationMeta[]>(() => loadIndex());
   const [barangayId, setBarangayId] = useState<string | null>(() => localStorage.getItem(BRGY_KEY));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -114,6 +132,9 @@ export default function Dashboard() {
   const [savingId, setSavingId] = useState<string | null>(null);
 
   const [tab, setTab] = useState<"chat" | "map">("chat");
+  const wideSidebar = useMediaQuery("(min-width: 1100px)");
+  const [sidebarToggled, setSidebarToggled] = useState(false);
+  const sidebarOpen = wideSidebar || sidebarToggled;
   const [fitKey, setFitKey] = useState(0);
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -122,7 +143,19 @@ export default function Dashboard() {
   const watchRef = useRef<number | null>(null);
   const handledParams = useRef(false);
 
+  const [sourceCount, setSourceCount] = useState<number | null>(null);
+
   // ── data ──
+  useEffect(() => {
+    api
+      .services()
+      .then((d) => {
+        const titles = new Set(d.services.flatMap((s) => s.sources.map((src) => src.title)));
+        setSourceCount(titles.size);
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     api
       .offices()
@@ -133,11 +166,43 @@ export default function Dashboard() {
       .catch(() => setMapError(true));
   }, []);
 
-  // ── persist the conversation across the sign-in round trip ──
+  // ── persist the conversation (and its place in the sidebar) as it changes ──
   useEffect(() => {
     const clean = msgs.filter((m) => !("kind" in m && m.kind === "typing")).slice(-40);
-    sessionStorage.setItem(CHAT_KEY, JSON.stringify({ msgs: clean, activeId, lastServiceId }));
-  }, [msgs, activeId, lastServiceId]);
+    saveConversationData<ChatData>(conversationId, { msgs: clean, activeId, lastServiceId });
+    saveCurrentId(conversationId);
+    touchIndex(conversationId, titleFor(clean));
+    setConversations(loadIndex());
+  }, [conversationId, msgs, activeId, lastServiceId]);
+
+  const newConversation = useCallback(() => {
+    const id = newConversationId();
+    setConversationId(id);
+    setMsgs([GREETING]);
+    setActiveId(null);
+    setLastServiceId(null);
+    setOverride(null);
+    resetRoute();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const clearChat = useCallback(() => {
+    setMsgs([GREETING]);
+    setActiveId(null);
+    setLastServiceId(null);
+    setOverride(null);
+    resetRoute();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const switchConversation = useCallback((id: string) => {
+    if (id === conversationId) return;
+    const data = loadConversationData<ChatData>(id) ?? { msgs: [GREETING], activeId: null, lastServiceId: null };
+    setConversationId(id);
+    setMsgs(data.msgs.filter((m) => !("kind" in m && m.kind === "typing")));
+    setActiveId(data.activeId);
+    setLastServiceId(data.lastServiceId);
+    setOverride(null);
+    resetRoute();
+  }, [conversationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── keep the newest message in view ──
   useEffect(() => {
@@ -305,10 +370,8 @@ export default function Dashboard() {
       setNavigating(false);
       setStepIdx(0);
       setRouteState({ status: "loading", officeId: target.id });
-      if (!split) {
-        setTab("map");
-        setFitKey((k) => k + 1);
-      }
+      setTab("map");
+      setFitKey((k) => k + 1);
       try {
         const from = opts.from ?? (await resolveStart());
         const result = await api.route(from.point, [target.lat, target.lng], opts.mode ?? mode);
@@ -318,7 +381,7 @@ export default function Dashboard() {
         toast((err as ApiError).message, "error");
       }
     },
-    [mode, resolveStart, split, toast],
+    [mode, resolveStart, toast],
   );
 
   const changeMode = (m: "car" | "foot") => {
@@ -433,37 +496,68 @@ export default function Dashboard() {
       : null;
 
   const fresh = !msgs.some((m) => m.role === "user");
-  const showChat = split || tab === "chat";
-  const showMap = split || tab === "map";
+  const mapOpen = tab === "map";
 
   // ── render ──
   return (
     <div className="dash">
       <AppHeader />
 
-      {!split && (
-        <div className="dash-tabs" role="tablist" aria-label="View">
-          <button type="button" role="tab" aria-selected={tab === "chat"} className={tab === "chat" ? "is-on" : ""} onClick={() => setTab("chat")}>
-            <Icon name="chat" size={16} /> Chat
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "map"}
-            className={tab === "map" ? "is-on" : ""}
-            onClick={() => {
-              setTab("map");
-              setFitKey((k) => k + 1);
-            }}
-          >
-            <Icon name="map" size={16} /> Map
-            {focus && <span className="tab-dot" aria-label="An office is matched" />}
-          </button>
-        </div>
-      )}
-
-      <main className="dash-main">
-        <section className="chat" hidden={!showChat} aria-label="Ask GovPath">
+      <div className="dash-body">
+        {sidebarToggled && !wideSidebar && (
+          <div className="sidebar-scrim" onClick={() => setSidebarToggled(false)} aria-hidden="true" />
+        )}
+        <AskSidebar
+          open={sidebarOpen}
+          conversations={conversations}
+          currentId={conversationId}
+          sourceCount={sourceCount}
+          onNewConversation={() => {
+            newConversation();
+            setSidebarToggled(false);
+          }}
+          onSelect={(id) => {
+            switchConversation(id);
+            setSidebarToggled(false);
+          }}
+          onClose={() => setSidebarToggled(false)}
+        />
+        <main className="dash-main">
+        <section className="chat" aria-label="Ask GovPath">
+          <div className="chat-bar">
+            <button type="button" className="sidebar-toggle" onClick={() => setSidebarToggled((o) => !o)} aria-label="Toggle conversation history">
+              <Icon name="menu" size={16} />
+            </button>
+            {!fresh ? (
+              <button type="button" className="chat-clear" onClick={clearChat}>
+                <Icon name="trash" size={14} /> Clear conversation
+              </button>
+            ) : (
+              <span />
+            )}
+            <button
+              type="button"
+              className={`chat-map-toggle ${mapOpen ? "is-on" : ""}`}
+              aria-expanded={mapOpen}
+              onClick={() => {
+                setTab(mapOpen ? "chat" : "map");
+                if (!mapOpen) setFitKey((k) => k + 1);
+              }}
+            >
+              <Icon name="map" size={16} /> {mapOpen ? "Hide map" : "Map"}
+              {!mapOpen && focus && <span className="tab-dot" aria-label="An office is matched" />}
+            </button>
+            <a
+              className="chat-help"
+              href="https://github.com/mattnotfound11/Black-Bulls/issues"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Contact developers for help"
+              title="Contact developers for help"
+            >
+              <Icon name="help" size={16} />
+            </a>
+          </div>
           <div className="chat-scroll" ref={scrollRef}>
             <div className={`chat-col ${fresh ? "is-fresh" : ""}`}>
               {msgs.map((m, i) => {
@@ -542,17 +636,22 @@ export default function Dashboard() {
                       onShowProviders={() => {
                         setLayers((l) => ({ ...l, providers: true }));
                         setActiveId(m.id);
-                        if (!split) {
-                          setTab("map");
-                          setFitKey((k) => k + 1);
-                        }
+                        setTab("map");
+                        setFitKey((k) => k + 1);
                         toast("Driving schools and clinics are now on the map. Tap a pin for details.", "info");
                       }}
                     />
                   </div>
                 );
               })}
-              {fresh && <Welcome disabled={busy} onAsk={(q) => void ask(q)} />}
+              {fresh && (
+                <Welcome
+                  disabled={busy}
+                  onAsk={(q) => void ask(q)}
+                  onUseLocation={() => void useMyLocation()}
+                  locating={locating}
+                />
+              )}
             </div>
           </div>
 
@@ -581,8 +680,12 @@ export default function Dashboard() {
           </form>
         </section>
 
-        <aside className="map-panel" hidden={!showMap} aria-label="Office map">
+        {mapOpen && <div className="map-scrim" onClick={() => setTab("chat")} aria-hidden="true" />}
+        <aside className={`map-panel ${mapOpen ? "is-open" : ""}`} aria-label="Office map" aria-hidden={!mapOpen}>
           <div className="map-head">
+            <button type="button" className="map-close" onClick={() => setTab("chat")} aria-label="Close map">
+              <Icon name="x" size={18} />
+            </button>
             <div className="map-title">
               Office map
               <span className="map-count">{offices.length ? `${govCount} offices · ${halls.length} barangay halls` : ""}</span>
@@ -797,7 +900,8 @@ export default function Dashboard() {
             )}
           </div>
         </aside>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

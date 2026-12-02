@@ -87,6 +87,8 @@ export function SecondaryNav() {
         </Dropdown>
 
         <a href="#services" className="secnav-tab">Directory</a>
+        <a href="#how" className="secnav-tab">How it works</a>
+        <a href="#solution" className="secnav-tab">What you get</a>
       </div>
     </nav>
   );

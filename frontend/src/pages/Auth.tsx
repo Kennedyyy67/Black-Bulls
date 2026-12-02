@@ -94,6 +94,18 @@ export default function Auth() {
 
       <div className="auth-stage">
         <aside className="auth-aside" aria-label="What an account adds">
+          <div className="auth-route-deco" aria-hidden="true">
+            <span className="auth-route-pin auth-route-start">
+              <Icon name="locate" size={16} />
+            </span>
+            <span className="auth-route-line">
+              <span className="auth-route-marker" />
+            </span>
+            <span className="auth-route-pin auth-route-end">
+              <Icon name="pin" size={16} />
+            </span>
+          </div>
+
           <span className="eyebrow">Optional account</span>
           <h2>Everything works without signing in.</h2>
           <p className="auth-aside-lead">An account only adds two things, so your next trip to the city hall picks up where you left off.</p>
@@ -119,43 +131,14 @@ export default function Auth() {
             </li>
           </ul>
 
-          <div className="auth-preview" aria-hidden="true">
-            <div className="auth-preview-head">
-              <span>PSA Birth Certificate</span>
-              <span className="cited">Cited</span>
-            </div>
-            <div className="progress">
-              <div className="progress-bar">
-                <span style={{ width: "67%" }} />
-              </div>
-              <span className="progress-text">2 of 3 ready</span>
-            </div>
-            <ul>
-              <li className="is-done">
-                <span className="checkbox">
-                  <Icon name="check" size={12} strokeWidth={3} />
-                </span>
-                Request details for the civil-registry record
-              </li>
-              <li className="is-done">
-                <span className="checkbox">
-                  <Icon name="check" size={12} strokeWidth={3} />
-                </span>
-                Valid ID or authorization
-              </li>
-              <li>
-                <span className="checkbox" />
-                Barangay certification for first-time jobseeker
-              </li>
-            </ul>
-          </div>
-
           <div className="auth-free">
-            <span>Always free, no account:</span>
-            <span className="tag tag-muted">Cited answers</span>
-            <span className="tag tag-muted">Office map</span>
-            <span className="tag tag-muted">GPS routing</span>
-            <span className="tag tag-muted">English · Filipino · Hiligaynon</span>
+            <span className="auth-free-label">Always free, no account:</span>
+            <div className="auth-free-tags">
+              <span className="tag tag-muted">Cited answers</span>
+              <span className="tag tag-muted">Office map</span>
+              <span className="tag tag-muted">GPS routing</span>
+              <span className="tag tag-muted">English · Filipino · Hiligaynon</span>
+            </div>
           </div>
         </aside>
 

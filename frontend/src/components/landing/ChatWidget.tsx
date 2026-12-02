@@ -145,16 +145,19 @@ export function ChatWidget() {
           </form>
         </div>
       )}
-      <button
-        type="button"
-        className="chat-widget-fab"
-        onClick={() => setOpen((o) => !o)}
-        aria-label={open ? "Close chat" : "Open chat"}
-        aria-expanded={open}
-        data-open={open || undefined}
-      >
-        <Icon name={open ? "x" : "chat"} size={22} />
-      </button>
+      <div className="chat-widget-launcher">
+        {!open && <span className="chat-widget-label">Ask GovPath Assistant</span>}
+        <button
+          type="button"
+          className="chat-widget-fab"
+          onClick={() => setOpen((o) => !o)}
+          aria-label={open ? "Close chat" : "Open chat"}
+          aria-expanded={open}
+          data-open={open || undefined}
+        >
+          <Icon name={open ? "x" : "chat"} size={22} />
+        </button>
+      </div>
     </div>
   );
 }

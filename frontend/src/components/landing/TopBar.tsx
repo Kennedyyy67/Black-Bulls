@@ -1,6 +1,6 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "../Icon";
-import { UI_LANGUAGES, useLanguage, type UiLanguage } from "../../lib/i18n";
+import { UI_LANGUAGES, useLanguage } from "../../lib/i18n";
 
 const TODAY = new Date().toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric" });
 
@@ -110,15 +110,52 @@ export function HotlinesMenu() {
 
 function LanguagePicker() {
   const { language, setLanguage } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const current = UI_LANGUAGES.find((l) => l.id === language) ?? UI_LANGUAGES[0];
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (ref.current && !ref.current.contains(event.target as Node)) setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   return (
-    <label className="utility-lang">
-      <Icon name="globe" size={14} />
-      <select value={language} onChange={(event) => setLanguage(event.target.value as UiLanguage)} aria-label="Site language">
-        {UI_LANGUAGES.map(({ id, label }) => (
-          <option key={id} value={id}>{label}</option>
-        ))}
-      </select>
-    </label>
+    <div className="utility-lang" ref={ref}>
+      <button type="button" className="utility-lang-button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Icon name="globe" size={14} />
+        {current.label}
+        <Icon name="chevron-down" size={13} />
+      </button>
+      {open && (
+        <ul className="utility-lang-list" role="listbox" aria-label="Site language">
+          {UI_LANGUAGES.map(({ id, label }) => (
+            <li key={id} role="option" aria-selected={id === language}>
+              <button
+                type="button"
+                className={id === language ? "is-selected" : ""}
+                onClick={() => {
+                  setLanguage(id);
+                  setOpen(false);
+                }}
+              >
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

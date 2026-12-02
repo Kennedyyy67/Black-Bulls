@@ -1,8 +1,39 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { api } from "../../lib/api";
+import { useLanguage } from "../../lib/i18n";
+import { useMediaQuery } from "../../lib/useMediaQuery";
+
+function CountUp({ to }: { to: number }) {
+  const canAnimate = useMediaQuery("(prefers-reduced-motion: no-preference)");
+  const [value, setValue] = useState(canAnimate ? 0 : to);
+  const ref = useRef<HTMLSpanElement>(null);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (!canAnimate || started.current || !ref.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || started.current) return;
+      started.current = true;
+      const duration = 900;
+      const start = performance.now();
+      function tick(now: number) {
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - (1 - progress) ** 3;
+        setValue(Math.round(eased * to));
+        if (progress < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }, { threshold: 0.4 });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [canAnimate, to]);
+
+  return <span ref={ref}>{value}</span>;
+}
 
 export function WeatherStrip() {
+  const { t } = useLanguage();
   const [weather, setWeather] = useState<Awaited<ReturnType<typeof api.weather>> | null>(null);
 
   useEffect(() => {
@@ -11,16 +42,27 @@ export function WeatherStrip() {
     return () => { current = false; };
   }, []);
 
-  if (!weather?.available) return null;
-
   return (
     <div className="weather-strip">
       <div className="chapter-inner weather-strip-inner">
-        <span className="weather-strip-badge">
-          <Icon name="target" size={16} />
-          {weather.temperatureC}°C <em>(feels {weather.heatIndexC}°C)</em>
-        </span>
-        <span className="weather-strip-meta">Iloilo City weather · humidity {weather.humidityPct}%</span>
+        {weather?.available && (
+          <div className="weather-strip-info">
+            <span className="weather-strip-badge">
+              <Icon name="target" size={16} />
+              {weather.temperatureC}°C <em>(feels {weather.heatIndexC}°C)</em>
+            </span>
+            <span className="weather-strip-meta">Iloilo City weather · humidity {weather.humidityPct}%</span>
+          </div>
+        )}
+        <dl className="hero-stats weather-strip-stats" aria-label="GovPath at a glance">
+          <div><dt><CountUp to={19} /></dt><dd>{t("hero.stats1")}</dd></div>
+          <div><dt><CountUp to={180} /></dt><dd>{t("hero.stats2")}</dd></div>
+          <div><dt><CountUp to={3} /></dt><dd>{t("hero.stats3")}</dd></div>
+          <div><dt><CountUp to={7} /></dt><dd>{t("hero.stats4")}</dd></div>
+        </dl>
+        <p className="weather-strip-coverage">
+          Currently GovPath covers Iloilo City, and soon to be Western Visayas.
+        </p>
       </div>
     </div>
   );

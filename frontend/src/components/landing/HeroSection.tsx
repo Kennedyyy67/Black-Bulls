@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Icon } from "../Icon";
 import { useLanguage } from "../../lib/i18n";
+import { api } from "../../lib/api";
+import type { Service } from "../../lib/types";
 
 const QUICK_LINKS: ReadonlyArray<{ label: string; service: string }> = [
   { label: "Barangay Clearance", service: "iloilo-barangay-clearance-personal" },
@@ -14,9 +16,49 @@ export function HeroSection() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
+  const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof api.services>> | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    api.services().then(setCatalog, () => {});
+  }, []);
+
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setFocused(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, []);
+
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const { results, elapsedMs } = useMemo(() => {
+    if (!terms.length || !catalog) return { results: [] as Service[], elapsedMs: 0 };
+    const start = performance.now();
+    const matches = catalog.services.filter((service) =>
+      terms.every((term) =>
+        `${service.title} ${service.shortTitle} ${service.officeLabel} ${catalog.categories[service.category]}`
+          .toLowerCase().includes(term),
+      ),
+    );
+    return { results: matches, elapsedMs: performance.now() - start };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, catalog]);
+  const suggestions = useMemo(() => {
+    if (!catalog) return [] as Service[];
+    const ids = QUICK_LINKS.map((q) => q.service);
+    return ids.map((id) => catalog.services.find((s) => s.id === id)).filter((s): s is Service => Boolean(s));
+  }, [catalog]);
+  const showPanel = focused;
+  const showingSuggestions = terms.length === 0;
 
   function submitSearch(event: React.FormEvent) {
     event.preventDefault();
+    if (results.length === 1) {
+      navigate(`/ask?service=${encodeURIComponent(results[0].id)}`);
+      return;
+    }
     const q = query.trim();
     navigate(q ? `/ask?q=${encodeURIComponent(q)}` : "/ask");
   }
@@ -37,17 +79,46 @@ export function HeroSection() {
         <div className="hero-copy">
           <h1 id="hero-title">{t("hero.title1")} {t("hero.title2")}</h1>
           <p>{t("hero.subtitle")}</p>
-          <form className="hero-search" role="search" onSubmit={submitSearch}>
-            <Icon name="search" size={18} />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search for services, documents…"
-              aria-label="Search GovPath"
-            />
-            <button type="submit">{t("hero.cta")}</button>
-          </form>
+          <div className="hero-search-wrap" ref={wrapRef}>
+            <form className="hero-search" role="search" onSubmit={submitSearch}>
+              <Icon name="search" size={18} />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onFocus={() => setFocused(true)}
+                placeholder="Search for services, documents…"
+                aria-label="Search GovPath"
+                autoComplete="off"
+              />
+              <button type="submit">{t("hero.cta")}</button>
+            </form>
+            {showPanel && (
+              <div className="hero-search-results" role="listbox">
+                <p className="hero-search-meta">
+                  {showingSuggestions
+                    ? "Common services"
+                    : catalog
+                      ? `${results.length} ${results.length === 1 ? "result" : "results"} found in ${elapsedMs < 1 ? "<1" : Math.round(elapsedMs)}ms`
+                      : "Loading…"}
+                </p>
+                {(showingSuggestions ? suggestions : results).slice(0, 6).map((service) => (
+                  <Link
+                    key={service.id}
+                    to={`/ask?service=${encodeURIComponent(service.id)}`}
+                    className="hero-search-result"
+                    onClick={() => setFocused(false)}
+                  >
+                    <strong>{service.title}</strong>
+                    <span>{catalog?.categories[service.category]} · {service.officeLabel}</span>
+                  </Link>
+                ))}
+                {!showingSuggestions && catalog && results.length === 0 && (
+                  <p className="hero-search-empty">No services match that search.</p>
+                )}
+              </div>
+            )}
+          </div>
           <div className="hero-quick-links">
             {QUICK_LINKS.map(({ label, service }) => (
               <Link key={service} to={`/ask?service=${encodeURIComponent(service)}`}>
@@ -55,19 +126,6 @@ export function HeroSection() {
               </Link>
             ))}
           </div>
-          <dl className="hero-stats" aria-label="GovPath at a glance">
-            <div><dt>19</dt><dd>{t("hero.stats1")}</dd></div>
-            <div><dt>180</dt><dd>{t("hero.stats2")}</dd></div>
-            <div><dt>3</dt><dd>{t("hero.stats3")}</dd></div>
-            <div><dt>7</dt><dd>{t("hero.stats4")}</dd></div>
-          </dl>
-        </div>
-        <div className="hero-popular">
-          <h2>Browse the directory</h2>
-          <p>See every Iloilo City service, grouped by agency, with real fees and requirements.</p>
-          <a className="hero-popular-all" href="#services">
-            View all services <Icon name="arrow" size={16} />
-          </a>
         </div>
       </div>
     </section>
