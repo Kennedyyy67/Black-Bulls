@@ -122,27 +122,32 @@ export async function refresh(): Promise<void> {
   if (res.statusCode === 304) return;
   const text = await new Response(res.stream).text();
   replace(JSON.parse(text));
+  replacements++;
   committed = JSON.stringify(db);
   etag = res.blob.etag;
 }
 
 /** saves run one after another: a save that starts while another is in flight would otherwise write that save's edits even if it then fails */
 let queue: Promise<unknown> = Promise.resolve();
-/** counts rollbacks; a save queued before one lost its own edit in it and must fail rather than write the rolled-back copy as if it had succeeded */
-let rollbacks = 0;
+
+/**
+ * Counts the times memory was replaced wholesale (a rollback, or a refresh that found newer data). A save queued before
+ * one lost its own edit in it, so it must fail rather than write the replaced copy and report success.
+ */
+let replacements = 0;
 
 /** write the database; if that fails, undo the in-memory edits so the failed change is not served to later reads */
 export function save(): Promise<void> {
-  const queuedAt = rollbacks;
+  const queuedAt = replacements;
   const run = queue.then(async () => {
-    if (rollbacks !== queuedAt) throw new Error("Another save that was in progress failed and rolled this edit back too — please try again.");
+    if (replacements !== queuedAt) throw new ConflictError();
     const body = JSON.stringify(db, null, 2);
     try {
       await write(body);
       committed = JSON.stringify(JSON.parse(body));
     } catch (err) {
       replace(JSON.parse(committed));
-      rollbacks++;
+      replacements++;
       throw err;
     }
   });

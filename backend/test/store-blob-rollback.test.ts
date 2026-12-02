@@ -2,7 +2,9 @@
  * Blob mode, two saves in flight at once. Save A fails and puts memory back. Save B was started while A was in flight,
  * so its edit went with the rollback: it must fail too, and must not write a body that still holds A's failed edit.
  * Saves also wait for each other, so when A succeeds B writes after it.
- * @vercel/blob is replaced by an in-memory fake whose put() calls stay pending until the test settles them.
+ * A queued save also fails if a refresh replaced memory while it waited, because that wiped its edit too.
+ * @vercel/blob is replaced by an in-memory fake whose put() calls stay pending until the test settles them. The fake
+ * does not check ifMatch, so the 412 conflict path of a real put is not exercised here.
  */
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
@@ -19,7 +21,8 @@ mock.module("@vercel/blob", {
   namedExports: {
     BlobPreconditionFailedError,
     put: (_path: string, body: string) => new Promise((resolve, reject) => pendingPuts.push({ body, resolve, reject })),
-    get: async () => ({ statusCode: 200, stream: new Response(stored).body, blob: { etag: etag() } }),
+    get: async (_path: string, opts: { ifNoneMatch?: string }) =>
+      opts.ifNoneMatch === etag() ? { statusCode: 304 } : { statusCode: 200, stream: new Response(stored).body, blob: { etag: etag() } },
   },
 });
 process.env.BLOB_READ_WRITE_TOKEN = "test-token";
@@ -70,4 +73,27 @@ test("saves queued behind one that succeeds are written in order, and a later sa
   settleOk(pendingPuts[2]);
   await second;
   assert.match(stored, /Edit four/);
+});
+
+test("a save queued behind another fails if a refresh replaced memory while it waited", async () => {
+  const before = pendingPuts.length;
+  db.officeOverrides["lto-iloilo"] = { address: "Edit five" };
+  const first = save();
+  await tick();
+  db.officeOverrides["dti-iloilo"] = { address: "Edit six" };
+  const second = save();
+  const secondFailed = assert.rejects(second, /try again/);
+  await tick();
+  assert.equal(pendingPuts.length, before + 1, "only the first save is writing");
+
+  // the first write lands in storage, but its answer has not come back; another request refreshes and finds newer data
+  stored = pendingPuts[before].body;
+  etagNo++;
+  await refresh();
+  assert.equal(db.officeOverrides["dti-iloilo"], undefined, "the refresh replaced memory and with it the second edit");
+
+  pendingPuts[before].resolve({ etag: etag() });
+  await first;
+  await secondFailed;
+  assert.equal(pendingPuts.length, before + 1, "the second save did not write a copy without its edit");
 });
