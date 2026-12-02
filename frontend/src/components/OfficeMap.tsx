@@ -35,9 +35,11 @@ function pinIcon(kind: string, size: number) {
   });
 }
 
+/** barangay dots are canvas shapes, so they read the CSS colour instead of using a styled <span> */
+const BARANGAY_COLOR = () => getComputedStyle(document.documentElement).getPropertyValue("--barangay").trim() || "#8b95a7";
+
 const ICONS = {
   government: pinIcon("office", 18),
-  barangay: pinIcon("barangay", 12),
   provider: pinIcon("provider", 14),
   match: L.divIcon({
     className: "",
@@ -99,6 +101,7 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
       minZoom: 11,
       maxBounds: L.latLngBounds([10.55, 122.38], [10.86, 122.75]),
       maxBoundsViscosity: 0.8,
+      preferCanvas: true, // the 180 barangay dots draw on one canvas instead of 180 DOM nodes
     }).setView(DEFAULT_VIEW, 13);
     L.control.zoom({ position: "topright" }).addTo(m);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -162,10 +165,12 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
       if (!hasPin(o)) continue;
       const isProvider = o.kind === "driving-school" || o.kind === "clinic";
       const layer = o.kind === "barangay" ? g.barangay : isProvider ? g.provider : g.government;
-      const icon = o.kind === "barangay" ? ICONS.barangay : isProvider ? ICONS.provider : ICONS.government;
-      L.marker([o.lat, o.lng], { icon, title: o.name, keyboard: true, riseOnHover: true })
-        .bindPopup(() => popupFor(o), { closeButton: true, maxWidth: 260, minWidth: 200 })
-        .addTo(layer);
+      const icon = isProvider ? ICONS.provider : ICONS.government;
+      const pin =
+        o.kind === "barangay"
+          ? L.circleMarker([o.lat, o.lng], { radius: 6, weight: 2, color: "#fff", fillColor: BARANGAY_COLOR(), fillOpacity: 1 })
+          : L.marker([o.lat, o.lng], { icon, title: o.name, keyboard: true, riseOnHover: true });
+      pin.bindPopup(() => popupFor(o), { closeButton: true, maxWidth: 260, minWidth: 200 }).addTo(layer);
     }
     if (!framed.current && !focus && !route) {
       const pts = offices

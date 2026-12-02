@@ -1222,6 +1222,13 @@
 .leaflet-bar a:hover {
   background: var(--bg) !important;
 }
+@media (max-width: 899px), (pointer: coarse) {
+  .leaflet-bar a {
+    width: 44px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+  }
+}
 .leaflet-control-attribution {
   font-size: 10px !important;
   background: rgba(255, 255, 255, 0.78) !important;
@@ -1332,6 +1339,13 @@
   border-radius: 50%;
   border: 2px solid var(--accent);
   animation: pulse 1.8s var(--ease) infinite;
+}
+/* an endless animation on the map keeps a low-end phone's GPU busy; phones get a still ring */
+@media (max-width: 899px) {
+  .pin-pulse {
+    animation: none;
+    opacity: 0.5;
+  }
 }
 @keyframes pulse {
   from {
