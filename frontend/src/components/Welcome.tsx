@@ -20,12 +20,6 @@ const TOPICS: Array<[string, string]> = [
   ["UMID card", "I lost my UMID card"],
 ];
 
-const PROMISES = [
-  { icon: "cited", title: "Cited", text: "Every answer names its source and when it was last checked." },
-  { icon: "pin", title: "Mapped", text: "The matching office lights up on the map beside you." },
-  { icon: "navigate", title: "Routed", text: "Tap Route for directions from where you are." },
-];
-
 export function Welcome({
   disabled,
   onAsk,
@@ -88,19 +82,6 @@ export function Welcome({
           ))}
         </div>
       </div>
-
-      <ul className="promise-strip">
-        {PROMISES.map((p) => (
-          <li key={p.title}>
-            <span className="promise-icon">
-              <Icon name={p.icon} size={16} />
-            </span>
-            <span>
-              <strong>{p.title}.</strong> {p.text}
-            </span>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

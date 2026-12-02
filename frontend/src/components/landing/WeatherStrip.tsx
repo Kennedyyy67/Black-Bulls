@@ -60,9 +60,7 @@ export function WeatherStrip() {
           <div><dt><CountUp to={3} /></dt><dd>{t("hero.stats3")}</dd></div>
           <div><dt><CountUp to={7} /></dt><dd>{t("hero.stats4")}</dd></div>
         </dl>
-        <p className="weather-strip-coverage">
-          Currently GovPath covers Iloilo City, and soon to be Western Visayas.
-        </p>
+        <p className="weather-strip-coverage">{t("weather.coverage")}</p>
       </div>
     </div>
   );

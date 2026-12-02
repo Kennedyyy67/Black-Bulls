@@ -2,15 +2,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../Icon";
 import { HotlinesMenu } from "./TopBar";
+import { useLanguage } from "../../lib/i18n";
 import type { Category } from "../../lib/types";
 
-const SERVICE_CATEGORIES: ReadonlyArray<{ id: Category; label: string }> = [
-  { id: "barangay", label: "Barangay documents" },
-  { id: "civil", label: "ID & civil records" },
-  { id: "business", label: "Business & tax" },
-  { id: "nbi", label: "NBI Clearance" },
-  { id: "lto", label: "LTO & Driving" },
-  { id: "social", label: "PhilHealth & SSS" },
+const SERVICE_CATEGORIES: ReadonlyArray<{ id: Category; key: "cat.barangay" | "cat.civil" | "cat.business" | "cat.nbi" | "cat.lto" | "cat.social" }> = [
+  { id: "barangay", key: "cat.barangay" },
+  { id: "civil", key: "cat.civil" },
+  { id: "business", key: "cat.business" },
+  { id: "nbi", key: "cat.nbi" },
+  { id: "lto", key: "cat.lto" },
+  { id: "social", key: "cat.social" },
 ];
 
 function Dropdown({ label, children }: { label: string; children: ReactNode }) {
@@ -60,35 +61,36 @@ function Dropdown({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function SecondaryNav() {
+  const { t } = useLanguage();
   return (
     <nav className="secondary-nav" aria-label="Site sections">
       <div className="secondary-nav-inner">
-        <a href="#top" className="secnav-tab secnav-tab-active">Home</a>
+        <a href="#top" className="secnav-tab secnav-tab-active">{t("secnav.home")}</a>
 
-        <Dropdown label="Iloilo">
-          <a href="#about" role="menuitem">About GovPath</a>
-          <Link to="/?category=barangay#services" role="menuitem">Barangay halls</Link>
+        <Dropdown label={t("secnav.iloilo")}>
+          <a href="#about" role="menuitem">{t("secnav.about")}</a>
+          <Link to="/?category=barangay#services" role="menuitem">{t("secnav.barangayHalls")}</Link>
           <div className="secnav-panel-hotlines" role="menuitem" onClick={(event) => event.stopPropagation()}>
             <HotlinesMenu />
           </div>
         </Dropdown>
 
-        <Dropdown label="Services">
-          {SERVICE_CATEGORIES.map(({ id, label }) => (
+        <Dropdown label={t("nav.services")}>
+          {SERVICE_CATEGORIES.map(({ id, key }) => (
             <Link key={id} to={`/?category=${encodeURIComponent(id)}#services`} role="menuitem">
-              {label}
+              {t(key)}
             </Link>
           ))}
         </Dropdown>
 
-        <Dropdown label="Guides">
-          <a href="#how" role="menuitem">How it works</a>
-          <a href="#solution" role="menuitem">What you get</a>
+        <Dropdown label={t("secnav.guides")}>
+          <a href="#how" role="menuitem">{t("nav.how")}</a>
+          <a href="#solution" role="menuitem">{t("nav.what")}</a>
         </Dropdown>
 
-        <a href="#services" className="secnav-tab">Directory</a>
-        <a href="#how" className="secnav-tab">How it works</a>
-        <a href="#solution" className="secnav-tab">What you get</a>
+        <a href="#services" className="secnav-tab">{t("secnav.directory")}</a>
+        <a href="#how" className="secnav-tab">{t("nav.how")}</a>
+        <a href="#solution" className="secnav-tab">{t("nav.what")}</a>
       </div>
     </nav>
   );

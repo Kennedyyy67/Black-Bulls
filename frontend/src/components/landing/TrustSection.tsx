@@ -1,38 +1,28 @@
 import { Icon } from "../Icon";
+import { useLanguage } from "../../lib/i18n";
 
-const PRINCIPLES: ReadonlyArray<{ icon: string; title: string; text: string }> = [
-  {
-    icon: "shield",
-    title: "Never guessed",
-    text: "Answers come verbatim from the Iloilo City service reference. An off-topic or unclear question gets “I couldn’t find that, and I won’t guess,” plus suggestions, never a made-up fee or requirement.",
-  },
-  {
-    icon: "cited",
-    title: "Every value is labeled",
-    text: "Fees, requirements and steps carry a status: Fixed, Supplied, Waived, Variable, Estimate or Unverified. A card shows Cited only when its source is confirmed, and Source to check otherwise.",
-  },
-  {
-    icon: "clock",
-    title: "Checked, not just posted",
-    text: "Each service lists its source document and the date it was last verified. Anything still unconfirmed is flagged on the answer card until an admin re-verifies it.",
-  },
+const PRINCIPLES: ReadonlyArray<{ icon: string; titleKey: "trust.1.title" | "trust.2.title" | "trust.3.title"; textKey: "trust.1.text" | "trust.2.text" | "trust.3.text" }> = [
+  { icon: "shield", titleKey: "trust.1.title", textKey: "trust.1.text" },
+  { icon: "cited", titleKey: "trust.2.title", textKey: "trust.2.text" },
+  { icon: "clock", titleKey: "trust.3.title", textKey: "trust.3.text" },
 ];
 
 export function TrustSection() {
+  const { t } = useLanguage();
   return (
     <section id="about" className="landing-chapter trust-chapter" aria-labelledby="trust-heading">
       <div className="chapter-inner">
         <div className="chapter-heading">
-          <h2 id="trust-heading">Nothing here<br />is guessed.</h2>
-          <p>GovPath only repeats what the official reference says, and shows you how sure it is.</p>
+          <h2 id="trust-heading">{t("trust.heading1")}<br />{t("trust.heading2")}</h2>
+          <p>{t("trust.intro")}</p>
         </div>
         <div className="trust-grid">
-          {PRINCIPLES.map(({ icon, title, text }) => (
-            <article className="trust-card" key={title}>
+          {PRINCIPLES.map(({ icon, titleKey, textKey }) => (
+            <article className="trust-card" key={titleKey}>
               <span className="chapter-icon"><Icon name={icon} size={23} /></span>
               <div>
-                <h3>{title}</h3>
-                <p>{text}</p>
+                <h3>{t(titleKey)}</h3>
+                <p>{t(textKey)}</p>
               </div>
             </article>
           ))}

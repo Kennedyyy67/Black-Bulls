@@ -663,6 +663,11 @@
 .hero-quick-links a:hover {
   background: rgb(255 255 255 / 22%);
 }
+.hero-disclaimer {
+  margin: 14px 0 0;
+  color: rgb(255 255 255 / 70%);
+  font-size: 0.75rem;
+}
 .hero-stats {
   display: flex;
   flex-wrap: wrap;

@@ -126,6 +126,7 @@ export function HeroSection() {
               </Link>
             ))}
           </div>
+          <p className="hero-disclaimer">{t("hero.disclaimer")}</p>
         </div>
       </div>
     </section>
