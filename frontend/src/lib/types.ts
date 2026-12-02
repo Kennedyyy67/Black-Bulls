@@ -58,7 +58,17 @@ export interface Office {
   link?: string;
   lat: number | null;
   lng: number | null;
-  coordSource: "supplied-plus-code" | "approximate" | "osm" | "geocoded" | "boundary-centre" | "district-centroid" | "none";
+  coordSource:
+    | "supplied-plus-code"
+    | "cross-checked"
+    | "osm"
+    | "overture"
+    | "street-address"
+    | "approximate"
+    | "geocoded"
+    | "boundary-centre"
+    | "district-centroid"
+    | "none";
   note?: string;
   lastVerified?: string | null;
 }

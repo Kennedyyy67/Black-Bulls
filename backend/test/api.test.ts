@@ -59,13 +59,35 @@ test("every barangay hall has a pin inside Iloilo City, never the district-centr
   assert.deepEqual(outside.map((x: { id: string }) => x.id), []);
 });
 
-test("DTI and the Medical City clinic use OpenStreetMap pins; LTO uses its supplied Plus Code", async () => {
+test("key pins say how they were found; LTO keeps its supplied Plus Code", async () => {
   const o = await call("/offices");
-  const osm = o.body.offices.filter((x: { coordSource: string }) => x.coordSource === "osm");
-  assert.deepEqual(osm.map((x: { id: string }) => x.id).sort(), ["clinic-medical-city", "dti-iloilo"]);
+  const by = (src: string) =>
+    o.body.offices.filter((x: { coordSource: string }) => x.coordSource === src).map((x: { id: string }) => x.id).sort();
+  assert.deepEqual(by("osm"), ["clinic-life-extension", "clinic-medical-city"]);
+  assert.deepEqual(by("overture"), ["ds-imperial"]);
+  assert.deepEqual(by("street-address"), ["ds-gjn"]);
+  assert.deepEqual(by("cross-checked"), [
+    "clinic-hlo", "ds-a2z", "ds-eagle", "ds-mj", "dti-iloilo", "iloilo-city-treasurer", "philhealth-iloilo", "sss-iloilo",
+  ]);
   const lto = o.body.offices.find((x: { id: string }) => x.id === "lto-iloilo");
   assert.equal(lto.coordSource, "supplied-plus-code");
   assert.ok(Math.abs(lto.lat - 10.73844) < 0.0005 && Math.abs(lto.lng - 122.56194) < 0.0005);
+});
+
+test("every provider and office pin is inside the Iloilo City area, and no two providers share a spot", async () => {
+  const o = await call("/offices");
+  const keyPins = o.body.offices.filter((x: { kind: string; lat: number | null }) => x.kind !== "barangay" && x.lat !== null);
+  const outside = keyPins.filter((x: { lat: number; lng: number }) => !(x.lat > 10.65 && x.lat < 10.78 && x.lng > 122.48 && x.lng < 122.63));
+  assert.deepEqual(outside.map((x: { id: string }) => x.id), []);
+  const providers = keyPins.filter((x: { kind: string }) => x.kind === "driving-school" || x.kind === "clinic");
+  for (const a of providers) {
+    for (const b of providers) {
+      if (a.id >= b.id) continue;
+      const metres = Math.hypot((a.lat - b.lat) * 110600, (a.lng - b.lng) * 109300);
+      if (a.id === "clinic-hlo" && b.id === "clinic-life-extension") continue; // both are inside Robinsons Place Iloilo
+      assert.ok(metres > 40, `${a.id} and ${b.id} are ${Math.round(metres)} m apart`);
+    }
+  }
 });
 
 test("ask returns a cited answer and refuses unknowns", async () => {
