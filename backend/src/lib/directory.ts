@@ -38,7 +38,7 @@ function buildBarangayHalls(): Office[] {
       if (c && c.source !== "district-centroid") {
         lat = c.lat;
         lng = c.lng;
-        coordSource = c.source;
+        coordSource = c.source === "osm-hall" ? "osm" : c.source === "overture-hall" ? "overture" : c.source;
       } else {
         const [clat, clng] = DISTRICT_CENTROIDS[district];
         const [dy, dx] = jitter(id);
@@ -57,11 +57,13 @@ function buildBarangayHalls(): Office[] {
         lng,
         coordSource,
         note:
-          coordSource === "geocoded"
-            ? "Pin marks the barangay (matched by name in OpenStreetMap), not the hall itself. Verify the hall entrance."
-            : coordSource === "district-centroid"
-              ? "Exact pin not yet geocoded — shown near the district centre. Verify the hall entrance."
-              : "Pin is the centre of the barangay's official boundary, not the hall itself. Verify the hall entrance.",
+          c?.source === "osm-hall" || c?.source === "overture-hall"
+            ? `Pin is a barangay hall listed in ${c.source === "osm-hall" ? "OpenStreetMap" : "Overture Maps"}, inside this barangay's boundary. Not yet checked on site — verify the hall entrance.`
+            : coordSource === "geocoded"
+              ? "Pin marks the barangay (matched by name in OpenStreetMap), not the hall itself. Verify the hall entrance."
+              : coordSource === "district-centroid"
+                ? "Exact pin not yet geocoded — shown near the district centre. Verify the hall entrance."
+                : "Pin is the centre of the barangay's official boundary, not the hall itself. Verify the hall entrance.",
       });
     }
   }

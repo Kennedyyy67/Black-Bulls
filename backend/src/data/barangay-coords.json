@@ -65,9 +65,9 @@
     "source": "geocoded"
   },
   "brgy-iloilo-city-proper-kahirupan": {
-    "lat": 10.693299,
-    "lng": 122.560577,
-    "source": "geocoded"
+    "lat": 10.6930295,
+    "lng": 122.5608018,
+    "source": "osm-hall"
   },
   "brgy-iloilo-city-proper-kauswagan": {
     "lng": 122.56674091515397,
@@ -85,9 +85,9 @@
     "source": "geocoded"
   },
   "brgy-iloilo-city-proper-mabolo-delgado": {
-    "lat": 10.6968666,
-    "lng": 122.5578784,
-    "source": "geocoded"
+    "lat": 10.6969139,
+    "lng": 122.557789,
+    "source": "osm-hall"
   },
   "brgy-iloilo-city-proper-magsaysay": {
     "lng": 122.5690482371509,
@@ -130,9 +130,9 @@
     "source": "boundary-centre"
   },
   "brgy-iloilo-city-proper-president-roxas": {
-    "lat": 10.7007857,
-    "lng": 122.5697249,
-    "source": "geocoded"
+    "lat": 10.7003869,
+    "lng": 122.5700661,
+    "source": "osm-hall"
   },
   "brgy-iloilo-city-proper-rima-rizal": {
     "lng": 122.56563008819974,
@@ -185,9 +185,9 @@
     "source": "boundary-centre"
   },
   "brgy-iloilo-city-proper-santo-rosario-duran": {
-    "lng": 122.57719171444704,
-    "lat": 10.690296581012998,
-    "source": "boundary-centre"
+    "lat": 10.6895972,
+    "lng": 122.5776089,
+    "source": "osm-hall"
   },
   "brgy-iloilo-city-proper-tanza-esperanza": {
     "lat": 10.6935597,
@@ -210,9 +210,9 @@
     "source": "geocoded"
   },
   "brgy-iloilo-city-proper-villa-anita": {
-    "lat": 10.6987879,
-    "lng": 122.5593024,
-    "source": "geocoded"
+    "lat": 10.698908,
+    "lng": 122.559278,
+    "source": "osm-hall"
   },
   "brgy-iloilo-city-proper-yulo-arroyo": {
     "lng": 122.56918749338914,
@@ -230,9 +230,9 @@
     "source": "geocoded"
   },
   "brgy-jaro-balabago": {
-    "lat": 10.7382302,
-    "lng": 122.5770884,
-    "source": "geocoded"
+    "lat": 10.7381524,
+    "lng": 122.5770898,
+    "source": "osm-hall"
   },
   "brgy-jaro-balantang": {
     "lat": 10.7563616,
@@ -245,19 +245,19 @@
     "source": "boundary-centre"
   },
   "brgy-jaro-bito-on": {
-    "lat": 10.7500475,
-    "lng": 122.5892159,
-    "source": "geocoded"
+    "lat": 10.7503496,
+    "lng": 122.5896459,
+    "source": "osm-hall"
   },
   "brgy-jaro-buhang": {
-    "lat": 10.749558,
-    "lng": 122.5664007,
-    "source": "geocoded"
+    "lat": 10.7495508,
+    "lng": 122.5665744,
+    "source": "osm-hall"
   },
   "brgy-jaro-buntatala": {
-    "lat": 10.771953,
-    "lng": 122.5842742,
-    "source": "geocoded"
+    "lat": 10.7718851,
+    "lng": 122.5843192,
+    "source": "osm-hall"
   },
   "brgy-jaro-calubihan": {
     "lat": 10.7213073,
@@ -290,9 +290,9 @@
     "source": "boundary-centre"
   },
   "brgy-jaro-desamparados": {
-    "lat": 10.7217898,
-    "lng": 122.5541694,
-    "source": "geocoded"
+    "lat": 10.7216841,
+    "lng": 122.5542571,
+    "source": "osm-hall"
   },
   "brgy-jaro-dungon-a": {
     "lng": 122.54702649484598,
@@ -335,9 +335,9 @@
     "source": "geocoded"
   },
   "brgy-jaro-m-v-hechanova": {
-    "lat": 10.7490152,
-    "lng": 122.5627128,
-    "source": "geocoded"
+    "lat": 10.747454643249512,
+    "lng": 122.56407165527344,
+    "source": "overture-hall"
   },
   "brgy-jaro-marcelo-h-del-pilar": {
     "lat": 10.7242853,
@@ -375,9 +375,9 @@
     "source": "boundary-centre"
   },
   "brgy-jaro-san-isidro": {
-    "lat": 10.7365942,
-    "lng": 122.550705,
-    "source": "geocoded"
+    "lat": 10.7363323,
+    "lng": 122.5456969,
+    "source": "osm-hall"
   },
   "brgy-jaro-san-jose": {
     "lng": 122.56316127096571,
@@ -440,9 +440,9 @@
     "source": "boundary-centre"
   },
   "brgy-la-paz-baldoza": {
-    "lat": 10.713699,
-    "lng": 122.5784755,
-    "source": "geocoded"
+    "lat": 10.712996482849121,
+    "lng": 122.57987213134766,
+    "source": "overture-hall"
   },
   "brgy-la-paz-bantud": {
     "lng": 122.56423222305796,
@@ -455,9 +455,9 @@
     "source": "boundary-centre"
   },
   "brgy-la-paz-burgos-mabini-plaza": {
-    "lng": 122.56875179652901,
-    "lat": 10.712944941056627,
-    "source": "boundary-centre"
+    "lat": 10.71678352355957,
+    "lng": 122.5656509399414,
+    "source": "overture-hall"
   },
   "brgy-la-paz-caingin": {
     "lat": 10.7184568,
@@ -485,9 +485,9 @@
     "source": "geocoded"
   },
   "brgy-la-paz-jereos": {
-    "lat": 10.7168288,
-    "lng": 122.5682579,
-    "source": "geocoded"
+    "lat": 10.7190491,
+    "lng": 122.5662992,
+    "source": "osm-hall"
   },
   "brgy-la-paz-laguda": {
     "lng": 122.568539556975,
@@ -520,9 +520,9 @@
     "source": "boundary-centre"
   },
   "brgy-la-paz-magsaysay-village": {
-    "lat": 10.7097388,
-    "lng": 122.5622454,
-    "source": "geocoded"
+    "lat": 10.7098279,
+    "lng": 122.5621322,
+    "source": "osm-hall"
   },
   "brgy-la-paz-nabitasan": {
     "lat": 10.7055385,
@@ -555,9 +555,9 @@
     "source": "geocoded"
   },
   "brgy-la-paz-ticud": {
-    "lat": 10.7174905,
-    "lng": 122.5785019,
-    "source": "geocoded"
+    "lat": 10.7174523,
+    "lng": 122.5784362,
+    "source": "osm-hall"
   },
   "brgy-lapuz-alalasan": {
     "lat": 10.7046443,
@@ -570,9 +570,9 @@
     "source": "geocoded"
   },
   "brgy-lapuz-don-esteban": {
-    "lat": 10.704214,
-    "lng": 122.5762393,
-    "source": "geocoded"
+    "lat": 10.7038091,
+    "lng": 122.5764772,
+    "source": "osm-hall"
   },
   "brgy-lapuz-jalandoni-estate": {
     "lng": 122.57612800428566,
@@ -630,14 +630,14 @@
     "source": "geocoded"
   },
   "brgy-mandurriao-bakhaw": {
-    "lat": 10.7181709,
-    "lng": 122.5545505,
-    "source": "geocoded"
+    "lat": 10.71857738494873,
+    "lng": 122.55486297607422,
+    "source": "overture-hall"
   },
   "brgy-mandurriao-bolilao": {
-    "lat": 10.7112963,
-    "lng": 122.5544221,
-    "source": "geocoded"
+    "lat": 10.7112396,
+    "lng": 122.5543715,
+    "source": "osm-hall"
   },
   "brgy-mandurriao-buhang-taft-north": {
     "lng": 122.54934215174663,
@@ -665,14 +665,14 @@
     "source": "geocoded"
   },
   "brgy-mandurriao-hibao-an-sur": {
-    "lat": 10.7310104,
-    "lng": 122.5241083,
-    "source": "geocoded"
+    "lat": 10.73095989227295,
+    "lng": 122.524169921875,
+    "source": "overture-hall"
   },
   "brgy-mandurriao-navais": {
-    "lat": 10.7040773,
-    "lng": 122.5335041,
-    "source": "geocoded"
+    "lat": 10.7038867,
+    "lng": 122.5337762,
+    "source": "osm-hall"
   },
   "brgy-mandurriao-onate-de-leon": {
     "lat": 10.7146437,
@@ -710,9 +710,9 @@
     "source": "boundary-centre"
   },
   "brgy-molo-calumpang": {
-    "lat": 10.6829505,
-    "lng": 122.5370233,
-    "source": "geocoded"
+    "lat": 10.6815536,
+    "lng": 122.5375614,
+    "source": "osm-hall"
   },
   "brgy-molo-cochero": {
     "lng": 122.55167498796776,
@@ -740,9 +740,9 @@
     "source": "boundary-centre"
   },
   "brgy-molo-infante": {
-    "lng": 122.55412350350142,
-    "lat": 10.693946395162396,
-    "source": "boundary-centre"
+    "lat": 10.694075584411621,
+    "lng": 122.55504608154297,
+    "source": "overture-hall"
   },
   "brgy-molo-kasingkasing": {
     "lng": 122.54729756722303,
@@ -770,14 +770,14 @@
     "source": "boundary-centre"
   },
   "brgy-molo-north-fundidor": {
-    "lat": 10.6913618,
-    "lng": 122.5339863,
-    "source": "geocoded"
+    "lat": 10.6914285,
+    "lng": 122.5340792,
+    "source": "osm-hall"
   },
   "brgy-molo-north-san-jose": {
-    "lat": 10.6977009,
-    "lng": 122.5418983,
-    "source": "geocoded"
+    "lat": 10.6978146,
+    "lng": 122.5418113,
+    "source": "osm-hall"
   },
   "brgy-molo-poblacion-molo": {
     "lng": 122.54566402323883,
@@ -795,9 +795,9 @@
     "source": "boundary-centre"
   },
   "brgy-molo-san-pedro": {
-    "lat": 10.6990739,
-    "lng": 122.5474312,
-    "source": "geocoded"
+    "lat": 10.6992006,
+    "lng": 122.5471774,
+    "source": "osm-hall"
   },
   "brgy-molo-south-baluarte": {
     "lng": 122.55151779914381,
@@ -820,9 +820,9 @@
     "source": "geocoded"
   },
   "brgy-molo-tap-oc": {
-    "lat": 10.6985799,
-    "lng": 122.5435196,
-    "source": "geocoded"
+    "lat": 10.6990959,
+    "lng": 122.5433809,
+    "source": "osm-hall"
   },
   "brgy-molo-west-habog-habog": {
     "lat": 10.6908015,
@@ -860,14 +860,14 @@
     "source": "boundary-centre"
   },
   "brgy-villa-de-arevalo-san-jose": {
-    "lat": 10.6877619,
-    "lng": 122.5165567,
-    "source": "geocoded"
+    "lat": 10.6878532,
+    "lng": 122.5165981,
+    "source": "osm-hall"
   },
   "brgy-villa-de-arevalo-santa-cruz": {
-    "lat": 10.6860189,
-    "lng": 122.5013001,
-    "source": "geocoded"
+    "lat": 10.6862504,
+    "lng": 122.5006982,
+    "source": "osm-hall"
   },
   "brgy-villa-de-arevalo-santa-filomena": {
     "lat": 10.6870226,
