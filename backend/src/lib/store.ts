@@ -126,16 +126,28 @@ export async function refresh(): Promise<void> {
   etag = res.blob.etag;
 }
 
+/** saves run one after another: a save that starts while another is in flight would otherwise write that save's edits even if it then fails */
+let queue: Promise<unknown> = Promise.resolve();
+/** counts rollbacks; a save queued before one lost its own edit in it and must fail rather than write the rolled-back copy as if it had succeeded */
+let rollbacks = 0;
+
 /** write the database; if that fails, undo the in-memory edits so the failed change is not served to later reads */
-export async function save(): Promise<void> {
-  const body = JSON.stringify(db, null, 2);
-  try {
-    await write(body);
-    committed = JSON.stringify(JSON.parse(body)); // what was written, not edits other requests made while waiting
-  } catch (err) {
-    replace(JSON.parse(committed));
-    throw err;
-  }
+export function save(): Promise<void> {
+  const queuedAt = rollbacks;
+  const run = queue.then(async () => {
+    if (rollbacks !== queuedAt) throw new Error("Another save that was in progress failed and rolled this edit back too — please try again.");
+    const body = JSON.stringify(db, null, 2);
+    try {
+      await write(body);
+      committed = JSON.stringify(JSON.parse(body));
+    } catch (err) {
+      replace(JSON.parse(committed));
+      rollbacks++;
+      throw err;
+    }
+  });
+  queue = run.catch(() => {});
+  return run;
 }
 
 async function write(body: string): Promise<void> {
