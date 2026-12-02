@@ -88,10 +88,15 @@ function replace(data: Partial<DB>): void {
   Object.assign(db, next);
 }
 
+/** the last copy known to be in storage (loaded or saved); a failed save puts this back so reads never show unsaved edits */
+let committed = JSON.stringify(db);
+
 function loadFile(): void {
   if (!existsSync(FILE)) return;
   try {
-    replace(JSON.parse(readFileSync(FILE, "utf8")));
+    const text = readFileSync(FILE, "utf8");
+    replace(JSON.parse(text));
+    committed = JSON.stringify(db);
   } catch {
     console.warn(`[store] ${FILE} is unreadable — starting fresh (the old file is left untouched).`);
   }
@@ -117,11 +122,23 @@ export async function refresh(): Promise<void> {
   if (res.statusCode === 304) return;
   const text = await new Response(res.stream).text();
   replace(JSON.parse(text));
+  committed = JSON.stringify(db);
   etag = res.blob.etag;
 }
 
+/** write the database; if that fails, undo the in-memory edits so the failed change is not served to later reads */
 export async function save(): Promise<void> {
   const body = JSON.stringify(db, null, 2);
+  try {
+    await write(body);
+    committed = JSON.stringify(JSON.parse(body)); // what was written, not edits other requests made while waiting
+  } catch (err) {
+    replace(JSON.parse(committed));
+    throw err;
+  }
+}
+
+async function write(body: string): Promise<void> {
   if (USE_BLOB) {
     try {
       const res = await put(BLOB_PATH, body, {

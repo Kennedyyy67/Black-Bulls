@@ -49,9 +49,11 @@ const PHRASES: Array<[RegExp, string]> = [
   [/\bphil[\s-]?health\b/g, " philhealth "],
   [/\bss number\b/g, " sss number "],
   [/\bsocial security\b/g, " sss "],
-  // "I have a student permit" means they want the next step (a licence), not the permit itself
-  [/\b(have|already have|got|already got|hold|holding)\s+(a |an |my )?student'?s?[\s-]?(driver'?s?)?[\s-]?permit\b/g, " haspermit "],
-  [/\bstudent(s)?[\s-]?(driver'?s?)?[\s-]?permit\b/g, " student permit "],
+  // "I have a student permit, how do I get a licence?" is about the licence. Only when a licence is named:
+  // "I have a student permit, where do I renew it?" must keep talking about the permit.
+  [/\b(have|already have|got|already got|hold|holding)\s+(a |an |my )?student'?s?[\s-]?(driver'?s?)?[\s-]?permit\b(?=[\s\S]*\blicen[cs]e)/g, " haspermit "],
+  // one term, so "renew a student permit" cannot match the business-permit renewal record through the word "permit"
+  [/\bstudent(s)?[\s-]?(driver'?s?)?[\s-]?permit\b/g, " studentpermit "],
   [/\bpro license\b/g, " professional license "],
   [/\bi-?renew\b/g, " renew "],
   [/\bmag-?renew\b/g, " renew "],
@@ -142,19 +144,22 @@ const LANG_MARKERS: Record<Exclude<Language, "en">, string[]> = {
     "kon", "amo", "ano", "luyag", "adlaw", "naguba", "magkuha", "mangayo", "imo", "diri", "ari", "una", "maayong"],
 };
 
+/** documents GovPath does cover; naming one means a passport or a job is only the reason for the question */
+const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|cedula|sedula|ctc|sss|umid|philhealth|philsys|national id|phil[\s-]?id|student'?s? permit|driver'?s? licen[cs]e|business permit|barangay (clearance|certification))\b/;
+
 /**
  * Services GovPath has no record for. Without this, the nearest covered service (TIN ID → PhilSys ID, police
  * clearance → barangay clearance) would be shown as if it were the answer. `unless` keeps real questions that
  * name a covered service ("CENOMAR for a marriage license") out of this list.
  */
 const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp }> = [
-  { topic: /\b(passport|pasaporte)\b/ },
+  { topic: /\b(passport|pasaporte)\b/, unless: COVERED_DOC },
   { topic: /\b(tin|bir)\b/ },
   { topic: /\b(voter|voters|comelec|botante)\b/ },
-  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: /\b(cenomar|psa|no marriage|single)\b/ },
+  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: /\b(cenomar|no marriage|single)\b/ },
   { topic: /\b(senior citizens?|senior id|pwd|solo parent)\b/ },
   { topic: /\bregist\w*\b.*\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b|\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b.*\bregist\w*\b|\bor[\s/-]?cr\b|\b(plate number|plate no|number plate|plaka)\b/ },
-  { topic: /\b(prc|nurse|nursing|board exam|bar exam)\b/ },
+  { topic: /\b(prc|nurse|nursing|board exam|bar exam)\b/, unless: COVERED_DOC },
   { topic: /\b(real property|property tax|land tax|tax declaration|amilyar)\b/ },
   { topic: /\b(indigency|indigent|residency certificate|certificate of residency|good moral)\b/ },
   { topic: /\b(police|pnp)\b/ },
@@ -175,6 +180,9 @@ export function normalize(text: string): string {
     .toLowerCase()
     .replace(/[’`]/g, "'");
   for (const [re, rep] of PHRASES) t = t.replace(re, rep);
+  // GovPath has no student-permit renewal record, and "renew" alone would pull in the business-permit renewal.
+  // Checked over the whole question, not one sentence, so "I have a student permit. Where do I renew it?" works too.
+  if (/\bstudentpermit\b/.test(t) && !/\b(business|negosyo)\b/.test(t)) t = t.replace(/\b(?:i-?|mag-?|pag-?)?renew\w*/g, " ");
   return t;
 }
 

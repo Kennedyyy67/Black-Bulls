@@ -159,6 +159,15 @@ export const CASES: EvalCase[] = [
   ["cenomar requirements for a marriage license", PSA_CENOMAR, null],
   ["I'm a senior high school graduate, how do I get an NBI clearance?", NBI, null],
   ["I'm a car owner and need a driver's license", LTO_NP, null],
+  // a passport, a job or a student permit is the reason or the situation, not the document being asked for
+  ["How do I get a PSA birth certificate for my passport?", PSA_BC, null],
+  ["I am a nurse, how do I get an NBI clearance?", NBI, null],
+  ["I have a student permit, where do I renew it?", LTO_SP, null],
+  ["I have a student permit. Where do I renew it?", LTO_SP, null],
+  ["Where do I renew it? I have a student permit", LTO_SP, null],
+  ["irenew ang student permit", LTO_SP, null],
+  ["I hold a student permit. Where do I renew my business permit?", BP_RENEW, null],
+  ["I have a student permit. How do I get a license?", LTO_NP, null],
 ];
 
 /** Services GovPath does not cover: the right answer is "I couldn't find that", never a nearby service. */
@@ -168,6 +177,7 @@ export const OUT_OF_SCOPE: string[] = [
   "TIN ID requirements",
   "how do I register as a voter at COMELEC",
   "how to get a marriage license",
+  "PSA marriage certificate requirements",
   "senior citizen ID requirements",
   "how to register my motorcycle at LTO",
   "Need a certificate of indigency from the barangay for my scholarship",
