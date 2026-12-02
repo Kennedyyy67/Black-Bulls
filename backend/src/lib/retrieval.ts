@@ -28,8 +28,13 @@ interface Chunk {
 
 // ── Normalization ────────────────────────────────────────────────────────────
 
+/** a document named only to say it is not wanted: "PSA marriage certificate, not CENOMAR" */
+const NEGATED_DOC = /\b(not|hindi|dili|indi|instead of|rather than)\s+(an? |the )?(nbi|cenomar|psa|sss|umid|philhealth|cedula|sedula|ctc|dti|digital|renewal|renew|new|bago)\b/g;
+
 /** multi-word phrases collapsed to one canonical term before tokenizing */
 const PHRASES: Array<[RegExp, string]> = [
+  // "I'm not a first timer", "indi na ko first time jobseeker": the very thing the resident says they are not
+  [/\b(not|no longer|hindi|indi|dili|di na|never)\s+(na\s+)?(a |an |the |ko |ako )*(first[\s-]?time(r|rs)?( job[\s-]?seek(er|ers)?)?|job[\s-]?seek(er|ers)?)\b/g, " "],
   [/\bnon[\s-]?pro(fessional)?\b/g, " nonpro "],
   [/\bfirst[\s-]?time(r|rs)?\b/g, " firsttime "],
   [/\bjob[\s-]?seek(er|ers|ing)?\b/g, " jobseeker "],
@@ -39,9 +44,20 @@ const PHRASES: Array<[RegExp, string]> = [
   [/\b(bday|b-day|birthday) cert(ificate)?\b/g, " birth certificate "],
   [/\buna nga obra\b/g, " firsttime jobseeker "],
   [/\bfirst job\b/g, " firsttime jobseeker "],
+  // starting a shop is a new business, whatever it sells
+  [/\b(putting up|put up|set up|setting up|opening|open|start|starting|magtayo|magbukas)\s+(of\s+)?(a |an |my )?(small |new )?(sari[\s-]?sari )?(store|shop|stall|carinderia|restaurant|eatery)\b/g, " new business "],
+  [/\b(makapag|mag)-?operate\b/g, " new business "],
   [/\bmayor'?s permit\b/g, " business permit "],
   [/\bbirth ?cert(ificate)?\b/g, " birth certificate "],
-  [/\bno marriage\b/g, " cenomar "],
+  [/\b(no marriage|singleness|single status)\b/g, " cenomar "],
+  [/\bnatl\b/g, " national "],
+  [/\bphilhealth ?registration\b/g, " philhealth register "],
+  // "wrong" or "mali" next to PhilHealth is a data update; next to any other document it is not
+  [/(?<=\bphilhealth\b[^.?!]*)\b(wrong|mali|sayop|incorrect|correct|correction)\b|\b(wrong|mali|sayop|incorrect|correct|correction)\b(?=[^.?!]*\bphilhealth\b)/g, " update "],
+  // never held a licence at all: not asking about the licence
+  [/\b(wala|walang|no|without)\b( pa| pang)?( ko| ako| akong)?( sang)?( bisan ano nga)?( a| any)?\s+(driver'?s? )?(lisensya|lisensiya|licen[cs]e)\b/g, " "],
+  // learning to drive is the student permit
+  [/\b(learn(ing)? (how )?to drive|magtuon (mag-?)?(maneho|drive)|mag-?aral (mag-?)?(maneho|drive|magmaneho))\b/g, " studentpermit "],
   [/\bwala(ng)? asawa\b/g, " cenomar "],
   [/\be-?phil-?id\b/g, " ephilid "],
   [/\bphil[\s-]?id\b/g, " philid "],
@@ -54,6 +70,10 @@ const PHRASES: Array<[RegExp, string]> = [
   [/\b(have|already have|got|already got|hold|holding)\s+(a |an |my )?student'?s?[\s-]?(driver'?s?)?[\s-]?permit\b(?=[\s\S]*\blicen[cs]e)/g, " haspermit "],
   // one term, so "renew a student permit" cannot match the business-permit renewal record through the word "permit"
   [/\bstudent(s)?[\s-]?(driver'?s?)?[\s-]?permit\b/g, " studentpermit "],
+  // "bagong trabaho" is a new job, not a new business
+  [/\b(bagong|new) (trabaho|obra|job)\b/g, " newjob "],
+  // a document named only to say it is not wanted: "PSA marriage certificate, not CENOMAR"
+  [NEGATED_DOC, " "],
   [/\bpro license\b/g, " professional license "],
   [/\bi-?renew\b/g, " renew "],
   [/\bmag-?renew\b/g, " renew "],
@@ -94,6 +114,9 @@ const CANON: Record<string, string> = {
   kontribusyon: "contribution", hulog: "contribution", bulan: "monthly", buwan: "monthly",
   miyembro: "member", membership: "member", magmember: "member",
   magparehistro: "register", rehistro: "register", registration: "register", magpa: "register",
+  operate: "business", operating: "business",
+  enroll: "register", enrol: "register", enrollment: "register",
+  natl: "national", nasunog: "damaged", nasunug: "damaged", burnt: "damaged", burned: "damaged", peeling: "damaged",
   drivers: "driver", "driver's": "driver",
   propesyonal: "professional", pro: "professional",
   bagong: "new", bag: "new",
@@ -122,7 +145,7 @@ const INTENT_WORDS: Record<Exclude<Intent, "general">, string[]> = {
     "price", "singil", "amount", "charge", "charges", "kantidad", "budget", "pay", "payment"],
   requirements: ["dalhin", "dalon", "kailangan", "kinahanglan", "kinahanglanon", "requirements", "requirement",
     "bring", "documents", "document", "papeles", "dokumento", "require", "required", "checklist", "needed",
-    "need", "needs"],
+    "need", "needs", "papers", "paper"],
   time: ["howlong", "gaano", "katagal", "tagal", "dugay", "kadugay", "processing", "release", "wait", "hintay",
     "duration", "fast", "quick", "days", "minutes", "hours", "same"],
   where: ["saan", "diin", "where", "location", "address", "located", "office", "opisina", "lugar", "map",
@@ -145,32 +168,83 @@ const LANG_MARKERS: Record<Exclude<Language, "en">, string[]> = {
 };
 
 /** documents GovPath does cover; naming one means a passport or a job is only the reason for the question */
-const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|cedula|sedula|ctc|sss|umid|philhealth|philsys|national id|phil[\s-]?id|student'?s? permit|driver'?s? licen[cs]e|business permit|barangay (clearance|certification))\b/;
+const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|cedula|sedula|ctc|sss|umid|philhealth|philsys|national id|phil[\s-]?id|student'?s? permit|studentpermit|haspermit|driver'?s? licen[cs]e|professional|pro|business permit|barangay (clearance|certification)|dti|ephilid|businessname|business name)\b/;
 
 /**
  * Services GovPath has no record for. Without this, the nearest covered service (TIN ID → PhilSys ID, police
  * clearance → barangay clearance) would be shown as if it were the answer. `unless` keeps real questions that
  * name a covered service ("CENOMAR for a marriage license") out of this list.
  */
-const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp }> = [
+const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp | ((t: string) => boolean) }> = [
   { topic: /\b(passport|pasaporte)\b/, unless: COVERED_DOC },
   { topic: /\b(tin|bir)\b/ },
   { topic: /\b(voter|voters|comelec|botante)\b/ },
-  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: /\b(cenomar|no marriage|single)\b/ },
-  { topic: /\b(senior citizens?|senior id|pwd|solo parent)\b/ },
-  { topic: /\bregist\w*\b.*\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b|\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b.*\bregist\w*\b|\bor[\s/-]?cr\b|\b(plate number|plate no|number plate|plaka)\b/ },
+  // "CENOMAR for a marriage license" is about the CENOMAR; "need a CENOMAR for a marriage license, how do I get the license?" is not
+  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: (t) => /\b(cenomar|no marriage|single)\b/.test(t) && (t.match(/\blicen[cs]e\b/g) ?? []).length < 2 },
+  // other PSA civil records; a birth certificate or another document named beside them is the question ("his death cert is done, how do I get his PSA birth certificate?")
+  { topic: /\b(death|kamatayan|annulment|adoption|divorce|legitimation)\b/, unless: /\b(birth cert\w*|cenomar|nbi|cedula|sedula|ctc|sss|umid|philhealth|barangay (clearance|certification)|business permit|student'?s? permit|driver'?s? licen[cs]e)\b/ },
+  // things that are not services of the city, LTO or the agencies GovPath covers
+  { topic: /\b(franchise|ltfrb|toda)\b|\b(building|construction|occupancy|zoning|electrical|fencing|demolition) permit\b|\bbarangay id\b|\b(traffic violation|violation ticket|traffic ticket|apprehension|confiscat\w*|gin-?confiscate)\b|\b(transfer of ownership|ownership transfer|deed of sale|second[\s-]?hand)\b/, unless: COVERED_DOC },
+  // clearances from other bodies stay uncovered even when compared with the NBI clearance
+  { topic: /\b(court|rtc|mtc|prosecutor|ombudsman|sandiganbayan) clearance\b/ },
+  { topic: /\b(visa|immigration|alien|acr)\b|\b(scholarship|iskolar)\b/, unless: COVERED_DOC },
+  { topic: /\b(senior citizens?|senior id|pwd|solo parent)\b/, unless: COVERED_DOC },
+  // PhilHealth and SSS benefits are not the registration or UMID services; a hospital bill or a claim needs no PhilHealth in the same clause
+  { topic: /\bhospital bill\b|\bfile (a |my |the )?claims?\b|\bconfinement\b/ },
+  { topic: /\b(sss|philhealth)\b[^.?!]*\b(claims?|benefits?|sickness|funeral|retirement|calamity|hospital bill|confinement)\b|\b(claims?|benefits?|sickness|funeral|retirement|calamity)\b[^.?!]*\b(sss|philhealth)\b/ },
+  { topic: /\b(?:regist\w*|\w*rehistro\w*)\b.*\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b|\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b.*\b(?:regist\w*|\w*rehistro\w*)\b|\bor[\s/-]?cr\b|\b(plate number|plate no|number plate|plaka)\b/ },
   { topic: /\b(prc|nurse|nursing|board exam|bar exam)\b/, unless: COVERED_DOC },
   { topic: /\b(real property|property tax|land tax|tax declaration|amilyar)\b/ },
   { topic: /\b(indigency|indigent|residency certificate|certificate of residency|good moral)\b/ },
   { topic: /\b(police|pnp)\b/ },
+  // other agencies; a covered document named alongside is the question ("CHED scholarship, need a barangay clearance?")
+  { topic: /\b(owwa|dole|tesda|ched|dswd|4ps|bfp|dfa)\b/, unless: COVERED_DOC },
   { topic: /\b(pag-?ibig|hdmf|gsis|postal id)\b/ },
-  { topic: /\b(loan|pension|maternity|reimburse\w*)\b/ },
+  // "sss salary loan" is uncovered; "the bank wants a barangay clearance for my loan" is about the clearance
+  { topic: /\b(loan|pension|maternity|reimburse\w*)\b/, unless: (t) => COVERED_DOC.test(t) && !/\b(sss|salary|housing|pag-?ibig|gsis|calamity|emergency|educational)\s+(loan|pension)\b|\b(pension|maternity|reimburse\w*)\b/.test(t) },
 ];
+
+/**
+ * A clause that says what the resident already has or is doing ("I have my NBI clearance", "may SSS na ako",
+ * "my DTI is still pending", "nag-apply na ako ng TIN"): documents named there are background, not the question.
+ */
+const CONTEXT_CLAUSE = new RegExp(
+  [
+    String.raw`\b(i|we)(?:'ve|\s+have|\s+had|\s+already|\s+finally|\s+just|\s+got|\s+hold|\s+own|\s+submitted|\s+received|\s+applied|\s*'?m applying|\s+am applying)\b`,
+    String.raw`\b(?:already|pending|approved|instead)\b|\bafter (?:i|we|getting|receiving|my)\b`,
+    String.raw`\bi\s+(?:currently|still|only)\s+(?:have|hold|own)\b`,
+    String.raw`\b(?:may|meron|naay)\b(?:\s+\S+){1,4}\s+na\s+(?:ako|ko|kami|akong)\b|\b(?:may|meron|naay)\b(?:\s+\S+){1,4}\s+na\s*$|\bnag-?a(?:pply|play)\b`,
+    String.raw`\b(?:nakuha|nakakuha|imbes|natapos)\b|\b(?:kumuha|nagkuha|nakuha) na (?:ako|ko|kami)\b|\b(?:got|have|had) my\b|\bwala pa(?:ng)?\s+(?:gid\s+)?(?:ang|ng|sang)\s+(?:akon|akong|aking|ko)\b|\bkahit wala\b|\b(?:same as|similar to|different from|unlike|parang|kapareho|pareho sang|pareho ng)\b`,
+  ].join("|"),
+);
+/** a clause that asks something is not background, whatever else it says ("kag may penalty bala kung late na ko, paano mag-renew?") */
+const QUESTION_WORD = /\b(how|paano|pano|where|saan|diin|what|ano|anong|magkano|pila|when|kailan|pwede|puwede)\b/;
+
+/** the question split into what is asked and what is only background; asked is empty when every clause is background */
+export function splitContext(text: string): { asked: string; context: string } {
+  const asked: string[] = [];
+  const context: string[] = [];
+  for (const c of text.split(/[.?!;,]+|\b(?:but|pero|kaso|however)\b/)) {
+    if (c.trim()) (CONTEXT_CLAUSE.test(c) && !QUESTION_WORD.test(c) ? context : asked).push(c);
+  }
+  return { asked: asked.join(" . "), context: context.join(" . ") };
+}
 
 /** true when the question is about a service GovPath does not cover */
 export function isOutOfScope(text: string): boolean {
-  const t = text.toLowerCase().replace(/[’`]/g, "'");
-  return OUT_OF_SCOPE_TOPICS.some((o) => o.topic.test(t) && !(o.unless && o.unless.test(t)));
+  const lower = text
+    .toLowerCase()
+    .replace(/[’`]/g, "'")
+    .replace(NEGATED_DOC, " ")
+    // "pwede ba walang NBI" asked about a passport: a document the resident says they lack is not what they ask for
+    .replace(/\b(walang|without|no)\s+(an? )?(nbi|cenomar|psa|sss|umid|philhealth|cedula|sedula|ctc|dti)\b/g, " ")
+    // "a barangay clearance, not a police clearance": the uncovered thing is named only to say it is not wanted
+    .replace(/\b(not|hindi|dili|indi|instead of|rather than)\s+(an? |the )?(police|pnp|court|passport|tin|voter|postal)\b( clearance| id)?/g, " ")
+    // "not loan, not pension, I just want to become an SSS member"
+    .replace(/\b(not|hindi|no)\s+(an? )?(loan|pension|benefits?|claims?|maternity)\b/g, " ");
+  const { asked } = splitContext(lower);
+  const t = asked.trim() ? asked : lower;
+  return OUT_OF_SCOPE_TOPICS.some((o) => o.topic.test(t) && !(o.unless && (typeof o.unless === "function" ? o.unless(t) : o.unless.test(t))));
 }
 
 export function normalize(text: string): string {
@@ -258,14 +332,14 @@ function idf(t: string): number {
   return Math.log(1 + (N - df + 0.5) / (df + 0.5));
 }
 
-function bm25(chunk: Chunk, query: string[]): { score: number; matched: string[] } {
+function bm25(chunk: Chunk, query: Map<string, number>): { score: number; matched: string[] } {
   let score = 0;
   const matched: string[] = [];
-  for (const q of new Set(query)) {
+  for (const [q, weight] of query) {
     const f = chunk.terms.get(q);
     if (!f) continue;
     matched.push(q);
-    const w = q.includes("_") ? 1.6 : 1; // bigram matches are stronger evidence
+    const w = (q.includes("_") ? 1.6 : 1) * weight; // bigram matches are stronger evidence
     score += w * idf(q) * ((f * (K1 + 1)) / (f + K1 * (1 - B + (B * chunk.length) / AVG_LEN)));
   }
   return { score, matched };
@@ -326,9 +400,23 @@ const INTENT_TO_KIND: Record<Intent, ChunkKind | null> = {
   general: null,
 };
 
+const CONTEXT_WEIGHT = 0.15;
+/** the asking clause talks about the thing already mentioned: "replace it", "get a new one", "it expired", "ini", "mali ang ..." */
+const REFERS_BACK = /\b(it|its|one|another|ito|nito|ini|ina|niyan|iyan|damaged|expired|lost|wrong|cracked|stolen|nawala|nadula|nasira|naguba|mali|sayop)\b|it's/;
+
 export function search(question: string, limit = 4): Hit[] {
-  const q = terms(question, { dropIntentWords: true });
-  if (!q.length) return [];
+  // terms from "I already have X" clauses still count, but for less than the terms of the clause that asks
+  const { asked, context } = splitContext(normalize(question));
+  const q = new Map<string, number>();
+  // unless the clause that asks points back at it ("how do I replace it?") or says what is wrong with it ("but it is damaged")
+  // — but only when the asking clause names no document of its own, and also when it is too short to say what it wants ("how much to renew?")
+  const askedTerms = terms(asked, { dropIntentWords: true });
+  const generic = askedTerms.filter((t) => !t.includes("_")).length <= 2;
+  const weight = !COVERED_DOC.test(asked) && (generic || REFERS_BACK.test(asked)) ? 1 : CONTEXT_WEIGHT;
+  for (const t of terms(context, { dropIntentWords: true })) q.set(t, weight);
+  for (const t of askedTerms) q.set(t, 1);
+  if (!askedTerms.length) for (const t of q.keys()) q.set(t, 1); // nothing but background: that is the question
+  if (!q.size) return [];
   const intent = detectIntent(question);
   const focus = INTENT_TO_KIND[intent];
   const by = new Map<string, Hit>();

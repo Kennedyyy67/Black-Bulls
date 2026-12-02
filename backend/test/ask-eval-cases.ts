@@ -168,6 +168,28 @@ export const CASES: EvalCase[] = [
   ["irenew ang student permit", LTO_SP, null],
   ["I hold a student permit. Where do I renew my business permit?", BP_RENEW, null],
   ["I have a student permit. How do I get a license?", LTO_NP, null],
+  // the document already held is the subject: the clause that asks points back at it or says what is wrong with it
+  ["I have a UMID card but it's damaged, how do I replace it?", SSS_UMID, null],
+  ["I already have an NBI clearance but it expired, how do I renew it?", NBI, null],
+  ["May PhilHealth na ako pero mali ang pangalan, paano ayusin?", PH_UPD, null],
+  ["I have a business permit already, how do I renew it?", BP_RENEW, null],
+  ["I have a national ID but it cracked, how do I get a new one?", ID_FIX, null],
+  ["Naay akon UMID pero nadula, paano ilisan?", SSS_UMID, null],
+  ["May business permit na ako, paano i-renew ito?", BP_RENEW, null],
+  ["Naay akon PhilHealth pero sayop ang ngalan, paano ayuson ini?", PH_UPD, null],
+  ["I have a cedula from last year, where do I get a new one?", CTC, null],
+  ["I have an SSS number but lost my UMID, what do I do?", SSS_UMID, null],
+  ["I have a PSA birth certificate but it is damaged, how to get another copy?", PSA_BC, null],
+  // found by the independent review: "wrong" is only a PhilHealth data update when it is about PhilHealth, and a short
+  // question about a document the resident holds ("how much to renew?") is about that document
+  ["The NBI clearance I got was wrong, how do I correct the name?", NBI, null],
+  ["Name on NBI is wrong. Pwede ba i-correct?", NBI, null],
+  ["I have a barangay clearance already. How much to renew?", BRGY, null],
+  ["I have been living here for years, may barangay clearance na ako. Magkano ang renew?", BRGY, null],
+  ["I already got my PSA birth certificate, and I lost my wallet. How do I register for PhilHealth?", PH_REG, null],
+  ["I already have my NBI clearance, but how do I get a barangay clearance? It is for a job.", BRGY, null],
+  ["What do I need for a barangay clearance, not a police clearance?", BRGY, null],
+  ["I have a PhilHealth account but my employer details are wrong, how do I correct?", PH_UPD, null],
 ];
 
 /** Services GovPath does not cover: the right answer is "I couldn't find that", never a nearby service. */

@@ -4,7 +4,11 @@
  *   npm run ask-eval --workspace backend
  */
 import { ask } from "../src/lib/answer.js";
-import { CASES, OUT_OF_SCOPE } from "../test/ask-eval-cases.js";
+import { CASES as CORE_CASES, OUT_OF_SCOPE as CORE_OUT } from "../test/ask-eval-cases.js";
+import { BLIND_CASES, BLIND_OUT_OF_SCOPE } from "../test/ask-eval-blind-cases.js";
+
+const CASES = [...CORE_CASES, ...BLIND_CASES.map(([q, id]): [string, string, null] => [q, id, null])];
+const OUT_OF_SCOPE = [...CORE_OUT, ...BLIND_OUT_OF_SCOPE];
 
 let service = 0;
 let intent = 0;
