@@ -59,6 +59,15 @@ test("every barangay hall has a pin inside Iloilo City, never the district-centr
   assert.deepEqual(outside.map((x: { id: string }) => x.id), []);
 });
 
+test("DTI and the Medical City clinic use OpenStreetMap pins; LTO uses its supplied Plus Code", async () => {
+  const o = await call("/offices");
+  const osm = o.body.offices.filter((x: { coordSource: string }) => x.coordSource === "osm");
+  assert.deepEqual(osm.map((x: { id: string }) => x.id).sort(), ["clinic-medical-city", "dti-iloilo"]);
+  const lto = o.body.offices.find((x: { id: string }) => x.id === "lto-iloilo");
+  assert.equal(lto.coordSource, "supplied-plus-code");
+  assert.ok(Math.abs(lto.lat - 10.73844) < 0.0005 && Math.abs(lto.lng - 122.56194) < 0.0005);
+});
+
 test("ask returns a cited answer and refuses unknowns", async () => {
   const r = await call("/ask", { method: "POST", body: JSON.stringify({ question: "Magkano ang PSA birth certificate?" }) });
   assert.equal(r.body.type, "answer");
