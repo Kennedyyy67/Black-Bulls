@@ -53,6 +53,12 @@ export class ConflictError extends Error {
   }
 }
 
+// The Blob client retries failed calls 10 times with growing waits, which can outlast a 30 second function.
+// Two retries plus the per-call time limits below make an outage fail within seconds.
+process.env.VERCEL_BLOB_RETRIES ??= "2";
+const READ_LIMIT_MS = 5_000;
+const WRITE_LIMIT_MS = 10_000;
+
 const here = dirname(fileURLToPath(import.meta.url));
 const USE_BLOB = !!process.env.BLOB_READ_WRITE_TOKEN;
 const BLOB_PATH = process.env.GOVPATH_BLOB_PATH ?? "govpath/db.json";
@@ -101,7 +107,12 @@ if (!USE_BLOB) {
 /** pull the latest copy (blob mode); a no-op for the local file */
 export async function refresh(): Promise<void> {
   if (!USE_BLOB) return;
-  const res = await get(BLOB_PATH, { access: "private", useCache: false, ...(etag ? { ifNoneMatch: etag } : {}) });
+  const res = await get(BLOB_PATH, {
+    access: "private",
+    useCache: false,
+    abortSignal: AbortSignal.timeout(READ_LIMIT_MS),
+    ...(etag ? { ifNoneMatch: etag } : {}),
+  });
   if (!res) return; // not created yet — first save will create it
   if (res.statusCode === 304) return;
   const text = await new Response(res.stream).text();
@@ -119,6 +130,7 @@ export async function save(): Promise<void> {
         addRandomSuffix: false,
         allowOverwrite: true,
         cacheControlMaxAge: 60,
+        abortSignal: AbortSignal.timeout(WRITE_LIMIT_MS),
         ...(etag ? { ifMatch: etag } : {}),
       });
       etag = res.etag;

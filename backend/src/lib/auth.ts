@@ -41,8 +41,21 @@ export async function verifyPassword(user: User, password: string): Promise<bool
   return bcrypt.compare(password, user.passwordHash);
 }
 
+/** hash of a throwaway password, compared when the email is unknown so a missing account takes as long as a wrong password */
+const DUMMY_HASH = "$2b$10$dCPGiLjFPcKmMdcIiUOruOD0h7dZTVK7E7p3u9vVIAXpRvezrLVie";
+
+/** the user when email and password match, otherwise null (same timing either way) */
+export async function checkLogin(email: string, password: string): Promise<User | null> {
+  const user = findUserByEmail(email);
+  if (!user) {
+    await bcrypt.compare(password, DUMMY_HASH);
+    return null;
+  }
+  return (await verifyPassword(user, password)) ? user : null;
+}
+
 export function issueSession(res: Response, user: User): void {
-  const token = jwt.sign({ sub: user.id }, sessionSecret(), { expiresIn: "30d" });
+  const token = jwt.sign({ sub: user.id }, sessionSecret(), { expiresIn: "30d", algorithm: "HS256" });
   res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -67,7 +80,7 @@ export function sessionMiddleware(req: Request, _res: Response, next: NextFuncti
   const token = req.cookies?.[COOKIE];
   if (token) {
     try {
-      const payload = jwt.verify(token, sessionSecret()) as { sub: string };
+      const payload = jwt.verify(token, sessionSecret(), { algorithms: ["HS256"] }) as { sub: string };
       req.user = db.users.find((u) => u.id === payload.sub);
     } catch {
       /* expired or tampered — treat as anonymous */
@@ -96,19 +109,21 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
   next();
 }
 
-/** in-memory fixed-window limiter for the auth endpoints */
+/** in-memory fixed-window limiter (per server instance); expired entries are dropped so the map cannot grow forever */
 const hits = new Map<string, { n: number; reset: number }>();
-export function rateLimit(max: number, windowMs: number) {
+export function rateLimit(max: number, windowMs: number, message = "Too many attempts. Please wait a minute and try again.") {
   return (req: Request, res: Response, next: NextFunction) => {
     const key = `${req.ip}:${req.path}`;
     const now = Date.now();
+    if (hits.size > 2000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
     const h = hits.get(key);
     if (!h || h.reset < now) {
       hits.set(key, { n: 1, reset: now + windowMs });
       return next();
     }
     if (++h.n > max) {
-      res.status(429).json({ error: "Too many attempts. Please wait a minute and try again." });
+      res.setHeader("Retry-After", Math.ceil((h.reset - now) / 1000));
+      res.status(429).json({ error: message });
       return;
     }
     next();
