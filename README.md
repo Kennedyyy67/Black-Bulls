@@ -41,7 +41,7 @@ The resident journey follows the GovPath user flow:
    - Ask in English, Filipino or Hiligaynon. GovPath detects the language and the intent (fees, requirements, time, location, steps), and follow-ups like "pila?" stay on the current topic.
    - The answer card lists what to bring (Mandatory or Conditional), the fee and processing time, a step-by-step guide, the source document and its last-verified date, and what is still being verified.
    - For barangay documents, residents pick their barangay from all 180 halls, or name it in the question ("…sa Tabuc Suba, Jaro").
-   - **Route** draws a real road route (OSRM) from the resident's GPS position, a point tapped on the map, or a sample start. It shows distance, travel time by car or on foot, and **Start navigation** gives turn-by-turn steps.
+   - **Route** draws a real road route (OSRM) from the resident's GPS position, a point tapped on the map, or a sample start. It shows distance, travel time by car, on foot or by **jeepney**, and **Start navigation** gives turn-by-turn steps. Jeepney trips use 30 mapped OpenStreetMap routes (direction, walking to and from the stop) and are labelled as estimates; when no mapped route links two places, GovPath says so rather than inventing one.
    - LTO answers can show accredited driving schools and medical clinics on the map.
 4. **Checklist** (`/checklist`, signed in) — saved services with document checkboxes, kept across visits.
 5. **Office data** (`/admin`, admin only) — edit addresses, phone numbers, map pins and last-verified dates, mark a service re-verified, and review recent activity.
@@ -65,7 +65,8 @@ On phones and portrait tablets, the dashboard switches to **Chat | Map** tabs.
 │   ├── src/lib/routing.ts   OSRM proxy with a labelled straight-line fallback
 │   ├── src/lib/auth.ts      bcrypt passwords, httpOnly JWT cookie, rate limiting, admin seed
 │   ├── src/server.ts        REST API (+ serves the built frontend in production)
-│   └── test/                retrieval tests (English, Filipino, Hiligaynon)
+│   ├── scripts/             data and audit tools (see "Checks and tools")
+│   └── test/                retrieval, API, routing and audit tests; the answer-accuracy question set
 ├── frontend/                React 19 + Vite + TypeScript, Leaflet map
 │   ├── src/pages/           Landing, Auth, Dashboard, Checklist, Admin, NotFound
 │   ├── src/components/      AnswerCard, OfficeMap, AppHeader, icons
@@ -82,12 +83,33 @@ Accounts, checklists and admin edits are stored in `backend/data/db.json` (git-i
 | GET | `/api/services`, `/api/services/:id` | Service records with citation status |
 | GET | `/api/offices` | Government offices, providers, barangay halls |
 | POST | `/api/ask` | `{ question, lastServiceId?, barangayId? }` returns a cited answer, or `nomatch` / `smalltalk` |
-| GET | `/api/route?from=lat,lng&to=lat,lng&mode=car\|foot` | OSRM route with turn-by-turn steps |
+| GET | `/api/route?from=lat,lng&to=lat,lng&mode=car\|foot\|commute` | OSRM route with turn-by-turn steps; `commute` is a jeepney trip (404 when no mapped route links the two places) |
 | POST | `/api/auth/signup` · `/login` · `/logout`, GET `/api/auth/me` | Cookie session |
 | GET/POST/PATCH/DELETE | `/api/checklist[/:serviceId]` | Signed-in only |
 | GET | `/api/admin/overview` | Admin only |
 | PATCH | `/api/admin/offices/:id` | Admin only |
 | POST | `/api/admin/services/:id/verify` | Admin only |
+
+Limits and failure behaviour:
+
+- Per address and minute: 240 questions, 90 route requests, 12 sign-in attempts. Over the limit gets a 429 with a `Retry-After` header. The limits are generous because a venue's Wi-Fi puts many people behind one address.
+- If the routing server fails three times in a row, routes come back as labelled straight-line estimates for a minute instead of making residents wait.
+- If storage (Vercel Blob) is down, asking and browsing keep working from the last known data, and saving returns an error instead of writing stale data.
+- Admin pin edits must fall inside the Iloilo area (latitude 10.4–11.0, longitude 122.3–122.9), which catches swapped or mistyped coordinates.
+
+## Checks and tools
+
+Run from the repo root with `npm run <script> --workspace backend`:
+
+| Script | What it does |
+|---|---|
+| `ask-eval` | Runs the answer-accuracy question set (English, Filipino, Hiligaynon, typos, and services GovPath does not cover) and lists every miss. `npm test` fails on any miss. |
+| `pin-audit` | Checks the 17 key pins (offices, driving schools, clinics) against OpenStreetMap and the road network and writes a sheet to verify in Google Maps. |
+| `pin-import` | Reads that sheet and writes verified Plus Codes (pasted from Google Maps) back into `offices.ts`. |
+| `route-audit` | Runs the same trips through OSRM and Valhalla, checks for one-way violations, and leaves a column for Google Maps times. |
+| `boundary-pins`, `geocode`, `jeepney-routes` | Regenerate the barangay pins, the Nominatim geocodes, and the jeepney route data. |
+
+The accuracy set was written alongside the code, and a separate blind set of 70 questions written without seeing the code was also run (66 right before the fixes in this change, which the misses were then added to the set). Treat the percentage as a regression check, not a guarantee: residents will phrase things in ways nobody has tried yet.
 
 ## Deployment and CI/CD
 
