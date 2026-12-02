@@ -77,7 +77,7 @@ export default function Landing() {
   return (
     <div className="landing">
       <header className="landing-header">
-        <Link to="/" className="logo" aria-label="GovPath home">
+        <Link to="/" className="logo">
           <LogoMark size={36} />
           <span className="logo-word" style={{ fontSize: 20 }}>
             GovPath

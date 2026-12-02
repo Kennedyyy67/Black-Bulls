@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AppHeader } from "../components/AppHeader";
 import { AnswerCard, type AnswerData } from "../components/AnswerCard";
 import { Icon, Spinner } from "../components/Icon";
-import { OfficeMap, type MapLayers } from "../components/OfficeMap";
+import type { MapLayers } from "../components/OfficeMap";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Welcome } from "../components/Welcome";
 import { api, ApiError } from "../lib/api";
@@ -22,6 +22,9 @@ import { useMediaQuery } from "../lib/useMediaQuery";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import type { Language, Office, RouteResult, TravelMode } from "../lib/types";
+
+// Leaflet is most of this page's code, so the map loads after the chat has painted
+const OfficeMap = lazy(() => import("../components/OfficeMap").then((m) => ({ default: m.OfficeMap })));
 
 type Msg =
   | { id: string; role: "user"; text: string }
@@ -592,7 +595,7 @@ export default function Dashboard() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
               />
-              <button type="submit" className="btn-primary" disabled={busy || !input.trim()}>
+              <button type="submit" className="btn-primary" aria-label="Send" disabled={busy || !input.trim()}>
                 {busy ? <Spinner /> : <Icon name="send" size={16} />}
                 <span className="send-label">Send</span>
               </button>
@@ -635,6 +638,7 @@ export default function Dashboard() {
                 </div>
               }
             >
+            <Suspense fallback={<div className="map-overlay-msg" role="status">Loading map…</div>}>
             <OfficeMap
               offices={offices}
               focus={focus}
@@ -650,6 +654,7 @@ export default function Dashboard() {
               }}
               fitKey={fitKey}
             />
+            </Suspense>
             </ErrorBoundary>
             {mapError && (
               <div className="map-overlay-msg">
