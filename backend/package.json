@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "geocode": "tsx scripts/geocode-barangays.ts",
+    "ask-eval": "tsx scripts/ask-eval.ts",
     "boundary-pins": "tsx scripts/boundary-pins.ts",
     "jeepney-routes": "tsx scripts/jeepney-routes.ts",
     "pin-audit": "tsx scripts/pin-audit.ts",

@@ -35,6 +35,8 @@ const PHRASES: Array<[RegExp, string]> = [
   [/\bjob[\s-]?seek(er|ers|ing)?\b/g, " jobseeker "],
   [/\bfresh[\s-]?grad(uate|uates)?\b/g, " firsttime jobseeker "],
   [/\bunang trabaho\b/g, " firsttime jobseeker "],
+  [/\bwala (pa|pang)( ako| akong)?( sang| ng)? (trabaho|obra)\b/g, " firsttime jobseeker "],
+  [/\b(bday|b-day|birthday) cert(ificate)?\b/g, " birth certificate "],
   [/\buna nga obra\b/g, " firsttime jobseeker "],
   [/\bfirst job\b/g, " firsttime jobseeker "],
   [/\bmayor'?s permit\b/g, " business permit "],
@@ -47,6 +49,8 @@ const PHRASES: Array<[RegExp, string]> = [
   [/\bphil[\s-]?health\b/g, " philhealth "],
   [/\bss number\b/g, " sss number "],
   [/\bsocial security\b/g, " sss "],
+  // "I have a student permit" means they want the next step (a licence), not the permit itself
+  [/\b(have|already have|got|already got|hold|holding)\s+(a |an |my )?student'?s?[\s-]?(driver'?s?)?[\s-]?permit\b/g, " haspermit "],
   [/\bstudent(s)?[\s-]?(driver'?s?)?[\s-]?permit\b/g, " student permit "],
   [/\bpro license\b/g, " professional license "],
   [/\bi-?renew\b/g, " renew "],
@@ -79,7 +83,13 @@ const CANON: Record<string, string> = {
   brgy: "barangay", bgy: "barangay", baranggay: "barangay",
   libre: "free", waived: "free", walay: "free",
   magmaneho: "drive", driving: "drive", magdrive: "drive",
-  renewal: "renew", irenew: "renew",
+  renewal: "renew", irenew: "renew", renewing: "renew", renewed: "renew", renews: "renew",
+  registering: "register", registered: "register", replacing: "replace", replaced: "replace",
+  updating: "update", updated: "update", cracked: "damaged", broken: "damaged", torn: "damaged",
+  scratched: "damaged", stolen: "lost",
+  // text-speak and Filipino / Hiligaynon words for contribution and month
+  renw: "renew", rnw: "renew", kelangan: "kailangan", bday: "birth", cert: "certificate",
+  kontribusyon: "contribution", hulog: "contribution", bulan: "monthly", buwan: "monthly",
   miyembro: "member", membership: "member", magmember: "member",
   magparehistro: "register", rehistro: "register", registration: "register", magpa: "register",
   drivers: "driver", "driver's": "driver",
@@ -131,6 +141,32 @@ const LANG_MARKERS: Record<Exclude<Language, "en">, string[]> = {
     "kadugay", "dalon", "kuhaon", "mahimo", "guba", "ilisan", "pagkatawo", "nadula", "obra", "gid", "ini",
     "kon", "amo", "ano", "luyag", "adlaw", "naguba", "magkuha", "mangayo", "imo", "diri", "ari", "una", "maayong"],
 };
+
+/**
+ * Services GovPath has no record for. Without this, the nearest covered service (TIN ID → PhilSys ID, police
+ * clearance → barangay clearance) would be shown as if it were the answer. `unless` keeps real questions that
+ * name a covered service ("CENOMAR for a marriage license") out of this list.
+ */
+const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp }> = [
+  { topic: /\b(passport|pasaporte)\b/ },
+  { topic: /\b(tin|bir)\b/ },
+  { topic: /\b(voter|voters|comelec|botante)\b/ },
+  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: /\b(cenomar|psa|no marriage|single)\b/ },
+  { topic: /\b(senior citizens?|senior id|pwd|solo parent)\b/ },
+  { topic: /\bregist\w*\b.*\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b|\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b.*\bregist\w*\b|\bor[\s/-]?cr\b|\b(plate number|plate no|number plate|plaka)\b/ },
+  { topic: /\b(prc|nurse|nursing|board exam|bar exam)\b/ },
+  { topic: /\b(real property|property tax|land tax|tax declaration|amilyar)\b/ },
+  { topic: /\b(indigency|indigent|residency certificate|certificate of residency|good moral)\b/ },
+  { topic: /\b(police|pnp)\b/ },
+  { topic: /\b(pag-?ibig|hdmf|gsis|postal id)\b/ },
+  { topic: /\b(loan|pension|maternity|reimburse\w*)\b/ },
+];
+
+/** true when the question is about a service GovPath does not cover */
+export function isOutOfScope(text: string): boolean {
+  const t = text.toLowerCase().replace(/[’`]/g, "'");
+  return OUT_OF_SCOPE_TOPICS.some((o) => o.topic.test(t) && !(o.unless && o.unless.test(t)));
+}
 
 export function normalize(text: string): string {
   let t = text
