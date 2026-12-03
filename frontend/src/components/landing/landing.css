@@ -17,7 +17,11 @@
 /* One condensed strip carrying both the beta notice and the utility links, instead of two stacked bars. */
 .top-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* the utility column (Hotlines/Contact/About/language) is sized to its real content so it can
+     never be squeezed below what it needs; the scrolling message shares the rest with the empty
+     spacer column instead of claiming its own full intrinsic width (that's what caused it to
+     overlap the utility column once the utility content grew past the old 1fr share). */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px 20px;
   width: 100%;
@@ -253,7 +257,7 @@
 }
 .utility-lang-list {
   position: absolute;
-  z-index: 50;
+  z-index: 600;
   top: calc(100% + 8px);
   right: 0;
   min-width: 140px;
