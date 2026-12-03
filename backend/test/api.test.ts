@@ -67,7 +67,7 @@ test("key pins say how they were found; LTO keeps its supplied Plus Code", async
   assert.deepEqual(by("overture"), ["ds-imperial"]);
   assert.deepEqual(by("street-address"), ["ds-gjn"]);
   assert.deepEqual(by("cross-checked"), [
-    "clinic-hlo", "ds-a2z", "ds-eagle", "ds-mj", "dti-iloilo", "iloilo-city-treasurer", "philhealth-iloilo", "sss-iloilo",
+    "clinic-hlo", "ds-a2z", "ds-eagle", "ds-mj", "dti-iloilo", "iloilo-city-treasurer", "philhealth-iloilo",
   ]);
   const lto = o.body.offices.find((x: { id: string }) => x.id === "lto-iloilo");
   assert.equal(lto.coordSource, "supplied-plus-code");

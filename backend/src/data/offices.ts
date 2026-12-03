@@ -29,10 +29,13 @@ export const OFFICES: Office[] = [
     district: "Iloilo City Proper",
     phone: "0909 760 7108",
     link: "https://iloilocity.gov.ph/business-permit/",
-    lat: 10.69318,
-    lng: 122.57205,
+    // The city's own page puts the Business Center inside Iloilo City Hall, Plaza Libertad. The pin is the City Hall building
+    // (Wikipedia and an Overture Maps listing agree within 6 m, 3 Dec 2026); the old pin was 125 m west of it with no source. The room inside is unknown
+    lat: 10.69331,
+    lng: 122.57319,
     coordSource: "approximate",
-    lastVerified: "2026-11-27",
+    note: "Pin marks Iloilo City Hall; the Business Center is inside. Confirm the entrance.",
+    lastVerified: "2026-12-03",
   },
   {
     id: "dti-iloilo",
@@ -119,16 +122,19 @@ export const OFFICES: Office[] = [
   {
     id: "sss-iloilo",
     kind: "government",
-    name: "Social Security System (SSS) Iloilo",
-    shortName: "SSS · GT Plaza",
-    address: "GT Plaza Mall, M.H. del Pilar St., Molo, Iloilo City",
-    district: "Molo",
+    name: "Social Security System (SSS) Iloilo Mandurriao Branch",
+    shortName: "SSS · Festive Walk",
+    address: "2nd Floor, Festive Walk Mall Annex, Iloilo Business Park, Mandurriao, Iloilo City",
+    district: "Mandurriao",
     link: "https://www.sss.gov.ph/",
-    // Overture Maps "SSS Iloilo-Molo Branch" is 30 m from the OpenStreetMap GT Plaza Mall point named in the address (checked 2 Dec 2026)
-    lat: 10.69607,
-    lng: 122.54539,
-    coordSource: "cross-checked",
-    lastVerified: "2026-11-27",
+    // Moved from GT Plaza Mall, Molo. SSS's own PhilGEPS notice (published 13 Aug 2025) covers hauling the Molo branch to "2nd Floor, Festive Mall-Annex Megaworld,
+    // Mandurriao"; an SSS bid document of July 2026 names the "Iloilo Mandurriao Branch". Overture Maps still lists the old Molo site. The pin is the Annex building:
+    // two Overture Maps listings in the Annex (2nd fl, Annex Building; Festive Walk Mall Annex) lie 2 m and 12 m from it. The unit within the building is unknown (3 Dec 2026)
+    lat: 10.71773,
+    lng: 122.54767,
+    coordSource: "approximate",
+    note: "Pin marks the Festive Walk Annex building (2nd floor). Moved from GT Plaza Mall, Molo in 2025. Confirm the entrance.",
+    lastVerified: "2026-12-03",
   },
 
   // ── LTO prerequisite providers: driving schools (evidence checked 28 Nov 2026) ──
