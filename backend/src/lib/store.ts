@@ -53,6 +53,12 @@ export class ConflictError extends Error {
   }
 }
 
+// The Blob client retries failed calls 10 times with growing waits, which can outlast a 30 second function.
+// Two retries plus the per-call time limits below make an outage fail within seconds.
+process.env.VERCEL_BLOB_RETRIES ??= "2";
+const READ_LIMIT_MS = 5_000;
+const WRITE_LIMIT_MS = 10_000;
+
 const here = dirname(fileURLToPath(import.meta.url));
 const USE_BLOB = !!process.env.BLOB_READ_WRITE_TOKEN;
 const BLOB_PATH = process.env.GOVPATH_BLOB_PATH ?? "govpath/db.json";
@@ -82,10 +88,15 @@ function replace(data: Partial<DB>): void {
   Object.assign(db, next);
 }
 
+/** the last copy known to be in storage (loaded or saved); a failed save puts this back so reads never show unsaved edits */
+let committed = JSON.stringify(db);
+
 function loadFile(): void {
   if (!existsSync(FILE)) return;
   try {
-    replace(JSON.parse(readFileSync(FILE, "utf8")));
+    const text = readFileSync(FILE, "utf8");
+    replace(JSON.parse(text));
+    committed = JSON.stringify(db);
   } catch {
     console.warn(`[store] ${FILE} is unreadable — starting fresh (the old file is left untouched).`);
   }
@@ -101,16 +112,33 @@ if (!USE_BLOB) {
 /** pull the latest copy (blob mode); a no-op for the local file */
 export async function refresh(): Promise<void> {
   if (!USE_BLOB) return;
-  const res = await get(BLOB_PATH, { access: "private", useCache: false, ...(etag ? { ifNoneMatch: etag } : {}) });
+  const res = await get(BLOB_PATH, {
+    access: "private",
+    useCache: false,
+    abortSignal: AbortSignal.timeout(READ_LIMIT_MS),
+    ...(etag ? { ifNoneMatch: etag } : {}),
+  });
   if (!res) return; // not created yet — first save will create it
   if (res.statusCode === 304) return;
   const text = await new Response(res.stream).text();
   replace(JSON.parse(text));
+  committed = JSON.stringify(db);
   etag = res.blob.etag;
 }
 
+/** write the database; if that fails, undo the in-memory edits so the failed change is not served to later reads */
 export async function save(): Promise<void> {
   const body = JSON.stringify(db, null, 2);
+  try {
+    await write(body);
+    committed = JSON.stringify(JSON.parse(body)); // what was written, not edits other requests made while waiting
+  } catch (err) {
+    replace(JSON.parse(committed));
+    throw err;
+  }
+}
+
+async function write(body: string): Promise<void> {
   if (USE_BLOB) {
     try {
       const res = await put(BLOB_PATH, body, {
@@ -119,6 +147,7 @@ export async function save(): Promise<void> {
         addRandomSuffix: false,
         allowOverwrite: true,
         cacheControlMaxAge: 60,
+        abortSignal: AbortSignal.timeout(WRITE_LIMIT_MS),
         ...(etag ? { ifMatch: etag } : {}),
       });
       etag = res.etag;

@@ -123,7 +123,7 @@ export default function Admin() {
     ? {
         offices: data.offices.filter((o) => o.kind === "government" || o.kind === "online").length,
         halls: data.offices.filter((o) => o.kind === "barangay").length,
-        approx: data.offices.filter((o) => o.coordSource === "district-centroid").length,
+        approx: data.offices.filter((o) => ["district-centroid", "boundary-centre", "geocoded", "approximate", "overture", "street-address"].includes(o.coordSource)).length,
         toCheck: data.services.filter((s) => !s.cited).length,
       }
     : null;
@@ -238,7 +238,7 @@ export default function Admin() {
                             <div className="mono">
                               {o.lat.toFixed(5)}, {o.lng.toFixed(5)}
                             </div>
-                            <span className={`tag ${o.coordSource === "district-centroid" ? "tag-warn" : o.coordSource === "geocoded" || o.coordSource === "supplied-plus-code" ? "tag-ok" : "tag-muted"}`}>
+                            <span className={`tag ${["supplied-plus-code", "cross-checked", "osm"].includes(o.coordSource) ? "tag-ok" : o.coordSource === "none" ? "tag-muted" : "tag-warn"}`}>
                               {coordLabel(o)}
                             </span>
                           </>

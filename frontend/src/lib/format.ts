@@ -52,7 +52,17 @@ export function coordLabel(o: Office): string {
     case "supplied-plus-code":
       return "Pin from supplied Plus Code";
     case "geocoded":
-      return "Pin geocoded from address";
+      return o.kind === "barangay" ? "Approximate — marks the barangay, not the hall" : "Pin geocoded from address";
+    case "boundary-centre":
+      return "Approximate — centre of the barangay";
+    case "cross-checked":
+      return "Cross-checked: map listing matches its street address";
+    case "osm":
+      return "Pin from OpenStreetMap";
+    case "overture":
+      return "Pin from a map listing (Overture Maps), not yet cross-checked";
+    case "street-address":
+      return "Approximate — on the street in its address";
     case "district-centroid":
       return "Approximate — near district centre";
     case "approximate":

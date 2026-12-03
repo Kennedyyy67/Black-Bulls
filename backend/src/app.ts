@@ -9,11 +9,14 @@ import { DISTRICTS } from "./data/barangays.js";
 import type { Office } from "./data/types.js";
 import { ask } from "./lib/answer.js";
 import { allOffices, officeById, serviceById, serviceDTO } from "./lib/directory.js";
+import { commuteRoute } from "./lib/commute.js";
+import { JEEPNEY_ROUTES } from "./data/jeepney-routes.js";
 import { route, type Mode } from "./lib/routing.js";
 import { audit, ConflictError, db, refresh, save, storageMode } from "./lib/store.js";
 import {
   clearSession,
   createUser,
+  checkLogin,
   ensureAdmin,
   findUserByEmail,
   issueSession,
@@ -22,7 +25,6 @@ import {
   requireAdmin,
   requireUser,
   sessionMiddleware,
-  verifyPassword,
 } from "./lib/auth.js";
 
 /**
@@ -50,6 +52,9 @@ function ah(fn: (req: Request, res: Response, next: NextFunction) => Promise<unk
 let booting: Promise<void> | null = null;
 function boot(): Promise<void> {
   booting ??= (async () => {
+    if ((process.env.VERCEL || process.env.NODE_ENV === "production") && !process.env.GOVPATH_SESSION_SECRET) {
+      console.warn("[auth] GOVPATH_SESSION_SECRET is not set — sessions are signed with a key stored in the database.");
+    }
     await refresh();
     await ensureAdmin();
   })().catch((err) => {
@@ -69,11 +74,22 @@ app.use(cookieParser());
 
 const api = express.Router();
 
-// make every request see the latest shared data (a 304 round-trip when unchanged)
+// make every request see the latest shared data (a 304 round-trip when unchanged).
+// Reads (and /ask, which only reads) keep working from the last data this instance saw when storage is down;
+// writes still fail, so nothing is saved against stale data.
+let storageDownUntil = 0;
 api.use(
   ah(async (req, _res, next) => {
-    await boot();
-    if (req.path !== "/route" && req.path !== "/health") await refresh();
+    const readOnly = req.method === "GET" || req.path === "/ask";
+    if (readOnly && Date.now() < storageDownUntil) return next(); // don't make every read wait for the same timeout
+    try {
+      await boot();
+      if (req.path !== "/route" && req.path !== "/health") await refresh();
+    } catch (err) {
+      if (!readOnly) throw err;
+      storageDownUntil = Date.now() + 15_000;
+      console.warn(`[store] storage unavailable, serving the last known data (${(err as Error).message})`);
+    }
     next();
   }),
 );
@@ -82,7 +98,7 @@ api.use(sessionMiddleware);
 // ── Public: directory, services, Q&A, routing ────────────────────────────────
 
 api.get("/health", (_req, res) => {
-  res.json({ ok: true, services: SERVICES.length, offices: allOffices().length, storage: storageMode });
+  res.json({ ok: true, services: SERVICES.length, offices: allOffices().length, jeepneyRoutes: JEEPNEY_ROUTES.length, storage: storageMode });
 });
 
 api.get("/services", (_req, res) => {
@@ -99,7 +115,11 @@ api.get("/offices", (_req, res) => {
   res.json({ districts: DISTRICTS, offices: allOffices() });
 });
 
-api.post("/ask", (req, res) => {
+// generous per-IP limits: a venue's shared Wi-Fi puts many people behind one address
+const askLimit = rateLimit(240, 60_000, "Too many questions at once. Please wait a minute and try again.");
+const routeLimit = rateLimit(90, 60_000, "Too many route requests. Please wait a minute and try again.");
+
+api.post("/ask", askLimit, (req, res) => {
   const question = typeof req.body?.question === "string" ? req.body.question.slice(0, 500) : "";
   if (!question.trim()) return void res.status(400).json({ error: "Type a question first." });
   const lastServiceId = typeof req.body?.lastServiceId === "string" ? req.body.lastServiceId : null;
@@ -116,11 +136,22 @@ function parsePoint(v: unknown): [number, number] | null {
 
 api.get(
   "/route",
+  routeLimit,
   ah(async (req, res) => {
     const from = parsePoint(req.query.from);
     const to = parsePoint(req.query.to);
-    const mode: Mode = req.query.mode === "foot" ? "foot" : "car";
+    const mode: Mode = req.query.mode === "foot" || req.query.mode === "commute" ? req.query.mode : "car";
     if (!from || !to) return void res.status(400).json({ error: "Expected from=lat,lng and to=lat,lng." });
+    if (mode === "commute") {
+      if (Math.hypot((from[0] - to[0]) * 110_600, (from[1] - to[1]) * 109_300) < 30)
+        return void res.status(400).json({ error: "You're already at the office." });
+      const ride = commuteRoute(from, to);
+      if (!ride)
+        return void res.status(404).json({
+          error: "No mapped jeepney route links these two places within walking distance. Try Car or Walk.",
+        });
+      return void res.json(ride);
+    }
     res.json(await route(from, to, mode));
   }),
 );
@@ -143,6 +174,8 @@ api.post(
     if (!EMAIL_RE.test(email)) return void res.status(400).json({ error: "Enter a valid email address.", field: "email" });
     if (password.length < 8)
       return void res.status(400).json({ error: "Use at least 8 characters for your password.", field: "password" });
+    if (password.length > 128)
+      return void res.status(400).json({ error: "Use at most 128 characters for your password.", field: "password" });
     if (findUserByEmail(email))
       return void res.status(409).json({ error: "An account with this email already exists. Log in instead.", field: "email" });
     const user = await createUser(email, password);
@@ -157,9 +190,8 @@ api.post(
   ah(async (req, res) => {
     const email = String(req.body?.email ?? "").trim();
     const password = String(req.body?.password ?? "");
-    const user = findUserByEmail(email);
-    if (!user || !(await verifyPassword(user, password)))
-      return void res.status(401).json({ error: "That email and password don't match an account." });
+    const user = await checkLogin(email, password);
+    if (!user) return void res.status(401).json({ error: "That email and password don't match an account." });
     issueSession(res, user);
     res.json({ user: publicUser(user) });
   }),
@@ -174,6 +206,11 @@ api.post("/auth/logout", (_req, res) => {
 
 function checklistFor(userId: string) {
   return (db.checklists[userId] ??= []);
+}
+
+/** a barangay hall id that exists, otherwise null (the client's value is never stored as-is) */
+function knownHall(v: unknown): string | null {
+  return typeof v === "string" && officeById(v)?.kind === "barangay" ? v : null;
 }
 
 function checklistView(userId: string) {
@@ -198,7 +235,7 @@ api.post(
     const serviceId = String(req.body?.serviceId ?? "");
     if (!serviceById(serviceId)) return void res.status(400).json({ error: "Unknown service." });
     const list = checklistFor(req.user!.id);
-    const barangayId = typeof req.body?.barangayId === "string" ? req.body.barangayId : null;
+    const barangayId = knownHall(req.body?.barangayId);
     const existing = list.find((i) => i.serviceId === serviceId);
     if (existing) {
       if (barangayId) existing.barangayId = barangayId;
@@ -222,7 +259,7 @@ api.patch(
       const valid = new Set(s.requirements.map((r) => r.label));
       item.checked = (req.body.checked as unknown[]).filter((x): x is string => typeof x === "string" && valid.has(x));
     }
-    if (typeof req.body?.barangayId === "string" || req.body?.barangayId === null) item.barangayId = req.body.barangayId;
+    if (typeof req.body?.barangayId === "string" || req.body?.barangayId === null) item.barangayId = knownHall(req.body.barangayId);
     await save();
     res.json({ items: checklistView(req.user!.id) });
   }),
@@ -240,7 +277,10 @@ api.delete(
 
 // ── Admin: office data ───────────────────────────────────────────────────────
 
-const EDITABLE: Array<keyof Office> = ["name", "shortName", "address", "phone", "lat", "lng", "note", "lastVerified"];
+/** a pin outside this box is almost always a typo or swapped coordinates (the city is about 10.65–10.78, 122.48–122.63) */
+const IloiloArea = { lat: [10.4, 11.0], lng: [122.3, 122.9] } as const;
+
+const EDITABLE: Array<keyof Office> =["name", "shortName", "address", "phone", "lat", "lng", "note", "lastVerified"];
 
 api.get("/admin/overview", requireAdmin, (_req, res) => {
   res.json({
@@ -263,11 +303,12 @@ api.patch(
       const v = req.body[key];
       if (key === "lat" || key === "lng") {
         const n = Number(v);
-        const limit = key === "lat" ? 90 : 180;
-        if (!Number.isFinite(n) || Math.abs(n) > limit)
-          return void res
-            .status(400)
-            .json({ error: `${key === "lat" ? "Latitude" : "Longitude"} must be a number.`, field: key });
+        const [lo, hi] = key === "lat" ? IloiloArea.lat : IloiloArea.lng;
+        const name = key === "lat" ? "Latitude" : "Longitude";
+        if (v === null || v === "" || !Number.isFinite(n))
+          return void res.status(400).json({ error: `${name} must be a number.`, field: key });
+        if (n < lo || n > hi)
+          return void res.status(400).json({ error: `${name} must be between ${lo} and ${hi} (the Iloilo area). Check it isn't swapped or mistyped.`, field: key });
         (patch as Record<string, unknown>)[key] = n;
       } else if (key === "lastVerified") {
         if (v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(v)))

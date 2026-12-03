@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Icon, Spinner } from "./Icon";
-import { formatDate, tagTone } from "../lib/format";
+import { formatDate, formatDistance, hasPin, ILOILO_CENTER, tagTone } from "../lib/format";
+import { NEED_LABEL, suggestProviders } from "../lib/providers";
 import type { Intent, Office, Service } from "../lib/types";
 
 export interface AnswerData {
@@ -24,6 +25,10 @@ interface Props {
   onBarangay: (hall: Office) => void;
   onAsk: (serviceId: string) => void;
   onShowProviders: () => void;
+  /** driving schools and clinics, and where the resident is (null = measure from the LTO office) */
+  providers: Office[];
+  providerFrom: { point: [number, number]; label: string } | null;
+  onProvider: (o: Office) => void;
   onFocus: () => void;
 }
 
@@ -47,6 +52,9 @@ export function AnswerCard({
   onBarangay,
   onAsk,
   onShowProviders,
+  providers,
+  providerFrom,
+  onProvider,
   onFocus,
 }: Props) {
   const { service: s, office, intent, alternatives } = data;
@@ -59,6 +67,13 @@ export function AnswerCard({
   const grouped = useMemo(
     () => districts.map((d) => ({ district: d, halls: barangayHalls.filter((h) => h.district === d) })),
     [districts, barangayHalls],
+  );
+
+  const origin: [number, number] = providerFrom?.point ?? (hasPin(office) ? [office.lat, office.lng] : ILOILO_CENTER);
+  const originLabel = providerFrom?.label ?? office?.shortName ?? "the LTO office";
+  const nearby = useMemo(
+    () => suggestProviders(s.id, providers, origin),
+    [s.id, providers, origin[0], origin[1]], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const mandatoryFirst = [...s.requirements].sort((a, b) => (a.level === b.level ? 0 : a.level === "Mandatory" ? -1 : 1));
@@ -288,6 +303,31 @@ export function AnswerCard({
           </a>
         )}
       </div>
+
+      {nearby.length > 0 && (
+        <section className="provider-suggest" aria-label="Suggested providers">
+          <h4>Get these first · nearest to {originLabel}</h4>
+          {nearby.map((g) =>
+            g.items.length === 0 ? null : (
+              <div key={g.kind}>
+                <div className="provider-kind">{NEED_LABEL[g.kind]}</div>
+                <ul>
+                  {g.items.map(({ o, d }) => (
+                    <li key={o.id}>
+                      <button type="button" onClick={() => onProvider(o)}>
+                        <span className="provider-name">{o.name}</span>
+                        <span className="provider-addr">{o.address}</span>
+                        <span className="provider-dist">{formatDistance(d)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ),
+          )}
+          <p className="provider-note">Pins are approximate. Confirm accreditation and fees with the provider or LTO first.</p>
+        </section>
+      )}
 
       {s.providers && (
         <button type="button" className="provider-cta" onClick={onShowProviders}>

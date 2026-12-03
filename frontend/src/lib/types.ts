@@ -58,7 +58,17 @@ export interface Office {
   link?: string;
   lat: number | null;
   lng: number | null;
-  coordSource: "supplied-plus-code" | "approximate" | "geocoded" | "district-centroid" | "none";
+  coordSource:
+    | "supplied-plus-code"
+    | "cross-checked"
+    | "osm"
+    | "overture"
+    | "street-address"
+    | "approximate"
+    | "geocoded"
+    | "boundary-centre"
+    | "district-centroid"
+    | "none";
   note?: string;
   lastVerified?: string | null;
 }
@@ -106,9 +116,12 @@ export interface RouteStep {
   location: [number, number];
 }
 
+/** car and walk follow the road network; commute is a jeepney ride between two walks */
+export type TravelMode = "car" | "foot" | "commute";
+
 export interface RouteResult {
-  source: "osrm" | "estimate";
-  mode: "car" | "foot";
+  source: "osrm" | "estimate" | "jeepney";
+  mode: TravelMode;
   distance: number;
   duration: number;
   geometry: Array<[number, number]>;

@@ -70,7 +70,17 @@ export interface Office {
   lat: number | null;
   lng: number | null;
   /** how the coordinates were obtained — always shown so nobody routes on a guess unknowingly */
-  coordSource: "supplied-plus-code" | "approximate" | "geocoded" | "district-centroid" | "none";
+  coordSource:
+    | "supplied-plus-code"
+    | "cross-checked"
+    | "osm"
+    | "overture"
+    | "street-address"
+    | "approximate"
+    | "geocoded"
+    | "boundary-centre"
+    | "district-centroid"
+    | "none";
   note?: string;
   lastVerified?: string | null;
 }
