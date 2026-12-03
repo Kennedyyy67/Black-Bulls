@@ -52,7 +52,7 @@ export const SERVICES: Service[] = [
     ],
     keywords: [
       "cedula", "sedula", "community tax", "community tax certificate", "ctc", "residence certificate",
-      "buwis", "tax certificate", "treasurer", "tesorero",
+      "buwis", "tax certificate", "treasurer", "tesorero", "buhis", "bayad sang buhis",
     ],
   },
   {
@@ -253,7 +253,8 @@ export const SERVICES: Service[] = [
     toVerify: ["Confirm that the listed PSA office handles damaged-card replacements."],
     keywords: [
       "national id", "philid", "phil id", "philsys", "damaged", "damage", "peeled", "peeled-off", "replacement",
-      "replace", "sira", "nasira", "guba", "naguba", "palitan", "ilisan", "card",
+      "replace", "sira", "nasira", "guba", "naguba", "palitan", "ilisan", "card", "national id card",
+      "guba nga id", "ilisan ang id",
     ],
   },
   {
@@ -447,7 +448,10 @@ export const SERVICES: Service[] = [
     toVerify: [
       "Verify the current regular NBI clearance fee, payment channels, Iloilo City satellite-office address, appointment process, and processing time.",
     ],
-    keywords: ["nbi", "nbi clearance", "clearance nbi", "regular nbi", "renew nbi", "criminal record", "travel", "employment"],
+    keywords: [
+      "nbi", "nbi clearance", "clearance nbi", "regular nbi", "renew nbi", "criminal record", "travel", "employment",
+      "klirans sang nbi", "wala rekord kriminal",
+    ],
   },
   {
     id: "nbi-clearance-first-time-jobseeker",
@@ -671,6 +675,7 @@ export const SERVICES: Service[] = [
     keywords: [
       "philhealth", "phil health", "pin", "philhealth number", "register", "registration", "membership", "member",
       "mag-member", "miyembro", "health insurance", "pmrf", "magparehistro", "magparehistro",
+      "magpa-miyembro sang philhealth", "seguro sa panglawas",
     ],
   },
   {
@@ -753,7 +758,7 @@ export const SERVICES: Service[] = [
     ],
     keywords: [
       "sss", "social security", "ss number", "sss number", "register", "registration", "membership", "member",
-      "miyembro", "magparehistro", "pension", "contribution", "hulog",
+      "miyembro", "magparehistro", "pension", "contribution", "hulog", "bulan-bulan nga hulog",
     ],
   },
   {
@@ -833,7 +838,7 @@ export const SERVICES: Service[] = [
     ],
     keywords: [
       "barangay clearance", "brgy clearance", "barangay", "brgy", "clearance", "personal use", "residency",
-      "clearance sa barangay", "clearance ng barangay", "barangay hall", "kapitan",
+      "clearance sa barangay", "clearance ng barangay", "barangay hall", "kapitan", "nagaestar", "nagapuyo",
     ],
   },
   {

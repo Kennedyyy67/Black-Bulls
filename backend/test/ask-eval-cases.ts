@@ -168,6 +168,20 @@ export const CASES: EvalCase[] = [
   ["irenew ang student permit", LTO_SP, null],
   ["I hold a student permit. Where do I renew my business permit?", BP_RENEW, null],
   ["I have a student permit. How do I get a license?", LTO_NP, null],
+
+  // ── Paraphrases with no shared vocabulary against the service they describe (concept expansion) ──
+  ["I need a background check for a new job", NBI, null],
+  ["I need a document showing I live in my neighborhood", BRGY, null],
+  ["I need proof that I'm staying in this barangay", BRGY, null],
+  ["My government ID stopped working and I need a new one", ID_FIX, null],
+  ["ang akon id dili na gaobra, kinahanglan ko bag-o", ID_FIX, null],
+
+  // ── Hiligaynon keyword expansion ──
+  ["pila ang bayad sang buhis para sa sedula", CTC, "fee"],
+  ["kinahanglan ko sang klirans sang nbi, wala ako rekord kriminal", NBI, null],
+  ["diin ako magpa-miyembro sang philhealth", PH_REG, null],
+  ["ano ang bulan-bulan nga hulog sa sss", SSS_REG, null],
+  ["proof nga nagaestar ako sa sini nga barangay", BRGY, null],
 ];
 
 /** Services GovPath does not cover: the right answer is "I couldn't find that", never a nearby service. */

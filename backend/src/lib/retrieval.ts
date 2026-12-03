@@ -70,6 +70,24 @@ const PHRASES: Array<[RegExp, string]> = [
   [/\bpeeled[\s-]?off\b/g, " damaged "],
 ];
 
+/**
+ * Paraphrases that share no real vocabulary with the service they describe, so BM25 alone
+ * cannot find them (e.g. "background check" never appears in NBI's indexed text). Each match
+ * *appends* the service's own indexing terms rather than replacing the question, so the
+ * original wording still counts too. This is a lexical patch, not a model: it only ever
+ * points at a service that already exists, and the retrieved content is still that service's
+ * real record — nothing here invents an answer.
+ */
+const CONCEPTS: Array<[RegExp, string]> = [
+  // "a background check for a job" — no shared words with the NBI clearance record
+  [/\bbackground check\b/g, " nbi clearance "],
+  // living somewhere vs. a birth record — the barangay clearance covers residency, not PSA
+  [/\b(document|proof|papel)\b.*\b(live|living|stay|residing|nagaestar|nagapuyo)\b/g, " barangay clearance residency "],
+  [/\b(live|living|stay|residing|nagaestar|nagapuyo)\b.*\b(neighborhood|barangay|lugar)\b/g, " barangay clearance residency "],
+  // a card that "stopped working" never says "damaged" or "peeled" — only philsys replacement does
+  [/\b(id|card)\b.*\b(stopped working|not working|wala na ga?work|dili na ?gaobra)\b/g, " philid damaged replace "],
+];
+
 /** single-token canonical forms (English, Filipino, Hiligaynon → one term) */
 const CANON: Record<string, string> = {
   lisensya: "license", lisensiya: "license", lisensia: "license", licence: "license", licenses: "license",
@@ -183,6 +201,7 @@ export function normalize(text: string): string {
   // GovPath has no student-permit renewal record, and "renew" alone would pull in the business-permit renewal.
   // Checked over the whole question, not one sentence, so "I have a student permit. Where do I renew it?" works too.
   if (/\bstudentpermit\b/.test(t) && !/\b(business|negosyo)\b/.test(t)) t = t.replace(/\b(?:i-?|mag-?|pag-?)?renew\w*/g, " ");
+  for (const [re, add] of CONCEPTS) if (re.test(t)) t += add;
   return t;
 }
 
