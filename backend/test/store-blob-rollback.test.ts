@@ -3,6 +3,8 @@
  * so its edit went with the rollback: it must fail too, and must not write a body that still holds A's failed edit.
  * Saves also wait for each other, so when A succeeds B writes after it.
  * A queued save also fails if a refresh replaced memory while it waited, because that wiped its edit too.
+ * When a put fails without an answer (timeout), storage is read back: if it holds our copy the save succeeded, otherwise
+ * (or if the read-back fails too) it is rolled back.
  * @vercel/blob is replaced by an in-memory fake whose put() calls stay pending until the test settles them. The fake
  * does not check ifMatch, so the 412 conflict path of a real put is not exercised here.
  */
@@ -16,13 +18,18 @@ let stored = "{}";
 let etagNo = 1;
 const etag = () => `etag-${etagNo}`;
 const tick = () => new Promise((r) => setImmediate(r));
+let getFails = false;
+let lastIfNoneMatch: string | undefined;
 
 mock.module("@vercel/blob", {
   namedExports: {
     BlobPreconditionFailedError,
     put: (_path: string, body: string) => new Promise((resolve, reject) => pendingPuts.push({ body, resolve, reject })),
-    get: async (_path: string, opts: { ifNoneMatch?: string }) =>
-      opts.ifNoneMatch === etag() ? { statusCode: 304 } : { statusCode: 200, stream: new Response(stored).body, blob: { etag: etag() } },
+    get: async (_path: string, opts: { ifNoneMatch?: string }) => {
+      if (getFails) throw new Error("read timed out");
+      lastIfNoneMatch = opts.ifNoneMatch;
+      return opts.ifNoneMatch === etag() ? { statusCode: 304 } : { statusCode: 200, stream: new Response(stored).body, blob: { etag: etag() } };
+    },
   },
 });
 process.env.BLOB_READ_WRITE_TOKEN = "test-token";
@@ -96,4 +103,30 @@ test("a save queued behind another fails if a refresh replaced memory while it w
   await first;
   await secondFailed;
   assert.equal(pendingPuts.length, before + 1, "the second save did not write a copy without its edit");
+});
+
+test("a put that times out but landed counts as saved, and the next refresh knows the new etag", async () => {
+  const before = pendingPuts.length;
+  db.officeOverrides["lto-iloilo"] = { address: "Edit seven" };
+  const saving = save();
+  await tick();
+  stored = pendingPuts[before].body; // the write reached storage, the answer never came back
+  etagNo++;
+  pendingPuts[before].reject(new Error("timed out"));
+  await saving;
+  assert.equal(db.officeOverrides["lto-iloilo"]?.address, "Edit seven", "the saved edit is kept");
+  await refresh();
+  assert.equal(lastIfNoneMatch, etag(), "the etag from the read-back was adopted");
+});
+
+test("a put that fails and cannot be confirmed is rolled back", async () => {
+  const before = pendingPuts.length;
+  db.officeOverrides["lto-iloilo"] = { address: "Edit eight" };
+  const saving = assert.rejects(save(), /timed out/);
+  await tick();
+  getFails = true;
+  pendingPuts[before].reject(new Error("timed out"));
+  await saving;
+  getFails = false;
+  assert.equal(db.officeOverrides["lto-iloilo"]?.address, "Edit seven", "memory went back to the last saved copy");
 });

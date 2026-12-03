@@ -155,6 +155,19 @@ export function save(): Promise<void> {
   return run;
 }
 
+/** after a write failed without a clear answer: is our copy in storage anyway? If the read-back also fails, treat it as not saved. */
+async function landed(body: string): Promise<boolean> {
+  try {
+    const res = await get(BLOB_PATH, { access: "private", useCache: false, abortSignal: AbortSignal.timeout(READ_LIMIT_MS) });
+    if (!res || res.statusCode === 304) return false;
+    if ((await new Response(res.stream).text()) !== body) return false;
+    etag = res.blob.etag;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function write(body: string): Promise<void> {
   if (USE_BLOB) {
     try {
@@ -170,6 +183,7 @@ async function write(body: string): Promise<void> {
       etag = res.etag;
     } catch (err) {
       if (err instanceof BlobPreconditionFailedError) throw new ConflictError();
+      if (await landed(body)) return; // the answer was lost (e.g. a timeout) but the write went through
       throw err;
     }
     return;
