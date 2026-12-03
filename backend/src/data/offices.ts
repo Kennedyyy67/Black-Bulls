@@ -82,15 +82,18 @@ export const OFFICES: Office[] = [
     kind: "government",
     name: "National Bureau of Investigation (NBI) Iloilo",
     shortName: "NBI Iloilo",
-    address: "Fort San Pedro Drive / MHX5+R6G, Iloilo City Proper, Iloilo City",
+    address: "NBI Western Visayas Regional Office, Fort San Pedro Drive, Iloilo City Proper, Iloilo City",
     district: "Iloilo City Proper",
     link: "https://clearance.nbi.gov.ph/",
-    // decoded from the supplied Plus Code MHX5+R6G (Iloilo City)
-    lat: 10.69956,
-    lng: 122.55806,
-    coordSource: "supplied-plus-code",
-    note: "Pin decoded from the supplied Plus Code; the supplied street is Fort San Pedro Drive. Confirm the entrance.",
-    lastVerified: "2026-11-27",
+    // The Plus Code first supplied, MHX5+R6G, decodes to 10.69956,122.55806: 2.5 km north-west of this pin, among shops on
+    // Gen. Luna St, with no NBI listing within 200 m. This pin is where NBI's own regional-offices page ("NBI, Fort San
+    // Pedro"), this record's address (Fort San Pedro Drive) and two Overture listings agree; Wikipedia's Fort San Pedro is
+    // 10.68806,122.58. The two listings are both Facebook-page records (Overture "meta"), 17 m apart, so they count as one kind of source.
+    lat: 10.6890,
+    lng: 122.57869,
+    coordSource: "approximate",
+    note: "At NBI's Fort San Pedro office per NBI's own page; not yet checked on site. Confirm the entrance.",
+    lastVerified: "2026-12-04",
   },
   {
     id: "lto-iloilo",
