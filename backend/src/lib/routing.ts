@@ -3,7 +3,9 @@
  * If OSRM is unreachable we fall back to a clearly-labelled straight-line estimate
  * rather than failing the resident.
  */
-export type Mode = "car" | "foot";
+/** car and foot come from OSRM; commute (jeepney) is worked out locally in commute.ts */
+export type Mode = "car" | "foot" | "commute";
+type OsrmMode = Exclude<Mode, "commute">;
 
 export interface RouteStep {
   instruction: string;
@@ -14,7 +16,7 @@ export interface RouteStep {
 }
 
 export interface RouteResult {
-  source: "osrm" | "estimate";
+  source: "osrm" | "estimate" | "jeepney";
   mode: Mode;
   distance: number; // metres
   duration: number; // seconds
@@ -24,6 +26,21 @@ export interface RouteResult {
 
 const OSRM_BASE = process.env.OSRM_BASE ?? "https://routing.openstreetmap.de";
 const cache = new Map<string, RouteResult>();
+/** identical requests made at the same moment share one call to the routing server */
+const inflight = new Map<string, Promise<RouteResult>>();
+/** after this many failed calls in a row the server is skipped for a minute, so residents get the estimate at once instead of waiting out a timeout */
+const PAUSE_AFTER = 3;
+const PAUSE_MS = 60_000;
+let failures = 0;
+let pausedUntil = 0;
+
+/** test hook: forget the cache and the failure count */
+export function resetRouting(): void {
+  cache.clear();
+  inflight.clear();
+  failures = 0;
+  pausedUntil = 0;
+}
 
 export function haversine(a: [number, number], b: [number, number]): number {
   const R = 6371000;
@@ -79,7 +96,7 @@ function describe(step: OsrmStep, isLast: boolean): string {
   }
 }
 
-function estimate(from: [number, number], to: [number, number], mode: Mode): RouteResult {
+function estimate(from: [number, number], to: [number, number], mode: OsrmMode): RouteResult {
   const distance = haversine(from, to) * 1.3; // road-network detour factor
   const speed = mode === "car" ? 22 / 3.6 : 4.8 / 3.6; // city traffic / walking, m/s
   return {
@@ -95,50 +112,75 @@ function estimate(from: [number, number], to: [number, number], mode: Mode): Rou
   };
 }
 
-export async function route(from: [number, number], to: [number, number], mode: Mode): Promise<RouteResult> {
-  const key = `${mode}:${from.map((n) => n.toFixed(5))}:${to.map((n) => n.toFixed(5))}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
+/** thrown when the server answered but has no route (e.g. across water): not a server failure */
+class NoRoute extends Error {}
 
+async function fetchRoute(from: [number, number], to: [number, number], mode: OsrmMode): Promise<RouteResult> {
   const url =
     `${OSRM_BASE}/routed-${mode}/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}` +
     `?overview=full&geometries=geojson&steps=true`;
-  try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": "GovPath-hackathon-demo/1.0" },
-      signal: AbortSignal.timeout(9000),
-    });
-    if (!res.ok) throw new Error(`OSRM ${res.status}`);
-    const data = (await res.json()) as {
-      code: string;
-      routes?: Array<{
-        distance: number;
-        duration: number;
-        geometry: { coordinates: Array<[number, number]> };
-        legs: Array<{ steps: OsrmStep[] }>;
-      }>;
-    };
-    const r = data.routes?.[0];
-    if (data.code !== "Ok" || !r) throw new Error(`OSRM ${data.code}`);
-    const raw = r.legs.flatMap((l) => l.steps);
-    const result: RouteResult = {
-      source: "osrm",
-      mode,
-      distance: r.distance,
-      duration: r.duration,
-      geometry: r.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
-      steps: raw.map((s, i) => ({
-        instruction: describe(s, i === raw.length - 1),
-        distance: s.distance,
-        name: s.name,
-        location: [s.maneuver.location[1], s.maneuver.location[0]] as [number, number],
-      })),
-    };
-    if (cache.size > 300) cache.delete(cache.keys().next().value!);
-    cache.set(key, result);
-    return result;
-  } catch (err) {
-    console.warn(`[route] OSRM unavailable (${(err as Error).message}); using estimate`);
-    return estimate(from, to, mode);
+  let res: Response | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      res = await fetch(url, { headers: { "User-Agent": "GovPath-hackathon-demo/1.0" }, signal: AbortSignal.timeout(8000) });
+      if (res.status < 500) break; // 4xx (incl. 429) won't improve by asking again
+    } catch (err) {
+      if (attempt === 1) throw err;
+    }
   }
+  if (!res || !res.ok) throw new Error(`OSRM ${res?.status ?? "no response"}`);
+  const data = (await res.json()) as {
+    code: string;
+    routes?: Array<{
+      distance: number;
+      duration: number;
+      geometry: { coordinates: Array<[number, number]> };
+      legs: Array<{ steps: OsrmStep[] }>;
+    }>;
+  };
+  const r = data.routes?.[0];
+  if (data.code !== "Ok" || !r) throw new NoRoute(`OSRM ${data.code}`);
+  const raw = r.legs.flatMap((l) => l.steps);
+  return {
+    source: "osrm",
+    mode,
+    distance: r.distance,
+    duration: r.duration,
+    geometry: r.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
+    steps: raw.map((s, i) => ({
+      instruction: describe(s, i === raw.length - 1),
+      distance: s.distance,
+      name: s.name,
+      location: [s.maneuver.location[1], s.maneuver.location[0]] as [number, number],
+    })),
+  };
+}
+
+export async function route(from: [number, number], to: [number, number], mode: OsrmMode): Promise<RouteResult> {
+  const key = `${mode}:${from.map((n) => n.toFixed(5))}:${to.map((n) => n.toFixed(5))}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  if (Date.now() < pausedUntil) return estimate(from, to, mode);
+  const pending = inflight.get(key);
+  if (pending) return pending;
+
+  const call = fetchRoute(from, to, mode)
+    .then((result) => {
+      failures = 0;
+      if (cache.size > 300) cache.delete(cache.keys().next().value!);
+      cache.set(key, result);
+      return result;
+    })
+    .catch((err: Error) => {
+      if (!(err instanceof NoRoute) && ++failures >= PAUSE_AFTER) {
+        failures = 0;
+        pausedUntil = Date.now() + PAUSE_MS;
+        console.warn(`[route] routing server failed ${PAUSE_AFTER} times in a row; using estimates for a minute`);
+      }
+      console.warn(`[route] OSRM unavailable (${err.message}); using estimate`);
+      return estimate(from, to, mode);
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, call);
+  return call;
 }

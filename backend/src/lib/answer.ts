@@ -10,6 +10,7 @@ import {
   MIN_SCORE,
   detectIntent,
   detectLanguage,
+  isOutOfScope,
   normalize,
   search,
   type ChunkKind,
@@ -173,6 +174,10 @@ export function ask(req: AskRequest): AskResponse {
   }
   if (THANKS_RE.test(question)) {
     return { type: "smalltalk", language, intent, intro: THANKS[language], suggestions: [] };
+  }
+
+  if (isOutOfScope(question)) {
+    return { type: "nomatch", language, intent, intro: NOMATCH[language], suggestions: SUGGESTIONS[language] };
   }
 
   const hits = search(question);

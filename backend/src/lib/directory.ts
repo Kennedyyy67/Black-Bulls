@@ -35,12 +35,10 @@ function buildBarangayHalls(): Office[] {
       let lat: number;
       let lng: number;
       let coordSource: Office["coordSource"];
-      const centre = DISTRICT_CENTROIDS[district];
-      const plausible = c && Math.hypot((c.lat - centre[0]) * 110.6, (c.lng - centre[1]) * 109.3) < 3.5; // km
-      if (c && c.source === "geocoded" && plausible) {
+      if (c && c.source !== "district-centroid") {
         lat = c.lat;
         lng = c.lng;
-        coordSource = "geocoded";
+        coordSource = c.source;
       } else {
         const [clat, clng] = DISTRICT_CENTROIDS[district];
         const [dy, dx] = jitter(id);
@@ -60,8 +58,10 @@ function buildBarangayHalls(): Office[] {
         coordSource,
         note:
           coordSource === "geocoded"
-            ? "Pin geocoded from the supplied address. Verify the hall entrance."
-            : "Exact pin not yet geocoded — shown near the district centre. Verify the hall entrance.",
+            ? "Pin marks the barangay (matched by name in OpenStreetMap), not the hall itself. Verify the hall entrance."
+            : coordSource === "district-centroid"
+              ? "Exact pin not yet geocoded — shown near the district centre. Verify the hall entrance."
+              : "Pin is the centre of the barangay's official boundary, not the hall itself. Verify the hall entrance.",
       });
     }
   }

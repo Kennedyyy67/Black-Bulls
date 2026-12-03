@@ -745,3 +745,25 @@ p {
     display: none;
   }
 }
+
+/* ── Touch targets: at least 44px for anything tappable on phones and tablets ── */
+@media (max-width: 899px), (pointer: coarse) {
+  .logo,
+  .btn,
+  .btn-primary,
+  .btn-ghost,
+  .btn-text,
+  .nav-cta,
+  .icon-btn,
+  .chip,
+  .layer-chip,
+  .related-link,
+  .dash-tabs button,
+  .segmented button,
+  .locate-btn,
+  .category-link,
+  summary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

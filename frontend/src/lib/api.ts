@@ -1,4 +1,4 @@
-import type { AskResponse, AuditEntry, ChecklistItem, Office, RouteResult, Service, User } from "./types";
+import type { AskResponse, AuditEntry, ChecklistItem, Office, RouteResult, Service, TravelMode, User } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -34,7 +34,7 @@ export const api = {
   offices: () => request<{ districts: string[]; offices: Office[] }>("/offices"),
   ask: (question: string, lastServiceId: string | null, barangayId: string | null) =>
     request<AskResponse>("/ask", { method: "POST", ...json({ question, lastServiceId, barangayId }) }),
-  route: (from: [number, number], to: [number, number], mode: "car" | "foot") =>
+  route: (from: [number, number], to: [number, number], mode: TravelMode) =>
     request<RouteResult>(`/route?from=${from.join(",")}&to=${to.join(",")}&mode=${mode}`),
   weather: () =>
     request<

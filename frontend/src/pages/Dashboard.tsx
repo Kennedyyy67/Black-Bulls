@@ -28,10 +28,11 @@ import {
   hasPin,
   haversine,
 } from "../lib/format";
+import { NEED_LABEL, suggestProviders } from "../lib/providers";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
-import type { Language, Office, RouteResult } from "../lib/types";
+import type { Language, Office, RouteResult, TravelMode } from "../lib/types";
 
 type Msg =
   | { id: string; role: "user"; text: string }
@@ -121,7 +122,7 @@ export default function Dashboard() {
   const [override, setOverride] = useState<Office | null>(null);
 
   const [start, setStart] = useState<Start | null>(null);
-  const [mode, setMode] = useState<"car" | "foot">("car");
+  const [mode, setMode] = useState<TravelMode>("car");
   const [routeState, setRouteState] = useState<RouteState>({ status: "idle" });
   const [routeNotice, setRouteNotice] = useState<string | null>(null);
   const [navigating, setNavigating] = useState(false);
@@ -214,6 +215,7 @@ export default function Dashboard() {
   }, [msgs[msgs.length - 1]?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const halls = useMemo(() => offices.filter((o) => o.kind === "barangay"), [offices]);
+  const providerOffices = useMemo(() => offices.filter((o) => o.kind === "driving-school" || o.kind === "clinic"), [offices]);
   const govCount = useMemo(() => offices.filter((o) => o.kind === "government").length, [offices]);
   const activeMsg = msgs.find((m) => m.id === activeId && "kind" in m && m.kind === "answer") as
     | Extract<Msg, { kind: "answer" }>
@@ -221,6 +223,13 @@ export default function Dashboard() {
   const answerOffice = activeMsg ? activeMsg.data.barangay ?? (activeMsg.data.office?.kind === "online" ? null : activeMsg.data.office) : null;
   const focus = override ?? answerOffice;
   const savedIds = useMemo(() => new Set(checklist.map((c) => c.serviceId)), [checklist]);
+  const activeOffice = activeMsg?.data.office;
+  const providerOrigin: [number, number] =
+    start && start.kind !== "sample" ? start.point : hasPin(activeOffice) ? [activeOffice.lat, activeOffice.lng] : ILOILO_CENTER;
+  const mapSuggest = useMemo(
+    () => (activeMsg ? suggestProviders(activeMsg.data.service.id, providerOffices, providerOrigin) : []),
+    [activeMsg?.data.service.id, providerOffices, providerOrigin[0], providerOrigin[1]], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   const resetRoute = useCallback(() => {
     setRouteState({ status: "idle" });
@@ -362,7 +371,7 @@ export default function Dashboard() {
   }, [start]);
 
   const routeTo = useCallback(
-    async (target: Office | null, opts: { mode?: "car" | "foot"; from?: Start } = {}) => {
+    async (target: Office | null, opts: { mode?: TravelMode; from?: Start } = {}) => {
       if (!hasPin(target)) {
         toast("This office has no map pin yet.", "error");
         return;
@@ -384,7 +393,7 @@ export default function Dashboard() {
     [mode, resolveStart, toast],
   );
 
-  const changeMode = (m: "car" | "foot") => {
+  const changeMode = (m: TravelMode) => {
     setMode(m);
     if (routeState.status === "ready" && focus) void routeTo(focus, { mode: m });
   };
@@ -492,7 +501,7 @@ export default function Dashboard() {
   const routeLoading = routeState.status === "loading";
   const gmapsUrl =
     hasPin(focus) && start
-      ? `https://www.google.com/maps/dir/?api=1&origin=${start.point.join(",")}&destination=${focus.lat},${focus.lng}&travelmode=${mode === "car" ? "driving" : "walking"}`
+      ? `https://www.google.com/maps/dir/?api=1&origin=${start.point.join(",")}&destination=${focus.lat},${focus.lng}&travelmode=${{ car: "driving", foot: "walking", commute: "transit" }[mode]}`
       : null;
 
   const fresh = !msgs.some((m) => m.role === "user");
@@ -633,6 +642,17 @@ export default function Dashboard() {
                         const title = id === m.data.service.id ? m.data.service.title : undefined;
                         void askService(id, { echo: title ?? m.data.alternatives.find((a) => a.id === id)?.title ?? "Show the related service" });
                       }}
+                      providers={providerOffices}
+                      providerFrom={start && start.kind !== "sample" ? { point: start.point, label: start.label.toLowerCase() } : null}
+                      onProvider={(o) => {
+                        setLayers((l) => ({ ...l, providers: true }));
+                        setActiveId(m.id);
+                        setOverride(o);
+                        if (!split) {
+                          setTab("map");
+                          setFitKey((k) => k + 1);
+                        }
+                      }}
                       onShowProviders={() => {
                         setLayers((l) => ({ ...l, providers: true }));
                         setActiveId(m.id);
@@ -738,6 +758,30 @@ export default function Dashboard() {
               <div className="map-overlay-msg">
                 <Icon name="alert" size={16} /> Office pins couldn't load. Is the GovPath API running?
               </div>
+            )}
+            {mapSuggest.length > 0 && (
+              <details className="map-suggest" key={`${activeId}-${split}`} open={split}>
+                <summary>Suggested near {start && start.kind !== "sample" ? "you" : activeOffice?.shortName ?? "the city centre"}</summary>
+                {mapSuggest.map((g) => (
+                  <div key={g.kind}>
+                    <div className="map-suggest-kind">{NEED_LABEL[g.kind].split(" · ")[0]}</div>
+                    {g.items.map(({ o, d }) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        className={focus?.id === o.id ? "is-on" : ""}
+                        onClick={() => {
+                          setLayers((l) => ({ ...l, providers: true }));
+                          setOverride(o);
+                        }}
+                      >
+                        <span>{o.shortName}</span>
+                        <span>{formatDistance(d)}</span>
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </details>
             )}
             {picking && (
               <div className="pick-banner">
@@ -851,7 +895,7 @@ export default function Dashboard() {
                     <div className="row">
                       <span>Est. travel time</span>
                       <strong>
-                        {formatDuration(route.duration)} {mode === "car" ? "by car" : "on foot"}
+                        {formatDuration(route.duration)} {{ car: "by car", foot: "on foot", commute: "by jeepney" }[route.mode]}
                       </strong>
                     </div>
                     <div className="row">
@@ -860,12 +904,14 @@ export default function Dashboard() {
                     </div>
                   </div>
                 ) : null}
-                {(routeNotice || route?.source === "estimate") && route && (
+                {(routeNotice || route?.source === "estimate" || route?.source === "jeepney") && route && (
                   <p className="foot-notice">
                     <Icon name="info" size={14} />
                     {route.source === "estimate"
                       ? "Live routing is unavailable — showing a straight-line estimate."
-                      : routeNotice}
+                      : route.source === "jeepney"
+                        ? "Jeepney routes come from OpenStreetMap. The time assumes 4.5 km/h walking and 14 km/h riding with no waiting, and no fare is shown — ask the driver where to get off."
+                        : routeNotice}
                   </p>
                 )}
                 <div className="foot-controls">
@@ -875,6 +921,9 @@ export default function Dashboard() {
                     </button>
                     <button type="button" aria-pressed={mode === "foot"} className={mode === "foot" ? "is-on" : ""} onClick={() => changeMode("foot")}>
                       <Icon name="walk" size={16} /> Walk
+                    </button>
+                    <button type="button" aria-pressed={mode === "commute"} className={mode === "commute" ? "is-on" : ""} onClick={() => changeMode("commute")}>
+                      <Icon name="bus" size={16} /> Jeepney
                     </button>
                   </div>
                   <button type="button" className={`btn-text ${picking ? "is-on" : ""}`} onClick={() => setPicking((p) => !p)}>
