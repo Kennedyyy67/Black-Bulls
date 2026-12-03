@@ -335,9 +335,9 @@
     "source": "geocoded"
   },
   "brgy-jaro-m-v-hechanova": {
-    "lat": 10.747454643249512,
-    "lng": 122.56407165527344,
-    "source": "overture-hall"
+    "lat": 10.7490152,
+    "lng": 122.5627128,
+    "source": "geocoded"
   },
   "brgy-jaro-marcelo-h-del-pilar": {
     "lat": 10.7242853,
@@ -740,9 +740,9 @@
     "source": "boundary-centre"
   },
   "brgy-molo-infante": {
-    "lat": 10.694075584411621,
-    "lng": 122.55504608154297,
-    "source": "overture-hall"
+    "lng": 122.55412350350142,
+    "lat": 10.693946395162396,
+    "source": "boundary-centre"
   },
   "brgy-molo-kasingkasing": {
     "lng": 122.54729756722303,

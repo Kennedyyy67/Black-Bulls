@@ -212,6 +212,9 @@ function hallFor(f: Feature, brgyName: string): Hall | null {
   return best;
 }
 
+// listings left out on purpose: Infante's sits 1 m from a bus-stop node, M.V. Hechanova's has confidence 0.55 (the lowest)
+const NO_LISTING = new Set(["brgy-molo-infante", "brgy-jaro-m-v-hechanova"]);
+
 const existing: Record<string, Entry> = JSON.parse(readFileSync(OUT, "utf8"));
 const out: Record<string, Entry> = {};
 const unmatched: string[] = [];
@@ -228,7 +231,7 @@ for (const district of DISTRICTS) {
     }
     const c = centre(f);
     const g = existing[id];
-    const hall = hallFor(f, name);
+    const hall = NO_LISTING.has(id) ? null : hallFor(f, name);
     if (hall) {
       out[id] = { lat: hall.lat, lng: hall.lng, source: hall.source };
       listed++;
