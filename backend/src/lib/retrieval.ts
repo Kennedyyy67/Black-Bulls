@@ -28,8 +28,11 @@ interface Chunk {
 
 // ── Normalization ────────────────────────────────────────────────────────────
 
+/** the words that say a document is NOT wanted: "not", "instead of", "I don't need", "ayaw ko ng", "hindi ko kailangan ang" */
+const NEG_LEAD = String.raw`(?:not|hindi|dili|indi|instead of|rather than|(?:don'?t|do not|doesn'?t|didn'?t|won'?t) (?:want|need)|ayaw (?:ko|nako|namin)(?: ng| sang| sa)?|(?:hindi|di|dili|indi) ko (?:gusto|kailangan|kinahanglan)(?: ng| ang| sang)?)`;
+
 /** a document named only to say it is not wanted: "PSA marriage certificate, not CENOMAR" */
-const NEGATED_DOC = /\b(not|hindi|dili|indi|instead of|rather than)\s+(an? |the )?(nbi|cenomar|psa|sss|umid|philhealth|cedula|sedula|ctc|dti|digital|renewal|renew|new|bago)\b/g;
+const NEGATED_DOC = new RegExp(String.raw`\b${NEG_LEAD}\s+(an? |the )?(nbi|cenomar|psa|sss|umid|philhealth|cedula|sedula|ctc|dti|digital|renewal|renew|new|bago)\b`, "g");
 
 /** multi-word phrases collapsed to one canonical term before tokenizing */
 const PHRASES: Array<[RegExp, string]> = [
@@ -55,7 +58,7 @@ const PHRASES: Array<[RegExp, string]> = [
   // "wrong" or "mali" next to PhilHealth is a data update; next to any other document it is not
   [/(?<=\bphilhealth\b[^.?!]*)\b(wrong|mali|sayop|incorrect|correct|correction)\b|\b(wrong|mali|sayop|incorrect|correct|correction)\b(?=[^.?!]*\bphilhealth\b)/g, " update "],
   // never held a licence at all: not asking about the licence
-  [/\b(wala|walang|no|without)\b( pa| pang)?( ko| ako| akong)?( sang)?( bisan ano nga)?( a| any)?\s+(driver'?s? )?(lisensya|lisensiya|licen[cs]e)\b/g, " "],
+  [/\b(?:(?:wala|walang|no|without)\b( pa| pang)?( ko| ako| akong)?( sang)?( bisan ano nga)?|(?:i |we )?(?:don'?t|do not|didn'?t|never|haven'?t|have not|hasn'?t)(?: ever)?(?: (?:have|had|held|hold|got|owned))?(?: yet)?)( a| an| any| valid)?\s+(driver'?s? )?(lisensya|lisensiya|licen[cs]e)\b/g, " studentpermit "],
   // learning to drive is the student permit
   [/\b(learn(ing)? (how )?to drive|magtuon (mag-?)?(maneho|drive)|mag-?aral (mag-?)?(maneho|drive|magmaneho))\b/g, " studentpermit "],
   [/\bwala(ng)? asawa\b/g, " cenomar "],
@@ -210,7 +213,7 @@ const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp | ((t: string)
  */
 const CONTEXT_CLAUSE = new RegExp(
   [
-    String.raw`\b(i|we)(?:'ve|\s+have|\s+had|\s+already|\s+finally|\s+just|\s+got|\s+hold|\s+own|\s+submitted|\s+received|\s+applied|\s*'?m applying|\s+am applying)\b`,
+    String.raw`\b(i|we)(?:'ve|\s+have|\s+had|\s+never|\s+don'?t|\s+do not|\s+haven'?t|\s+already|\s+finally|\s+just|\s+got|\s+hold|\s+own|\s+submitted|\s+received|\s+applied|\s*'?m applying|\s+am applying)\b`,
     String.raw`\b(?:already|pending|approved|instead)\b|\bafter (?:i|we|getting|receiving|my)\b`,
     String.raw`\bi\s+(?:currently|still|only)\s+(?:have|hold|own)\b`,
     String.raw`\b(?:may|meron|naay)\b(?:\s+\S+){1,4}\s+na\s+(?:ako|ko|kami|akong)\b|\b(?:may|meron|naay)\b(?:\s+\S+){1,4}\s+na\s*$|\bnag-?a(?:pply|play)\b`,
@@ -220,12 +223,28 @@ const CONTEXT_CLAUSE = new RegExp(
 /** a clause that asks something is not background, whatever else it says ("kag may penalty bala kung late na ko, paano mag-renew?") */
 const QUESTION_WORD = /\b(how|paano|pano|where|saan|diin|what|ano|anong|magkano|pila|when|kailan|pwede|puwede)\b/;
 
+/** a short clause after "I already have my NBI," is one more held document when it names a covered one and says nothing else */
+const LIST_ITEM = COVERED_DOC;
+const NOT_LIST_ITEM = /\b(how|paano|pano|where|saan|diin|what|ano|anong|magkano|pila|when|kailan|pwede|puwede|ngayon|now|naman|next|then|need|want|kailangan|gusto|ako|ko|i|we)\b/;
+
 /** the question split into what is asked and what is only background; asked is empty when every clause is background */
 export function splitContext(text: string): { asked: string; context: string } {
   const asked: string[] = [];
   const context: string[] = [];
-  for (const c of text.split(/[.?!;,]+|\b(?:but|pero|kaso|however)\b/)) {
-    if (c.trim()) (CONTEXT_CLAUSE.test(c) && !QUESTION_WORD.test(c) ? context : asked).push(c);
+  // clauses alternate with the separators between them; a short list item after a comma ("I already have my NBI, PSA birth certificate, and cedula") continues the background
+  const parts = text.split(/([.?!;,]+|\b(?:but|pero|kaso|however)\b)/);
+  let prevContext = false;
+  let prevSep = "";
+  for (let i = 0; i < parts.length; i += 2) {
+    const c = parts[i];
+    if (c.trim()) {
+      const isContext: boolean =
+        (CONTEXT_CLAUSE.test(c) && !QUESTION_WORD.test(c)) ||
+        (prevContext && prevSep.startsWith(",") && LIST_ITEM.test(c) && !NOT_LIST_ITEM.test(c) && c.trim().split(/\s+/).length <= 5);
+      (isContext ? context : asked).push(c);
+      prevContext = isContext;
+    }
+    prevSep = parts[i + 1] ?? "";
   }
   return { asked: asked.join(" . "), context: context.join(" . ") };
 }
@@ -239,7 +258,7 @@ export function isOutOfScope(text: string): boolean {
     // "pwede ba walang NBI" asked about a passport: a document the resident says they lack is not what they ask for
     .replace(/\b(walang|without|no)\s+(an? )?(nbi|cenomar|psa|sss|umid|philhealth|cedula|sedula|ctc|dti)\b/g, " ")
     // "a barangay clearance, not a police clearance": the uncovered thing is named only to say it is not wanted
-    .replace(/\b(not|hindi|dili|indi|instead of|rather than)\s+(an? |the )?(police|pnp|court|passport|tin|voter|postal)\b( clearance| id)?/g, " ")
+    .replace(new RegExp(String.raw`\b${NEG_LEAD}\s+(an? |the )?(police|pnp|court|passport|tin|voter|postal)\b( clearance| id)?`, "g"), " ")
     // "not loan, not pension, I just want to become an SSS member"
     .replace(/\b(not|hindi|no)\s+(an? )?(loan|pension|benefits?|claims?|maternity)\b/g, " ");
   const { asked } = splitContext(lower);
@@ -401,6 +420,8 @@ const INTENT_TO_KIND: Record<Intent, ChunkKind | null> = {
 };
 
 const CONTEXT_WEIGHT = 0.15;
+/** the asking clause names a document of its own, if only as a bare noun ("renew my license"), so what was mentioned earlier stays background */
+const NAMES_DOC = /\b(licen[cs]e|lisensya|lisensiya|permit)\b/;
 /** the asking clause talks about the thing already mentioned: "replace it", "get a new one", "it expired", "ini", "mali ang ..." */
 const REFERS_BACK = /\b(it|its|one|another|ito|nito|ini|ina|niyan|iyan|damaged|expired|lost|wrong|cracked|stolen|nawala|nadula|nasira|naguba|mali|sayop)\b|it's/;
 
@@ -412,7 +433,7 @@ export function search(question: string, limit = 4): Hit[] {
   // — but only when the asking clause names no document of its own, and also when it is too short to say what it wants ("how much to renew?")
   const askedTerms = terms(asked, { dropIntentWords: true });
   const generic = askedTerms.filter((t) => !t.includes("_")).length <= 2;
-  const weight = !COVERED_DOC.test(asked) && (generic || REFERS_BACK.test(asked)) ? 1 : CONTEXT_WEIGHT;
+  const weight = !COVERED_DOC.test(asked) && !NAMES_DOC.test(asked) && (generic || REFERS_BACK.test(asked)) ? 1 : CONTEXT_WEIGHT;
   for (const t of terms(context, { dropIntentWords: true })) q.set(t, weight);
   for (const t of askedTerms) q.set(t, 1);
   if (!askedTerms.length) for (const t of q.keys()) q.set(t, 1); // nothing but background: that is the question

@@ -190,6 +190,16 @@ export const CASES: EvalCase[] = [
   ["I already have my NBI clearance, but how do I get a barangay clearance? It is for a job.", BRGY, null],
   ["What do I need for a barangay clearance, not a police clearance?", BRGY, null],
   ["I have a PhilHealth account but my employer details are wrong, how do I correct?", PH_UPD, null],
+  // found by the pull request review: held documents listed with commas, negated licences and "I don't need" negations
+  ["I already have my NBI, PSA birth certificate, and cedula. How do I get a business permit?", BP_NEW, null],
+  ["I already have my NBI, how do I renew my driver's license?", LTO_NP, null],
+  ["I don't have a driver's license, how do I start?", "lto-student-driver-permit", null],
+  ["I never had a driver's license, how do I get one?", "lto-student-driver-permit", null],
+  ["I haven't had a driver's license before, what do I need?", "lto-student-driver-permit", null],
+  ["I don't want a police clearance, I need an NBI clearance", NBI, null],
+  ["I don't need a police clearance, I need an NBI clearance", NBI, null],
+  ["Ayaw ko ng police clearance, NBI clearance ang kailangan ko", NBI, null],
+  ["kumuha na ako ng barangay clearance kahapon, ngayon cedula naman, saan sa city hall?", CTC, null],
 ];
 
 /** Services GovPath does not cover: the right answer is "I couldn't find that", never a nearby service. */

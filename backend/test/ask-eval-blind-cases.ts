@@ -3,11 +3,11 @@
  * them mentioning one document or situation while asking about another. They found the misrouted and wrongly refused
  * questions fixed in retrieval.ts, and stay here so they cannot come back. Scores before any fix was tuned to a set:
  * set 1 (110): 85 of 110 right; set 2 (100): 96 of 100; set 3 (120): 93 of 120; set 4 (130, aimed at the background-clause rules): 124 of 130.
- * Three from set 3 are still wrong and left out: a resident who says they renewed but never held a permit
+ * Five questions are left out, three that are still wrong (all from set 3) and two that are ambiguous (below). The three: a resident who says they renewed but never held a permit
  * ("nagpa renew ako pero ... bagong application talaga dapat"), a renewal question whose backstory mentions BIR
  * ("accountant is busy with BIR stuff ... renew the city permit"), and a passport question that lists a PSA birth
  * certificate as a requirement before asking about the DFA appointment.
- * Two more from the same sets are left out on purpose: a covered document asked about as a requirement for an
+ * The two ambiguous ones, left out on purpose: a covered document asked about as a requirement for an
  * uncovered service ("how to renew my passport, kailangan ba ang NBI clearance?", "CHED scholarship, kailangan ba
  * ng barangay clearance?"). Answering with the NBI or barangay clearance is as reasonable as refusing, so neither is tested.
  */

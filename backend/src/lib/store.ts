@@ -142,14 +142,21 @@ export function save(): Promise<void> {
   const run = queue.then(async () => {
     if (replacements !== queuedAt) throw new ConflictError();
     const body = JSON.stringify(db, null, 2);
+    const startedAt = replacements;
     try {
       await write(body);
-      committed = JSON.stringify(JSON.parse(body));
     } catch (err) {
       replace(JSON.parse(committed));
       replacements++;
       throw err;
     }
+    // a refresh replaced memory while the write was in flight: memory is not the copy just written, and write() has
+    // moved the etag to the new blob, so the next save would overwrite it with that older memory. Forget the etag so the next refresh reloads storage.
+    if (replacements !== startedAt) {
+      etag = null;
+      throw new ConflictError();
+    }
+    committed = JSON.stringify(JSON.parse(body));
   });
   queue = run.catch(() => {});
   return run;

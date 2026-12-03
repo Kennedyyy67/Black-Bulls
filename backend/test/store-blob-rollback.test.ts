@@ -2,7 +2,8 @@
  * Blob mode, two saves in flight at once. Save A fails and puts memory back. Save B was started while A was in flight,
  * so its edit went with the rollback: it must fail too, and must not write a body that still holds A's failed edit.
  * Saves also wait for each other, so when A succeeds B writes after it.
- * A queued save also fails if a refresh replaced memory while it waited, because that wiped its edit too.
+ * A queued save also fails if a refresh replaced memory while it waited, because that wiped its edit too. A save whose write
+ * was in flight when a refresh replaced memory fails too, and the etag is dropped so the next refresh reloads storage.
  * When a put fails without an answer (timeout), storage is read back: if it holds our copy the save succeeded, otherwise
  * (or if the read-back fails too) it is rolled back.
  * @vercel/blob is replaced by an in-memory fake whose put() calls stay pending until the test settles them. The fake
@@ -100,8 +101,11 @@ test("a save queued behind another fails if a refresh replaced memory while it w
   assert.equal(db.officeOverrides["dti-iloilo"], undefined, "the refresh replaced memory and with it the second edit");
 
   pendingPuts[before].resolve({ etag: etag() });
-  await first;
+  // memory was replaced while this write was in flight, so it counts as a conflict and the etag is forgotten
+  await assert.rejects(first, /try again/);
   await secondFailed;
+  await refresh();
+  assert.equal(lastIfNoneMatch, undefined, "the next refresh reloads storage instead of trusting a stale etag");
   assert.equal(pendingPuts.length, before + 1, "the second save did not write a copy without its edit");
 });
 
