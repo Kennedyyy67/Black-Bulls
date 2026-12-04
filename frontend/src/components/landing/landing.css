@@ -1280,6 +1280,13 @@
   .landing-header-badge {
     display: none;
   }
+  .landing-header-inner {
+    padding-inline: 14px;
+    gap: 10px;
+  }
+  .landing-header-actions {
+    gap: 8px;
+  }
 }
 
 /* ── Mobile ── */
