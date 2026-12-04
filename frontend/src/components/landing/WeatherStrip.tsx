@@ -55,10 +55,10 @@ export function WeatherStrip() {
           </div>
         )}
         <dl className="hero-stats weather-strip-stats" aria-label="GovPath at a glance">
-          <div><dt><CountUp to={19} /></dt><dd>{t("hero.stats1")}</dd></div>
-          <div><dt><CountUp to={180} /></dt><dd>{t("hero.stats2")}</dd></div>
-          <div><dt><CountUp to={3} /></dt><dd>{t("hero.stats3")}</dd></div>
-          <div><dt><CountUp to={7} /></dt><dd>{t("hero.stats4")}</dd></div>
+          <div><dt style={{ color: "var(--iloilo-sunset)" }}><CountUp to={19} /></dt><dd>{t("hero.stats1")}</dd></div>
+          <div><dt style={{ color: "var(--iloilo-sky)" }}><CountUp to={180} /></dt><dd>{t("hero.stats2")}</dd></div>
+          <div><dt style={{ color: "var(--iloilo-green)" }}><CountUp to={3} /></dt><dd>{t("hero.stats3")}</dd></div>
+          <div><dt style={{ color: "var(--iloilo-gold)" }}><CountUp to={7} /></dt><dd>{t("hero.stats4")}</dd></div>
         </dl>
         <p className="weather-strip-coverage">{t("weather.coverage")}</p>
       </div>

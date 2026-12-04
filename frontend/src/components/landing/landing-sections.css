@@ -404,6 +404,9 @@
   padding: clamp(24px, 3vw, 40px);
   background: var(--surface);
 }
+.trust-card:nth-child(1) .chapter-icon { color: var(--iloilo-sunset); }
+.trust-card:nth-child(2) .chapter-icon { color: var(--iloilo-green); }
+.trust-card:nth-child(3) .chapter-icon { color: var(--iloilo-sky); }
 
 .trust-card h3 {
   margin: 0 0 6px;
@@ -500,9 +503,13 @@
   transform: translate(-50%, -50%);
 }
 
+.journey-stop:nth-child(2)::before {
+  border-color: var(--iloilo-sky);
+}
+
 .journey-stop:last-child::before {
-  border-color: var(--terracotta);
-  background: var(--terracotta);
+  border-color: var(--iloilo-sunset);
+  background: var(--iloilo-sunset);
 }
 
 .journey-stop + .journey-stop {
