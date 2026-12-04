@@ -41,7 +41,7 @@
   .landing :is(a, button):not(:disabled) {
     -webkit-tap-highlight-color: transparent;
   }
-  .landing :is(.btn-primary, .btn-ghost, .btn-outline, .closing-ask, .hero-search button, .directory-popular-tile, .directory-popular-all, .chapter-link, .question-toggle, .chat-widget-button):active {
+  .landing :is(.btn-primary, .btn-ghost, .btn-outline, .closing-ask, .hero-search button, .directory-popular-tile, .directory-popular-all, .chapter-link, .question-toggle):active {
     transform: scale(0.97);
     transition: transform 0.1s ease-out;
   }

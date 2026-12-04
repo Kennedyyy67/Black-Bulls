@@ -14,7 +14,6 @@ import { WalkthroughSection } from "./WalkthroughSection";
 import { ServiceDirectory } from "./ServiceDirectory";
 import { ClosingSection } from "./ClosingSection";
 import { LandingFooter } from "./LandingFooter";
-import { ChatWidget } from "./ChatWidget";
 import "./landing-sections.css";
 import "./landing-motion.css";
 
@@ -44,7 +43,6 @@ export default function LandingPage() {
           </div>
         </main>
         <LandingFooter signedIn={signedIn} />
-        <ChatWidget />
       </div>
     </LanguageProvider>
   );
