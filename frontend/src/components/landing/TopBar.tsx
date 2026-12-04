@@ -150,6 +150,7 @@ function LanguagePicker() {
                 }}
               >
                 {label}
+                <Icon name="check" size={14} className="lang-check" />
               </button>
             </li>
           ))}

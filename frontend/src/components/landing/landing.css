@@ -45,6 +45,7 @@
 .top-bar-message p {
   margin: 0;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .top-bar-message a {
@@ -258,36 +259,58 @@
 .utility-lang-list {
   position: absolute;
   z-index: 600;
-  top: calc(100% + 8px);
+  top: calc(100% + 10px);
   right: 0;
-  min-width: 140px;
+  min-width: 160px;
   margin: 0;
   padding: 6px;
   list-style: none;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface);
   box-shadow: var(--shadow-lg);
-  animation: toast-in 0.16s var(--ease);
+  transform-origin: top right;
+  animation: secnav-panel-in 0.16s var(--ease);
+}
+.utility-lang-list li {
+  list-style: none;
 }
 .utility-lang-list button {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   width: 100%;
-  min-height: 34px;
+  min-height: 36px;
   padding: 0 10px;
-  border-radius: 7px;
+  border: 0;
+  border-radius: 8px;
+  appearance: none;
+  background: none;
   color: var(--ink);
+  font: inherit;
   font-weight: 600;
   font-size: 0.875rem;
   text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
-.utility-lang-list button:hover {
+.utility-lang-list button:hover,
+.utility-lang-list button:focus-visible {
   background: var(--panel);
+  color: var(--accent);
 }
 .utility-lang-list button.is-selected {
-  background: var(--accent);
-  color: #fff;
+  color: var(--accent);
+  font-weight: 700;
+}
+.utility-lang-list button .lang-check {
+  flex: none;
+  color: var(--accent);
+  opacity: 0;
+}
+.utility-lang-list button.is-selected .lang-check {
+  opacity: 1;
 }
 
 /* A single flat row: logo, tagline, nav links and the ask CTA all in one line. */
