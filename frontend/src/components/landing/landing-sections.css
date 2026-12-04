@@ -1,13 +1,6 @@
 .landing-sections {
   --terracotta: #B85040;
   --terracotta-soft: #F7E8E3;
-  /* Iloilo-inspired accents, from the Paraw Regatta sail colors and the city flag — used sparingly
-     to give each service category its own identity, never as a replacement for the core brand blue. */
-  --iloilo-sunset: #E2662A;
-  --iloilo-sky: #2E8FC7;
-  --iloilo-green: #2F9E52;
-  --iloilo-gold: #C98A12;
-  --iloilo-red: #D6453E;
   width: 100%;
   overflow-x: clip;
 }

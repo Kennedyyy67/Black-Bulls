@@ -5,11 +5,11 @@ import { useLanguage } from "../../lib/i18n";
 import { api } from "../../lib/api";
 import type { Service } from "../../lib/types";
 
-const QUICK_LINKS: ReadonlyArray<{ label: string; service: string }> = [
-  { label: "Barangay Clearance", service: "iloilo-barangay-clearance-personal" },
-  { label: "Birth Certificate", service: "psa-birth-certificate" },
-  { label: "Business Permit", service: "iloilo-business-permit-new" },
-  { label: "NBI Clearance", service: "nbi-clearance-regular" },
+const QUICK_LINKS: ReadonlyArray<{ label: string; service: string; dot: string }> = [
+  { label: "Barangay Clearance", service: "iloilo-barangay-clearance-personal", dot: "var(--accent)" },
+  { label: "Birth Certificate", service: "psa-birth-certificate", dot: "var(--iloilo-sky)" },
+  { label: "Business Permit", service: "iloilo-business-permit-new", dot: "var(--iloilo-sunset)" },
+  { label: "NBI Clearance", service: "nbi-clearance-regular", dot: "var(--iloilo-red)" },
 ];
 
 export function HeroSection() {
@@ -120,8 +120,9 @@ export function HeroSection() {
             )}
           </div>
           <div className="hero-quick-links">
-            {QUICK_LINKS.map(({ label, service }) => (
+            {QUICK_LINKS.map(({ label, service, dot }) => (
               <Link key={service} to={`/ask?service=${encodeURIComponent(service)}`}>
+                <span className="hero-quick-link-dot" style={{ background: dot }} aria-hidden="true" />
                 {label}
               </Link>
             ))}
