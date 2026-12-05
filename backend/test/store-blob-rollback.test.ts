@@ -6,8 +6,9 @@
  * was in flight when a refresh replaced memory fails too, and the etag is dropped so the next refresh reloads storage.
  * When a put fails without an answer (timeout), storage is read back: if it holds our copy the save succeeded, otherwise
  * (or if the read-back fails too) it is rolled back.
- * @vercel/blob is replaced by an in-memory fake whose put() calls stay pending until the test settles them. The fake
- * does not check ifMatch, so the 412 conflict path of a real put is not exercised here.
+ * Another instance saving first makes our put fail with a 412; that save is a conflict, rolled back without a read-back.
+ * @vercel/blob is replaced by an in-memory fake. Its put() calls stay pending until the test settles them, except in the
+ * 412 test, where honourIfMatch makes put() answer at once and refuse a stale ifMatch the way the real service does.
  */
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
@@ -21,12 +22,25 @@ const etag = () => `etag-${etagNo}`;
 const tick = () => new Promise((r) => setImmediate(r));
 let getFails = false;
 let lastIfNoneMatch: string | undefined;
+let honourIfMatch = false;
+let lastIfMatch: string | undefined;
+let getCalls = 0;
 
 mock.module("@vercel/blob", {
   namedExports: {
     BlobPreconditionFailedError,
-    put: (_path: string, body: string) => new Promise((resolve, reject) => pendingPuts.push({ body, resolve, reject })),
+    put: (_path: string, body: string, opts: { ifMatch?: string }) => {
+      lastIfMatch = opts.ifMatch;
+      if (honourIfMatch) {
+        if (opts.ifMatch && opts.ifMatch !== etag()) return Promise.reject(new BlobPreconditionFailedError());
+        stored = body;
+        etagNo++;
+        return Promise.resolve({ etag: etag() });
+      }
+      return new Promise((resolve, reject) => pendingPuts.push({ body, resolve, reject }));
+    },
     get: async (_path: string, opts: { ifNoneMatch?: string }) => {
+      getCalls++;
       if (getFails) throw new Error("read timed out");
       lastIfNoneMatch = opts.ifNoneMatch;
       return opts.ifNoneMatch === etag() ? { statusCode: 304 } : { statusCode: 200, stream: new Response(stored).body, blob: { etag: etag() } };
@@ -133,4 +147,34 @@ test("a put that fails and cannot be confirmed is rolled back", async () => {
   await saving;
   getFails = false;
   assert.equal(db.officeOverrides["lto-iloilo"]?.address, "Edit seven", "memory went back to the last saved copy");
+});
+
+test("a save that lost the race to another instance gets a 412, fails as a conflict and is rolled back", async () => {
+  await refresh();
+  honourIfMatch = true;
+  try {
+    // another instance saves first, so the etag we hold is stale
+    stored = JSON.stringify({ officeOverrides: { "dti-iloilo": { address: "Other instance" } } });
+    etagNo++;
+    const newer = etag();
+
+    db.officeOverrides["bpld-iloilo"] = { address: "Edit nine" };
+    const reads = getCalls;
+    await assert.rejects(save(), /try again/);
+    assert.notEqual(lastIfMatch, newer, "the put carried the stale etag we held, which is why it was refused");
+    assert.equal(getCalls, reads, "a refused write is a conflict, not an ambiguous failure: no read-back");
+    assert.equal(db.officeOverrides["bpld-iloilo"], undefined, "the failed edit was rolled back");
+    assert.match(stored, /Other instance/, "the other instance's copy is untouched");
+
+    // the retry reloads storage, then writes with the new etag and succeeds
+    await refresh();
+    assert.equal(db.officeOverrides["dti-iloilo"]?.address, "Other instance");
+    db.officeOverrides["bpld-iloilo"] = { address: "Edit nine" };
+    await save();
+    assert.equal(lastIfMatch, newer, "the retry sent the etag it had just loaded");
+    assert.match(stored, /Edit nine/);
+    assert.match(stored, /Other instance/, "the retry kept the other instance's edit");
+  } finally {
+    honourIfMatch = false;
+  }
 });
