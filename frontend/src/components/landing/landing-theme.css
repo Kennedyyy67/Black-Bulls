@@ -1,0 +1,142 @@
+/* =========================================================
+   Landing theme: carries the hero and navbar look (Civic Indigo,
+   Plus Jakarta Sans headings, Source Sans 3 body, light glass buttons)
+   to every section below the hero. Loaded after the section CSS,
+   so it only re-points tokens and overrides what differs.
+   ========================================================= */
+.landing {
+  --bg: #F6F7FB;
+  --surface: #FFFFFF;
+  --ink: #141B3C;
+  --muted: #4B5374;
+  --line: #DDE1EE;
+  --line-soft: #E8EBF4;
+  --panel: #E6E9F8;
+  --accent: #2D45B0;
+  --accent-hover: #22368C;
+  --accent-soft: #E6E9F8;
+  --map-bg: #E6E9F8;
+  --landing-copy: #4B5374;
+  --display: "Plus Jakarta Sans", "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --btn-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Plus Jakarta Sans", system-ui, sans-serif;
+  --focus: 0 0 0 3px rgb(45 69 176 / 30%);
+  --shadow-sm: 0 1px 2px rgb(20 27 60 / 6%);
+  --shadow-md: 0 6px 20px -8px rgb(20 27 60 / 18%);
+  --shadow-lg: 0 24px 60px -20px rgb(20 27 60 / 30%);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.landing-sections {
+  /* the hero's pin red replaces the old brick, for "Too many trips" and illustrations */
+  --terracotta: #C23B3B;
+  --terracotta-soft: #FBE9E9;
+}
+
+/* ---- Width: line every section up with the hero and navbar ---- */
+.chapter-inner {
+  width: min(100% - 2 * clamp(24px, 5.25vw, 88px), 1192px);
+}
+
+/* ---- Type: same heading voice as the hero ---- */
+.landing-chapter h2 {
+  font-weight: 800;
+  font-size: clamp(2.25rem, 4.4vw, 4.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.landing-sections h3 {
+  font-family: var(--display);
+  letter-spacing: -0.015em;
+}
+
+/* ---- Popular service tiles: white cards with a coloured icon, not solid colour blocks ---- */
+.directory-popular-tile {
+  --tile: var(--accent);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 #fff, var(--shadow-sm);
+  color: var(--ink);
+  font: 700 1rem / 1.25 var(--display);
+  transition: transform 200ms var(--ease-out), border-color 150ms ease, box-shadow 200ms ease;
+}
+.directory-popular-tile.tint-a,
+.directory-popular-tile.tint-b,
+.directory-popular-tile.tint-c,
+.directory-popular-tile.tint-d,
+.directory-popular-tile.tint-e,
+.directory-popular-tile.tint-f { background: var(--surface); }
+.directory-popular-tile.tint-a { --tile: var(--accent); }
+.directory-popular-tile.tint-b { --tile: var(--iloilo-sky); }
+.directory-popular-tile.tint-c { --tile: var(--iloilo-sunset); }
+.directory-popular-tile.tint-d { --tile: var(--iloilo-red); }
+.directory-popular-tile.tint-e { --tile: var(--iloilo-green); }
+.directory-popular-tile.tint-f { --tile: var(--iloilo-gold); }
+.directory-popular-icon {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tile) 12%, white);
+  color: var(--tile);
+}
+.directory-popular-tile:hover { filter: none; }
+.directory-popular-tile:active { transform: scale(0.98); }
+
+/* "View all services": light glass bar (gets .liquid in the markup) */
+.directory-popular-all {
+  font: 600 16px var(--btn-font);
+  color: var(--accent);
+}
+
+/* ---- Category filter: active pill in indigo, like the navbar's active tab ---- */
+.directory-filters button {
+  padding-inline: clamp(10px, 1vw, 14px);
+  font: 600 14px var(--btn-font);
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+.directory-filters button:active { transform: scale(0.97); }
+.directory-filters button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 1px 2px rgb(20 27 60 / 10%);
+}
+.directory-group h3 {
+  font: 700 15px var(--display);
+  letter-spacing: 0;
+}
+
+/* ---- Small buttons and links ---- */
+.question-toggle {
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: 600 14px var(--btn-font);
+}
+.chapter-link {
+  font: 600 16px var(--btn-font);
+}
+
+/* ---- Closing panel: same button shape as the hero's Ask button, white on indigo ---- */
+.closing-ask {
+  font: 600 17px var(--btn-font);
+  letter-spacing: -0.01em;
+  box-shadow: inset 0 -1px 0 rgb(20 27 60 / 8%), 0 1px 2px rgb(10 16 60 / 20%);
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+.closing-ask:active { transform: scale(0.97); }
+.closing-trust li {
+  border: 1px solid rgb(255 255 255 / 18%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .directory-popular-tile:active,
+  .directory-filters button:active,
+  .closing-ask:active { transform: none; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .directory-popular-tile:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--tile) 35%, var(--line));
+    box-shadow: inset 0 1px 0 #fff, var(--shadow-md);
+  }
+}

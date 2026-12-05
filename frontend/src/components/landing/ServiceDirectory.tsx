@@ -74,7 +74,7 @@ export function ServiceDirectory() {
               {label}
             </button>
           ))}
-          <a className="directory-popular-all" href="#directory-results" onClick={() => setCategory(null)}>
+          <a className="directory-popular-all liquid" href="#directory-results" onClick={() => setCategory(null)}>
             View all services <Icon name="arrow" size={18} />
           </a>
         </div>
@@ -111,7 +111,7 @@ export function ServiceDirectory() {
             {catalogError ? (
               <div className="directory-empty">
                 <p role="status">The service directory couldn’t load.</p>
-                <button className="btn-ghost" type="button" onClick={() => { setCatalogError(false); setAttempt(attempt + 1); }}>
+                <button className="btn-ghost liquid" type="button" onClick={() => { setCatalogError(false); setAttempt(attempt + 1); }}>
                   Try again
                 </button>
               </div>
@@ -126,7 +126,7 @@ export function ServiceDirectory() {
                 {matches.length === 0 ? (
                   <div className="directory-empty">
                     <p>No services match your search.</p>
-                    <button className="btn-ghost" type="button" onClick={() => { setQuery(""); setCategory(null); }}>
+                    <button className="btn-ghost liquid" type="button" onClick={() => { setQuery(""); setCategory(null); }}>
                       Clear filters
                     </button>
                   </div>
