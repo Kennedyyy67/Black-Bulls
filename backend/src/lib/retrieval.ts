@@ -58,7 +58,7 @@ const PHRASES: Array<[RegExp, string]> = [
   // "wrong" or "mali" next to PhilHealth is a data update; next to any other document it is not
   [/(?<=\bphilhealth\b[^.?!]*)\b(wrong|mali|sayop|incorrect|correct|correction)\b|\b(wrong|mali|sayop|incorrect|correct|correction)\b(?=[^.?!]*\bphilhealth\b)/g, " update "],
   // never held a licence at all: not asking about the licence
-  [/\b(?:(?:wala|walang|no|without)\b( pa| pang)?( ko| ako| akong)?( sang)?( bisan ano nga)?|(?:i |we )?(?:don'?t|do not|didn'?t|never|haven'?t|have not|hasn'?t)(?: ever)?(?: (?:have|had|held|hold|got|owned))?(?: yet)?)( a| an| any| valid)?\s+(driver'?s? )?(lisensya|lisensiya|licen[cs]e)\b/g, " studentpermit "],
+  [/\b(?:(?:wala|walang|no|without)\b(?: (?:pa|pang|ko|ako|akong|ya|sang|bisan ano nga))*|(?:hindi|indi|dili|di) pa(?: ako| ko)?(?: (?:nagkaroon|nagkaron|nakakuha|nakatigayon|nakaangkon))?(?: ng| sang)?|(?:i |we )?(?:don'?t|do not|didn'?t|never|haven'?t|have not|hasn'?t)(?: ever)?(?: (?:have|had|held|hold|got|owned))?(?: yet)?)( a| an| any| valid)?\s+(driver'?s? )?(lisensya|lisensiya|licen[cs]e)\b/g, " studentpermit "],
   // learning to drive is the student permit
   [/\b(learn(ing)? (how )?to drive|magtuon (mag-?)?(maneho|drive)|mag-?aral (mag-?)?(maneho|drive|magmaneho))\b/g, " studentpermit "],
   [/\bwala(ng)? asawa\b/g, " cenomar "],
@@ -273,6 +273,9 @@ export function normalize(text: string): string {
     .toLowerCase()
     .replace(/[’`]/g, "'");
   for (const [re, rep] of PHRASES) t = t.replace(re, rep);
+  // "renew my license" with nothing else naming a kind of licence is the driver's license. Not when another kind is named,
+  // which would also make an uncovered licence (PRC, passport, marriage...) look like a covered document.
+  if (/\brenew\w*/.test(t) && /\b(licen[cs]e|lisensya|lisensiya)\b/.test(t) && !/\b(business|negosyo|mayor|bplo|permit|dti|driver|drivers|student|studentpermit|haspermit|professional|pro|non-pro|lto|prc|nurs\w*|teacher|passport|firearm|gun|marriage|kasal|fish\w*|liquor|radio|store|shop|tindahan|stall|restaurant|karinderya|carenderia|sari-sari|company|opera\w*)\b/.test(t)) t += " driver license ";
   // GovPath has no student-permit renewal record, and "renew" alone would pull in the business-permit renewal.
   // Checked over the whole question, not one sentence, so "I have a student permit. Where do I renew it?" works too.
   if (/\bstudentpermit\b/.test(t) && !/\b(business|negosyo)\b/.test(t)) t = t.replace(/\b(?:i-?|mag-?|pag-?)?renew\w*/g, " ");

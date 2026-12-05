@@ -200,6 +200,17 @@ export const CASES: EvalCase[] = [
   ["I don't need a police clearance, I need an NBI clearance", NBI, null],
   ["Ayaw ko ng police clearance, NBI clearance ang kailangan ko", NBI, null],
   ["kumuha na ako ng barangay clearance kahapon, ngayon cedula naman, saan sa city hall?", CTC, null],
+  // bare "license" in a renewal question is the driver's license (review round 2); another kind of licence is not
+  ["I already have my NBI, how do I renew my license?", LTO_NP, null],
+  ["How do I renew my license?", LTO_NP, null],
+  ["renew my business license", BP_RENEW, null],
+  ["renew my license for the store", BP_RENEW, null],
+  // never held a license, in Filipino and Hiligaynon word order (review round 2)
+  ["wala ko pa lisensya, paano magkuha?", LTO_SP, null],
+  ["hindi pa ako nagkaroon ng driver's license", LTO_SP, null],
+  ["hindi pa ako nagkaroon ng lisensya, paano?", LTO_SP, null],
+  ["wala pa ako ya lisensya sang pagmaneho, ano himuon ko?", LTO_SP, null],
+  ["indi pa ako nakatigayon sang lisensya", LTO_SP, null],
 ];
 
 /** Services GovPath does not cover: the right answer is "I couldn't find that", never a nearby service. */
