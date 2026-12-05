@@ -10,8 +10,8 @@ export function LandingHeader({ signedIn }: { signedIn: boolean }) {
       <div className="landing-header-inner">
         <img className="landing-header-badge" src="/images/iloilo-city-badge.webp" alt="Iloilo City" width="1170" height="418" loading="lazy" />
         <Link to="/" className="logo" aria-label="GovPath home">
-          <LogoMark size={36} />
-          <span className="logo-word" style={{ fontSize: 20 }}>
+          <LogoMark size={40} />
+          <span className="logo-word" style={{ fontSize: 22 }}>
             GovPath
           </span>
         </Link>
@@ -26,7 +26,7 @@ export function LandingHeader({ signedIn }: { signedIn: boolean }) {
               {t("nav.signin")}
             </Link>
           )}
-          <Link to="/ask" className="nav-cta landing-header-cta">
+          <Link to="/ask" className="nav-cta landing-header-cta liquid liquid-tint">
             {t("nav.ask")}
           </Link>
         </div>
