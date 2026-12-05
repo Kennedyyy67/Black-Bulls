@@ -46,6 +46,18 @@ const STRINGS = {
   "hero.stats2": { en: "barangay halls mapped", fil: "barangay hall na nakamapa", hil: "barangay hall nga nakamapa" },
   "hero.stats3": { en: "languages understood", fil: "wikang nauunawaan", hil: "lenguahe nga ginahangpan" },
   "hero.stats4": { en: "city districts covered", fil: "distrito ng lungsod na sakop", hil: "distrito sang siyudad nga nasakop" },
+  "hero.independent": { en: "Independent guide", fil: "Malayang gabay", hil: "Independente nga giya" },
+  "hero.headline": {
+    en: "Know what to bring, what to pay, and",
+    fil: "Alamin kung ano ang dadalhin, magkano ang babayaran, at",
+    hil: "Hibal-i kon ano ang dal-on, tagpila ang bayaran, kag",
+  },
+  "hero.headlineMark": { en: "where to go", fil: "saan pupunta", hil: "diin makadto" },
+  "hero.lede": {
+    en: "Answers about Iloilo City documents from official sources, with directions to the right office.",
+    fil: "Mga sagot tungkol sa mga dokumento sa Lungsod ng Iloilo mula sa opisyal na pinagmulan, kasama ang direksyon patungo sa tamang opisina.",
+    hil: "Mga sabat parte sa mga dokumento sa Siyudad sang Iloilo halin sa opisyal nga ginhalinan, kag direksyon pakadto sa husto nga opisina.",
+  },
   "hero.disclaimer": {
     en: "Not an official government service",
     fil: "Hindi opisyal na serbisyo ng gobyerno",

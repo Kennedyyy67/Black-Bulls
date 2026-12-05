@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Icon } from "../Icon";
 import { useLanguage } from "../../lib/i18n";
 import { api } from "../../lib/api";
+import { Icon } from "../Icon";
 import type { Service } from "../../lib/types";
+import { HeroPhones } from "./HeroPhones";
+import "./hero.css";
 
-const QUICK_LINKS: ReadonlyArray<{ label: string; service: string; dot: string }> = [
-  { label: "Barangay Clearance", service: "iloilo-barangay-clearance-personal", dot: "var(--accent)" },
-  { label: "Birth Certificate", service: "psa-birth-certificate", dot: "var(--iloilo-sky)" },
-  { label: "Business Permit", service: "iloilo-business-permit-new", dot: "var(--iloilo-sunset)" },
-  { label: "NBI Clearance", service: "nbi-clearance-regular", dot: "var(--iloilo-red)" },
+const QUICK_LINKS: ReadonlyArray<{ label: string; service: string }> = [
+  { label: "Barangay Clearance", service: "iloilo-barangay-clearance-personal" },
+  { label: "Birth Certificate", service: "psa-birth-certificate" },
+  { label: "Business Permit", service: "iloilo-business-permit-new" },
+  { label: "NBI Clearance", service: "nbi-clearance-regular" },
 ];
 
 export function HeroSection() {
@@ -19,6 +21,17 @@ export function HeroSection() {
   const [focused, setFocused] = useState(false);
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof api.services>> | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+
+  // The hero fills exactly one screen below the bars above it.
+  useLayoutEffect(() => {
+    const hero = heroRef.current;
+    if (!hero) return;
+    const measure = () => hero.style.setProperty("--hero-top", `${hero.getBoundingClientRect().top + window.scrollY}px`);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   useEffect(() => {
     api.services().then(setCatalog, () => {});
@@ -64,34 +77,33 @@ export function HeroSection() {
   }
 
   return (
-    <section className="hero" aria-labelledby="hero-title">
-      <div className="hero-photo-bg" aria-hidden="true">
-        <img
-          src="/images/hero-photo-transporthub.webp"
-          alt=""
-          width="2600"
-          height="1464"
-          fetchPriority="high"
-        />
-      </div>
-      <p className="hero-photo-credit">Photo: Festive Walk Transport Hub, Megaworld Iloilo (Cüeväs Jöseph)</p>
+    <section className="hero" aria-labelledby="hero-title" ref={heroRef}>
       <div className="hero-inner">
         <div className="hero-copy">
-          <h1 id="hero-title">{t("hero.title1")} {t("hero.title2")}</h1>
-          <p>{t("hero.subtitle")}</p>
+          <p className="hero-notice">
+            <strong>{t("hero.independent")}</strong>
+            <span className="hero-notice-sep" aria-hidden="true" />
+            <span>{t("hero.disclaimer")}</span>
+          </p>
+          <h1 id="hero-title">
+            {t("hero.headline")} <span className="hero-mark">{t("hero.headlineMark")}</span>.
+          </h1>
+          <p className="hero-lede">{t("hero.lede")}</p>
           <div className="hero-search-wrap" ref={wrapRef}>
             <form className="hero-search" role="search" onSubmit={submitSearch}>
-              <Icon name="search" size={18} />
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onFocus={() => setFocused(true)}
-                placeholder="Search for services, documents…"
+                placeholder="Ask about a document, e.g. pila ang cedula?"
                 aria-label="Search GovPath"
                 autoComplete="off"
               />
-              <button type="submit">{t("hero.cta")}</button>
+              <button type="submit" className="liquid liquid-tint" aria-label={t("hero.cta")}>
+                <span className="hero-cta-text">{t("hero.cta")}</span>
+                <Icon name="arrow" size={18} />
+              </button>
             </form>
             {showPanel && (
               <div className="hero-search-results" role="listbox">
@@ -120,15 +132,14 @@ export function HeroSection() {
             )}
           </div>
           <div className="hero-quick-links">
-            {QUICK_LINKS.map(({ label, service, dot }) => (
-              <Link key={service} to={`/ask?service=${encodeURIComponent(service)}`}>
-                <span className="hero-quick-link-dot" style={{ background: dot }} aria-hidden="true" />
+            {QUICK_LINKS.map(({ label, service }) => (
+              <Link key={service} className="liquid" to={`/ask?service=${encodeURIComponent(service)}`}>
                 {label}
               </Link>
             ))}
           </div>
-          <p className="hero-disclaimer">{t("hero.disclaimer")}</p>
         </div>
+        <HeroPhones />
       </div>
     </section>
   );

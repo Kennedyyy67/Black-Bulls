@@ -16,6 +16,8 @@ import { ClosingSection } from "./ClosingSection";
 import { LandingFooter } from "./LandingFooter";
 import "./landing-sections.css";
 import "./landing-motion.css";
+import "./liquid.css";
+import "./landing-theme.css";
 
 export default function LandingPage() {
   const { user } = useSession();

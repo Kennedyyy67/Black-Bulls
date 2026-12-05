@@ -1,0 +1,627 @@
+/* =========================================================
+   Landing hero: text and search on the left, two phone mockups on the right.
+   Colours are the Civic Indigo palette, scoped to the hero.
+   ========================================================= */
+.hero {
+  --hero-bg: #F6F7FB;
+  --hero-ink: #141B3C;
+  --hero-muted: #4B5374;
+  --hero-line: #DDE1EE;
+  --hero-blue: #2D45B0;       /* buttons, route line, labels */
+  --hero-blue-hover: #22368C;
+  --hero-blue-soft: #E6E9F8;
+  --hero-pin: #DC3D3D;        /* red office pins on the map */
+  --hero-mark: #2FA58F;       /* highlighter under "where to go" */
+  --hero-display: "Plus Jakarta Sans", var(--display);
+  --hero-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--hero-display);  /* SF on Apple devices */
+  --ios-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  height: calc(100svh - var(--hero-top, 190px));
+  min-height: 520px;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+}
+/* faint grid, fading out from the top */
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: linear-gradient(var(--hero-line) 1px, transparent 1px), linear-gradient(90deg, var(--hero-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  opacity: 0.55;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 20%, transparent 75%);
+}
+.hero-inner {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 600px) auto;  /* text column, then the phones at their own width */
+  justify-content: center;                        /* keeps the pair together in the middle */
+  column-gap: clamp(40px, 6vw, 96px);             /* space between text and phones */
+  align-items: center;
+  width: min(1240px, 100%);
+  margin-inline: auto;
+  padding: clamp(16px, 3vh, 40px) 24px;
+}
+.hero-copy {
+  min-width: 0;
+}
+
+/* disclaimer: a plain line of text, no capsule */
+.hero-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--hero-muted);
+  font: 400 15px / 1.4 var(--supporting);
+}
+.hero-notice strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--hero-blue);
+  font: 700 12px / 1 var(--hero-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hero-notice strong::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.hero-notice-sep {
+  width: 1px;
+  height: 14px;
+  background: #C9CEDF;
+}
+
+.hero h1 {
+  margin: 14px 0 0;
+  font: 800 clamp(34px, 3.8vw, 54px) / 1.05 var(--hero-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.hero-mark {
+  padding: 0 0.06em;
+  background: linear-gradient(transparent 62%, color-mix(in srgb, var(--hero-mark) 55%, transparent) 62% 92%, transparent 92%);
+}
+.hero-lede {
+  max-width: 540px;
+  margin: 12px 0 20px;
+  color: var(--hero-muted);
+  font: 400 18px / 1.55 var(--supporting);
+}
+
+/* search: pill input with live results underneath */
+.hero-search-wrap {
+  position: relative;
+  max-width: 580px;
+}
+.hero-search {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--hero-line);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 12px 32px -16px rgb(20 27 60 / 28%);
+}
+.hero-search:focus-within {
+  box-shadow: 0 0 0 3px rgb(45 69 176 / 22%), 0 12px 32px -16px rgb(20 27 60 / 28%);
+}
+.hero-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  background: transparent;
+  color: var(--hero-ink);
+  font: 400 17px var(--supporting);
+  outline: none;
+}
+/* iOS-style tinted capsule: soft top highlight, gentle glow, springy press */
+.hero-search button {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 20px;
+  border-radius: 999px;
+  font: 600 16px var(--ios-font);
+  letter-spacing: -0.01em;
+  /* look and press effect: liquid.css (.liquid-tint) */
+}
+.hero-search button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hero-search button svg {
+  display: none; /* the arrow only shows on narrow phones, in place of the text */
+}
+.hero-search-results {
+  position: absolute;
+  z-index: 40;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--hero-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 40px -16px rgb(20 27 60 / 30%);
+  text-align: left;
+  transform-origin: top left;
+  animation: hero-drop 160ms var(--hero-ease);
+}
+@keyframes hero-drop {
+  from { opacity: 0; transform: scale(0.97) translateY(-4px); }
+}
+.hero-search-meta {
+  margin: 0;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--hero-line);
+  color: var(--hero-muted);
+  font-size: 0.75rem;
+}
+.hero-search-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 16px;
+}
+.hero-search-result + .hero-search-result {
+  border-top: 1px solid var(--hero-line);
+}
+.hero-search-result strong {
+  color: var(--hero-ink);
+  font-size: 0.9375rem;
+}
+.hero-search-result span {
+  color: var(--hero-muted);
+  font-size: 0.8125rem;
+}
+.hero-search-empty {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--hero-muted);
+  font-size: 0.875rem;
+}
+
+.hero-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* iOS Liquid Glass capsules: frosted, bright rim, soft depth */
+.hero-quick-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--hero-ink);
+  /* glass look and press effect: liquid.css (.liquid) */
+  font: 500 14px var(--ios-font);
+  letter-spacing: -0.01em;
+  transition: transform 220ms var(--ios-press), background-color 150ms ease, box-shadow 150ms ease, color 150ms ease;
+}
+
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-search-result:hover { background: var(--hero-blue-soft); }
+  .hero-quick-links a:hover { color: var(--hero-blue); }
+}
+
+/* =========================================================
+   Phone mockups
+   ========================================================= */
+.hero-phones {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.phone {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: 300px;
+  height: 630px;
+  padding: 9px;
+  border-radius: 46px;
+  background: #0E1330;
+  box-shadow: 0 0 0 1px #2A3158 inset, 0 40px 80px -30px rgb(20 27 60 / 55%), 0 12px 30px -12px rgb(20 27 60 / 35%);
+  zoom: var(--phone-scale, 1);
+}
+.phone:first-child {
+  z-index: 2;
+}
+.phone + .phone {
+  margin: 70px 0 0 -90px; /* how far the map phone tucks behind the answer phone */
+}
+.phone-screen {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 38px;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+  font: 400 14px / 1.4 var(--supporting);
+}
+.phone-island {
+  position: absolute;
+  z-index: 900;
+  top: 9px;
+  left: 50%;
+  width: 92px;
+  height: 26px;
+  margin-left: -46px;
+  border-radius: 20px;
+  background: #0E1330;
+}
+.phone-status {
+  position: relative;
+  z-index: 800;
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px 6px;
+  font: 700 13px var(--hero-display);
+}
+.phone-status-icons {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.phone-appbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px 10px;
+  border-bottom: 1px solid var(--hero-line);
+  background: #fff;
+}
+.phone-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 15px var(--hero-display);
+}
+.phone-logo b {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--hero-blue);
+  color: #fff;
+  font-size: 10px;
+}
+.phone-lang {
+  padding: 3px 7px;
+  border: 1px solid var(--hero-line);
+  border-radius: 8px;
+  color: var(--hero-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.phone-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.phone-q {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 8px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--hero-blue);
+  color: #fff;
+  font-size: 13px;
+}
+.phone-card {
+  overflow: hidden;
+  border: 1px solid var(--hero-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.phone-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hero-line);
+}
+.phone-card-head small,
+.phone-facts small {
+  display: block;
+  color: var(--hero-muted);
+  font-size: 11px;
+}
+.phone-card-head strong {
+  font: 700 15px var(--hero-display);
+}
+.phone-badge {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 600;
+}
+.phone-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--hero-line);
+}
+.phone-facts div {
+  padding: 8px 12px;
+}
+.phone-facts div + div {
+  border-left: 1px solid var(--hero-line);
+}
+.phone-facts b {
+  font: 700 19px var(--hero-display);
+}
+.phone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 12px 10px;
+  list-style: none;
+  font-size: 12.5px;
+}
+.phone-list li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.phone-list i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-style: normal;
+  font-size: 10px;
+}
+.phone-list em {
+  display: block;
+  color: var(--hero-muted);
+  font-style: normal;
+  font-size: 11px;
+}
+.phone-src {
+  padding: 0 2px;
+  color: var(--hero-muted);
+  font-size: 11px;
+}
+.phone-src u {
+  color: var(--hero-blue);
+  text-underline-offset: 2px;
+}
+.phone-cta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border-top: 1px solid var(--hero-line);
+  background: #fff;
+}
+/* native iOS: large filled capsule button, grey capsule text field */
+.phone-go {
+  display: flex;
+  justify-content: center;
+  padding: 11px;
+  border-radius: 999px;
+  background: var(--hero-blue);
+  color: #fff;
+  font: 600 14.5px var(--ios-font);
+  letter-spacing: -0.01em;
+}
+.phone-follow {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgb(118 118 128 / 12%);
+  color: rgb(60 60 67 / 60%);
+  font: 400 13px var(--ios-font);
+}
+.phone-homebar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 18px;
+  background: #fff;
+}
+.phone-homebar::after {
+  content: "";
+  width: 110px;
+  height: 4px;
+  border-radius: 4px;
+  background: #0E1330;
+  opacity: 0.85;
+}
+
+/* map screen */
+.phone-map {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.phone-map-canvas {
+  position: absolute;
+  inset: 0;
+  background: #EEF1F4;
+}
+.phone-map-canvas .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.85) brightness(1.08);
+}
+.phone-map-canvas .leaflet-control-attribution {
+  font-size: 9px;
+}
+.phone-map-search {
+  position: absolute;
+  z-index: 600;
+  top: 8px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 12.5px;
+  box-shadow: 0 6px 16px -6px rgb(20 27 60 / 35%);
+}
+.phone-sheet {
+  position: absolute;
+  z-index: 600;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 8px 14px 10px;
+  border-radius: 18px 18px 0 0;
+  background: #fff;
+  box-shadow: 0 -10px 24px -12px rgb(20 27 60 / 35%);
+}
+.phone-sheet::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 8px;
+  border-radius: 4px;
+  background: var(--hero-line);
+}
+.phone-sheet strong {
+  display: block;
+  font: 700 15px var(--hero-display);
+}
+.phone-sheet small {
+  color: var(--hero-muted);
+  font-size: 12px;
+}
+.phone-steps {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 10px;
+  font-size: 11.5px;
+}
+.phone-steps span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hero-blue) 14%, transparent);
+  color: var(--hero-blue);
+  font: 600 11.5px var(--ios-font);
+}
+.phone-sheet .phone-go {
+  padding: 10px;
+  font-size: 14px;
+}
+
+/* map markers */
+.hero-pin {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  background: var(--hero-pin, #DC3D3D);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 30%);
+  transform: rotate(-45deg);
+}
+.hero-pin-sm {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+  opacity: 0.9;
+}
+.hero-pin-you {
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--hero-blue, #2D45B0);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(20 27 60 / 40%);
+}
+
+/* =========================================================
+   Entrance motion
+   ========================================================= */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy > *,
+  .hero-phones {
+    animation: hero-enter 520ms var(--hero-ease) both;
+  }
+  .hero-copy > :nth-child(2) { animation-delay: 60ms; }
+  .hero-copy > :nth-child(3) { animation-delay: 120ms; }
+  .hero-copy > :nth-child(4) { animation-delay: 180ms; }
+  .hero-copy > :nth-child(5),
+  .hero-phones { animation-delay: 260ms; }
+  @keyframes hero-enter {
+    from { opacity: 0; transform: translateY(10px); }
+  }
+}
+
+/* =========================================================
+   Short laptop screens: tighten so it still fits
+   ========================================================= */
+@media (min-width: 861px) and (max-height: 760px) {
+  .hero h1 { font-size: clamp(28px, 3vw, 40px); margin-top: 10px; }
+  .hero-lede { font-size: 16px; margin: 8px 0 14px; }
+  .hero-notice { font-size: 14px; }
+  .hero-search input { min-height: 40px; font-size: 16px; }
+  .hero-search button { min-height: 40px; }
+  .hero-quick-links { display: none; }
+}
+
+/* =========================================================
+   Phones and tablets: normal height, stacks, one phone
+   ========================================================= */
+@media (max-width: 860px) {
+  .hero { height: auto; min-height: 0; }
+  .hero-inner { grid-template-columns: 1fr; padding-bottom: 32px; }
+  .hero-notice { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .hero-notice-sep { display: none; }
+  .hero-phones { height: auto; }
+  .phone + .phone { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-search button:active { transform: none; }
+}
+@media (max-width: 480px) {
+  .hero-search button { width: 44px; padding: 0; }
+  .hero-cta-text { display: none; }
+  .hero-search button svg { display: block; }
+}
