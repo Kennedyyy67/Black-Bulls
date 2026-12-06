@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
-import Landing from "./pages/Landing";
+import LandingPage from "./components/landing/LandingPage";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Checklist from "./pages/Checklist";
@@ -39,7 +39,7 @@ export default function App() {
     <>
       {intro && <AskLoader onDone={endIntro} />}
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={<LandingPage />} />
         <Route path="/auth" element={<Auth />} />
         <Route path="/ask" element={<Dashboard />} />
         <Route path="/checklist" element={<Checklist />} />

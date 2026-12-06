@@ -1,0 +1,93 @@
+/*
+ * Landing motion layer — kept light for phones:
+ *  - only `opacity` and `transform` animate (compositor-only, no layout or paint work)
+ *  - no will-change left behind, no scroll listeners, no extra libraries
+ *  - everything sits behind prefers-reduced-motion; hover lifts also need a real hover pointer
+ */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ── Scroll reveal (see lib/useScrollReveal.ts) ── */
+  [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    transition: opacity 0.6s var(--ease, ease-out), transform 0.7s var(--ease, ease-out);
+    transition-delay: calc(var(--reveal-i, 0) * 70ms);
+  }
+  [data-reveal][data-in] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ── Scroll progress bar: driven by the browser's scroll timeline, zero JS ── */
+  .scroll-progress { display: none; }
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress {
+      display: block;
+      position: fixed;
+      z-index: 60;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      pointer-events: none;
+      animation: scroll-progress linear both;
+      animation-timeline: scroll(root block);
+    }
+    @keyframes scroll-progress { to { transform: scaleX(1); } }
+  }
+
+  /* ── Press feedback: works on touch too, so taps feel acknowledged ── */
+  .landing :is(a, button):not(:disabled) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .landing :is(.btn-primary, .btn-ghost, .btn-outline, .closing-ask, .hero-search button, .directory-popular-tile, .directory-popular-all, .chapter-link, .question-toggle):active {
+    transform: scale(0.97);
+    transition: transform 0.1s ease-out;
+  }
+
+  /* arrows in links and calls to action nudge forward as you reach for them */
+  .landing :is(.closing-ask, .chapter-link) svg {
+    transition: transform 0.2s var(--ease, ease-out);
+  }
+  .landing :is(.closing-ask, .chapter-link):focus-visible svg {
+    transform: translateX(4px);
+  }
+}
+
+/*
+ * Hover feedback: only on devices that really hover (never on touch).
+ * The capability and trust cards are tiles joined by a 1px hairline, so lifting a whole tile would open a gap
+ * between neighbours; they animate their icon instead. The separate directory tiles do lift.
+ */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .directory-popular-tile {
+    transition: transform 0.25s var(--ease, ease-out);
+  }
+  .directory-popular-tile:hover {
+    transform: translate3d(0, -3px, 0);
+  }
+  .capability .chapter-icon,
+  .trust-card .chapter-icon {
+    transition: transform 0.3s var(--ease, ease-out);
+  }
+  .capability:hover .chapter-icon,
+  .trust-card:hover .chapter-icon {
+    transform: scale(1.1) rotate(-4deg);
+  }
+  .landing :is(.closing-ask, .chapter-link):hover svg {
+    transform: translateX(4px);
+  }
+}
+
+/*
+ * Improvement to the existing footer: its 16s zoom over a full-bleed blurred photo dropped frames when
+ * measured on a throttled phone (p95 frame 33 ms, ~15% of frames lost). The still image looks the same
+ * and the footer fade-ins are kept, so phones and touch screens skip only the zoom.
+ */
+@media (max-width: 760px), (pointer: coarse) {
+  /* extra `.landing` so this wins regardless of which stylesheet the bundler emits first */
+  .landing .landing-footer[data-visible] .landing-footer-bg img {
+    animation: none;
+  }
+}

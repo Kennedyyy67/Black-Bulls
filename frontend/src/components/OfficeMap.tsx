@@ -224,7 +224,7 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
     }
     if (route && route.length > 1) {
       L.polyline(route, { color: "#ffffff", weight: 9, opacity: 0.95, lineCap: "round", lineJoin: "round" }).addTo(g.route);
-      L.polyline(route, { color: "#2c4a70", weight: 5, opacity: 1, lineCap: "round", lineJoin: "round" }).addTo(g.route);
+      L.polyline(route, { color: "#1A4FD6", weight: 5, opacity: 1, lineCap: "round", lineJoin: "round" }).addTo(g.route);
       const bounds = L.latLngBounds(route);
       move((mm) => mm.flyToBounds(bounds, { padding: [48, 48], maxZoom: 16, duration: 0.8 }));
     } else if (start) {

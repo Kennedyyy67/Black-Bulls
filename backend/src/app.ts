@@ -12,6 +12,7 @@ import { allOffices, officeById, serviceById, serviceDTO } from "./lib/directory
 import { commuteRoute } from "./lib/commute.js";
 import { JEEPNEY_ROUTES } from "./data/jeepney-routes.js";
 import { route, type Mode } from "./lib/routing.js";
+import { currentWeather } from "./lib/weather.js";
 import { audit, ConflictError, db, refresh, save, storageMode } from "./lib/store.js";
 import {
   clearSession,
@@ -84,7 +85,7 @@ api.use(
     if (readOnly && Date.now() < storageDownUntil) return next(); // don't make every read wait for the same timeout
     try {
       await boot();
-      if (req.path !== "/route" && req.path !== "/health") await refresh();
+      if (req.path !== "/route" && req.path !== "/health" && req.path !== "/weather") await refresh();
     } catch (err) {
       if (!readOnly) throw err;
       storageDownUntil = Date.now() + 15_000;
@@ -153,6 +154,13 @@ api.get(
       return void res.json(ride);
     }
     res.json(await route(from, to, mode));
+  }),
+);
+
+api.get(
+  "/weather",
+  ah(async (_req, res) => {
+    res.json(await currentWeather());
   }),
 );
 

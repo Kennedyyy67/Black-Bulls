@@ -36,6 +36,11 @@ export const api = {
     request<AskResponse>("/ask", { method: "POST", ...json({ question, lastServiceId, barangayId }) }),
   route: (from: [number, number], to: [number, number], mode: TravelMode) =>
     request<RouteResult>(`/route?from=${from.join(",")}&to=${to.join(",")}&mode=${mode}`),
+  weather: () =>
+    request<
+      | { available: true; temperatureC: number; heatIndexC: number; humidityPct: number; weatherCode: number; observedAt: string }
+      | { available: false }
+    >("/weather"),
 
   me: () => request<{ user: User | null }>("/auth/me"),
   signup: (email: string, password: string) =>

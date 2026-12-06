@@ -7,13 +7,13 @@ const PATHS: Record<string, string> = {
   send: "M22 2 11 13 M22 2l-7 20-4-9-9-4z",
   check: "M20 6 9 17l-5-5",
   x: "M18 6 6 18M6 6l12 12",
+  plus: "M12 5v14M5 12h14",
   alert: "M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z",
   info: "M12 16v-4m0-4h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z",
   chevron: "m9 18 6-6-6-6",
   "chevron-down": "m6 9 6 6 6-6",
   arrow: "M5 12h14m-6-6 6 6-6 6",
   "arrow-up": "M12 19V5m-6 6 6-6 6 6",
-  plus: "M12 5v14M5 12h14",
   lock: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
   copy: "M9 9h11v11H9z M5 15V6a2 2 0 0 1 2-2h8",
   "arrow-left": "M19 12H5m6 6-6-6 6-6",
@@ -40,6 +40,7 @@ const PATHS: Record<string, string> = {
   target: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
   globe: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M2 12h20 M12 2a15 15 0 0 1 0 20 M12 2a15 15 0 0 0 0 20",
   sparkle: "M12 3v4m0 10v4M3 12h4m10 0h4 M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6",
+  help: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M9.1 9a2.9 2.9 0 1 1 3.4 2.9c-.9.2-1.5 1-1.5 1.9v.4 M12 17h.01",
 };
 
 export function Icon({ name, size = 20, className, strokeWidth = 2 }: { name: string; size?: number; className?: string; strokeWidth?: number }) {

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 156" width="156" height="156" style="--accent:#B85040;--wash:#F8EDE4;--ink:#202A3B;--shade:#DCB6A9;--soft:#F1DBD1">
+  <style>
+    .ghost{fill:var(--soft);stroke:var(--shade);stroke-width:1.8;stroke-linejoin:round}
+    .paper{fill:#fff;stroke:var(--shade);stroke-width:1.8;stroke-linejoin:round}
+    .line{fill:none;stroke:var(--shade);stroke-width:3.6;stroke-linecap:round}
+    .edge{fill:none;stroke:var(--shade);stroke-width:1.4;stroke-linecap:round}
+    .fold{fill:var(--soft);stroke:var(--shade);stroke-width:1.25;stroke-linejoin:round}
+    .boxes{fill:var(--wash);stroke:var(--shade);stroke-width:1.15}
+    .tick{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+    .seal{fill:var(--accent);stroke:#fff;stroke-width:2.25}
+  </style>
+  <rect class="ghost" x="44" y="38" width="73" height="88" rx="8" transform="rotate(8 81 82)"/>
+  <path class="paper" d="M44 27h47l18 18v72a7 7 0 0 1-7 7H44a7 7 0 0 1-7-7V34a7 7 0 0 1 7-7Z"/>
+  <path class="fold" d="M91 27v13a5 5 0 0 0 5 5h13Z"/>
+  <path class="line" d="M51 45h24"/>
+  <path class="edge" d="M51 76h44m-44 20h44"/>
+  <g class="boxes"><rect x="50" y="60" width="10" height="10" rx="2"/><rect x="50" y="80" width="10" height="10" rx="2"/><rect x="50" y="100" width="10" height="10" rx="2"/></g>
+  <path class="line" d="M70 65h24m-24 20h24m-24 20h16"/>
+  <path class="tick motion check" style="--n:0" pathLength="100" d="m50 64 4 4 8-9"/>
+  <path class="tick motion check" style="--n:1" pathLength="100" d="m50 84 4 4 8-9"/>
+  <path class="tick motion check" style="--n:2" pathLength="100" d="m50 104 4 4 8-9"/>
+  <g class="motion stamp">
+    <circle cx="112" cy="111" r="17" class="seal"/>
+    <path d="m104 111 6 5 10-11" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
