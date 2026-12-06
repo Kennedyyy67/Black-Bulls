@@ -283,6 +283,13 @@ export default function Dashboard() {
 
   const [mapOpen, setMapOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const [fitKey, setFitKey] = useState(0);
   const [serviceCount, setServiceCount] = useState<number | null>(null);
 
@@ -833,7 +840,7 @@ export default function Dashboard() {
         Skip to the question box
       </a>
 
-      <header className="ask-bar" inert={drawerOpen}>
+      <header className={`ask-bar ${scrolled ? "is-scrolled" : ""}`} inert={drawerOpen}>
         <button
           ref={menuBtnRef}
           type="button"

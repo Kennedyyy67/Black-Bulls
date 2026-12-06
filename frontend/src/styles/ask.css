@@ -223,7 +223,20 @@ html:has(.ask) .toasts {
   gap: 10px;
   height: 64px;
   padding: 0 18px;
-  background: linear-gradient(var(--bg) 60%, rgb(246 247 251 / 0));
+  /* a solid bar so the conversation passes cleanly underneath it */
+  background: rgb(246 247 251 / 97%);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid transparent;
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease;
+}
+.ask-bar.is-scrolled {
+  background: rgb(255 255 255 / 97%);
+  border-bottom-color: var(--line);
+  box-shadow: 0 6px 20px -14px rgb(20 27 60 / 28%);
 }
 .ask-bar-sp {
   flex: 1;
