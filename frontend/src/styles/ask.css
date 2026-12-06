@@ -139,6 +139,16 @@ html:has(.ask) .toasts {
   opacity: 0.55;
   cursor: default;
 }
+/* the site-wide a:hover turns link text navy; keep link-buttons the same as real buttons on hover */
+.ask-tint:hover {
+  color: #fff;
+}
+.ask-glass:hover {
+  color: var(--ink);
+}
+.ask-glass.is-on:hover {
+  color: var(--accent);
+}
 /* looks unavailable, but still answers a tap with the reason */
 .ask-tint.is-locked {
   background: #c7cde2;
@@ -148,6 +158,7 @@ html:has(.ask) .toasts {
 @media (hover: hover) and (pointer: fine) {
   .ask-tint.is-locked:hover:not(:disabled) {
     background: #bcc3db;
+    color: #4b5374;
   }
 }
 .ask-block {
