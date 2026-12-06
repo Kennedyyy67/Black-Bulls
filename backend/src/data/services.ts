@@ -198,13 +198,13 @@ export const SERVICES: Service[] = [
       { label: "Barangay scope", amount: "₱230", tag: "Supplied" },
       { label: "City / Municipality scope", amount: "₱530", tag: "Supplied" },
       { label: "Regional scope", amount: "₱1,030", tag: "Supplied" },
-      { label: "National scope", amount: "₱2,030", tag: "Supplied", note: "Amounts include documentary stamp tax." },
+      { label: "National scope", amount: "₱2,030", tag: "Supplied", note: "DTI's fee FAQ lists ₱200, ₱500, ₱1,000 and ₱2,000 by scope plus a separate ₱30 documentary stamp tax; these amounts add them. Registration is valid five years. A late renewal adds a 50% surcharge." },
     ],
-    feesNeedConfirmation: true,
+    feesNeedConfirmation: false,
     headline: { fee: "₱230–₱2,030", time: "Same day" },
-    sources: [{ title: "Business Name Registration System", status: "to-check", checked: "2026-11-27" }],
+    sources: [{ title: "Business Name Registration System FAQ", status: "verified", checked: "2026-12-06" }],
     toVerify: [
-      "Verify the current DTI registration fee, validity period, renewal rule, documentary requirements, and processing time.",
+      "DTI's own FAQ confirms the fees, the five-year validity and the form plus valid ID. Still to verify: the processing time, which DTI's pages do not state.",
     ],
     keywords: [
       "dti", "business name", "register business name", "sole proprietor", "sole proprietorship", "bnrs",
