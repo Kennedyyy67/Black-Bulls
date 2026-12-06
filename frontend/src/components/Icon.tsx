@@ -14,6 +14,7 @@ const PATHS: Record<string, string> = {
   arrow: "M5 12h14m-6-6 6 6-6 6",
   "arrow-up": "M12 19V5m-6 6 6-6 6 6",
   plus: "M12 5v14M5 12h14",
+  lock: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
   copy: "M9 9h11v11H9z M5 15V6a2 2 0 0 1 2-2h8",
   "arrow-left": "M19 12H5m6 6-6-6 6-6",
   locate: "M12 2v3m0 14v3M2 12h3m14 0h3 M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8",

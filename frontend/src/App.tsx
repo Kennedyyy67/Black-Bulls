@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
@@ -20,15 +20,14 @@ export default function App() {
   const { pathname, hash } = useLocation();
 
   // Landing → chat plays a short loader. A reload or a direct link to /ask skips it.
-  const prevPath = useRef<string | null>(null);
+  // Decided during render (not in an effect) so the loader mounts in the same commit as the chat,
+  // before the chat's effects run; a deep-linked question can then wait for it.
+  const [prevPath, setPrevPath] = useState(pathname);
   const [intro, setIntro] = useState(false);
-  useLayoutEffect(() => {
-    // layout effect, so the chat never paints for a frame before the loader covers it
-    const fromLanding = prevPath.current === "/" && pathname === "/ask";
-    if (fromLanding && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setIntro(true);
-    else if (pathname !== "/ask") setIntro(false);
-    prevPath.current = pathname;
-  }, [pathname]);
+  if (pathname !== prevPath) {
+    setPrevPath(pathname);
+    setIntro(prevPath === "/" && pathname === "/ask" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
   const endIntro = useCallback(() => setIntro(false), []);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import "../styles/ask-loader.css";
 
 const JEEP = "/images/philippine-jeepney.webp";
@@ -16,6 +16,9 @@ const EXIT_MS = 380;
 export function AskLoader({ onDone }: { onDone: () => void }) {
   const [leaving, setLeaving] = useState(false);
   const [animated, setAnimated] = useState(false);
+
+  // set before any page effect runs, so the chat can tell the loader is up (see whenIntroDone)
+  useLayoutEffect(() => document.documentElement.classList.add("ask-intro"), []);
 
   useEffect(() => {
     // the still frame shows straight away; the moving one swaps in once it has loaded

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { AnswerCard, type AnswerData } from "../components/AnswerCard";
+import { AnswerCard, checklistDone, type AnswerData } from "../components/AnswerCard";
 import { Icon, Spinner } from "../components/Icon";
 import { OfficeMap, type MapLayers } from "../components/OfficeMap";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -35,7 +35,18 @@ type Msg =
       took?: number;
       fresh?: boolean;
     }
-  | { id: string; role: "bot"; kind: "answer"; intro: string; language: Language; data: AnswerData; took?: number; fresh?: boolean }
+  | {
+      id: string;
+      role: "bot";
+      kind: "answer";
+      intro: string;
+      language: Language;
+      data: AnswerData;
+      /** requirement labels ticked as ready; routing to the office waits until all are */
+      ready?: string[];
+      took?: number;
+      fresh?: boolean;
+    }
   | { id: string; role: "bot"; kind: "typing"; lines?: string[] };
 
 interface Start {
@@ -123,6 +134,18 @@ async function settle(t0: number, lines: readonly string[]): Promise<number> {
   return Math.round((performance.now() - t0) / 100) / 10;
 }
 
+/** Runs fn now, or once the landing → chat loader (html.ask-intro) has lifted. */
+function whenIntroDone(fn: () => void) {
+  const root = document.documentElement;
+  if (!root.classList.contains("ask-intro")) return fn();
+  const mo = new MutationObserver(() => {
+    if (root.classList.contains("ask-intro")) return;
+    mo.disconnect();
+    fn();
+  });
+  mo.observe(root, { attributes: true, attributeFilter: ["class"] });
+}
+
 function greeting(): string {
   const h = new Date().getHours();
   return h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening.";
@@ -177,11 +200,12 @@ function Thinking({ lines }: { lines: string[] }) {
   }, []);
   const at = Math.min(i, lines.length - 1);
   return (
-    <div className="ask-who is-thinking" role="status" aria-live="polite">
+    <div className="ask-who is-thinking" role="status">
+      <span className="sr-only">GovPath is thinking</span>
       <span className="ask-ic">
         <RouteMark />
       </span>
-      <span className="ask-status">
+      <span className="ask-status" aria-hidden="true">
         {lines.slice(Math.max(0, at - 1), at + 1).map((line, n, arr) => (
           <span key={line} className={`ask-line ${n < arr.length - 1 ? "is-out" : ""}`}>
             <span className="ask-shimmer">{line}…</span>
@@ -278,6 +302,10 @@ export default function Dashboard() {
   const threadRef = useRef<HTMLElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
   const watchRef = useRef<number | null>(null);
+  /** bumped by New question, so a reply still in flight is dropped instead of landing in the new chat */
+  const convoRef = useRef(0);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const drawerFirstRef = useRef<HTMLAnchorElement>(null);
   const handledParams = useRef(false);
 
   const openMap = useCallback(() => {
@@ -321,6 +349,9 @@ export default function Dashboard() {
     | undefined;
   const answerOffice = activeMsg ? activeMsg.data.barangay ?? (activeMsg.data.office?.kind === "online" ? null : activeMsg.data.office) : null;
   const focus = override ?? answerOffice;
+  /** routing to the matched office waits until its "What to bring" list is all ticked */
+  const routeLocked = !!activeMsg && !!answerOffice && !checklistDone(activeMsg.data.service, activeMsg.ready);
+  const lockedFor = (o: Office | null) => routeLocked && !!o && o.id === answerOffice?.id;
   const savedIds = useMemo(() => new Set(checklist.map((c) => c.serviceId)), [checklist]);
   const activeOffice = activeMsg?.data.office;
   const providerOrigin: [number, number] =
@@ -375,11 +406,15 @@ export default function Dashboard() {
       setInput("");
       setMsgs((m) => [...m, { id: uid(), role: "user", text: q }, { id: "typing", role: "bot", kind: "typing" }]);
       const t0 = performance.now();
+      const convo = convoRef.current;
+      const stale = () => convo !== convoRef.current;
       try {
         const r = await api.ask(q, lastServiceId, barangayId);
+        if (stale()) return;
         const lines = THINK[r.type];
         planThinking(lines);
         const took = await settle(t0, lines);
+        if (stale()) return;
         if (r.type === "answer") {
           pushAnswer(
             r.intro,
@@ -410,13 +445,16 @@ export default function Dashboard() {
         }
       } catch (err) {
         await settle(t0, THINK.error);
+        if (stale()) return;
         setMsgs((m) => [
           ...m.filter((x) => !("kind" in x && x.kind === "typing")),
           { id: uid(), role: "bot", kind: "text", text: (err as ApiError).message, tone: "error", retry: q, fresh: true },
         ]);
       } finally {
-        setBusy(false);
-        if (wide) inputRef.current?.focus();
+        if (!stale()) {
+          setBusy(false);
+          if (wide) inputRef.current?.focus();
+        }
       }
     },
     [busy, lastServiceId, barangayId, pushAnswer, wide, planThinking],
@@ -432,10 +470,14 @@ export default function Dashboard() {
         { id: "typing", role: "bot", kind: "typing" },
       ]);
       const t0 = performance.now();
+      const convo = convoRef.current;
+      const stale = () => convo !== convoRef.current;
       try {
         const { service, office } = await api.service(serviceId);
+        if (stale()) return;
         planThinking(THINK.record);
         const took = await settle(t0, THINK.record);
+        if (stale()) return;
         const brgy = service.officeId === "barangay" ? halls.find((h) => h.id === barangayId) ?? null : null;
         pushAnswer(`Here's the GovPath record for the ${service.title}.`, "en", {
           service,
@@ -446,12 +488,13 @@ export default function Dashboard() {
         }, took);
       } catch (err) {
         await settle(t0, THINK.error);
+        if (stale()) return;
         setMsgs((m) => [
           ...m.filter((x) => !("kind" in x && x.kind === "typing")),
           { id: uid(), role: "bot", kind: "text", text: (err as ApiError).message, tone: "error", fresh: true },
         ]);
       } finally {
-        setBusy(false);
+        if (!stale()) setBusy(false);
       }
     },
     [busy, halls, barangayId, pushAnswer, planThinking],
@@ -469,8 +512,11 @@ export default function Dashboard() {
     if (service && !offices.length) return; // wait for halls so a saved barangay can be applied
     handledParams.current = true;
     setParams({}, { replace: true });
-    if (q) void ask(q);
-    else if (service) void askService(service);
+    // from the landing page the loader is still up; start once it lifts so the thinking row is seen from the start
+    whenIntroDone(() => {
+      if (q) void ask(q);
+      else if (service) void askService(service);
+    });
   }, [params, offices.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── routing ──
@@ -517,7 +563,7 @@ export default function Dashboard() {
 
   const changeMode = (m: TravelMode) => {
     setMode(m);
-    if (routeState.status === "ready" && focus) void routeTo(focus, { mode: m });
+    if (routeState.status === "ready" && focus && !lockedFor(focus)) void routeTo(focus, { mode: m });
   };
 
   const useMyLocation = async () => {
@@ -531,7 +577,7 @@ export default function Dashboard() {
       const s: Start = { point: p, label: "Your location", kind: "gps" };
       setStart(s);
       setRouteNotice(null);
-      if (routeState.status === "ready" && focus) void routeTo(focus, { from: s });
+      if (routeState.status === "ready" && focus && !lockedFor(focus)) void routeTo(focus, { from: s });
     } catch {
       toast("Couldn't get your location. Allow location access, or tap “Set start” on the map.", "error");
     } finally {
@@ -544,7 +590,7 @@ export default function Dashboard() {
     setStart(s);
     setPicking(false);
     setRouteNotice(null);
-    if (focus) void routeTo(focus, { from: s });
+    if (focus && !lockedFor(focus)) void routeTo(focus, { from: s });
   };
 
   // live tracking while navigating from a real GPS fix
@@ -612,6 +658,43 @@ export default function Dashboard() {
         .catch(() => undefined);
     }
   };
+
+  const toggleReady = (msgId: string, label: string) =>
+    setMsgs((m) =>
+      m.map((x) => {
+        if (x.id !== msgId || !("kind" in x) || x.kind !== "answer") return x;
+        const have = new Set(x.ready ?? []);
+        if (have.has(label)) have.delete(label);
+        else have.add(label);
+        return { ...x, ready: [...have] };
+      }),
+    );
+
+  const [nudge, setNudge] = useState<{ id: string | null; n: number }>({ id: null, n: 0 });
+  /** A locked route was tapped: say why, and bring the list into view with its open boxes pulsing. */
+  const nudgeChecklist = (msgId: string) => {
+    toast("Please complete the checklist first. Tick everything under “What to bring”, then GovPath will route you there.", "info");
+    setNudge((x) => ({ id: msgId, n: x.n + 1 }));
+    if (!wide) setMapOpen(false);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(`#a-${msgId} .ans-bring`)
+        ?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" }),
+    );
+  };
+
+  // unticking an item after routing locks the route again, so clear it
+  useEffect(() => {
+    if (routeLocked && routeState.status !== "idle" && routeState.officeId === answerOffice?.id) resetRoute();
+  }, [routeLocked]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // drawer: focus goes in on open and back to the menu button on close
+  const drawerWasOpen = useRef(false);
+  useEffect(() => {
+    if (drawerOpen) drawerFirstRef.current?.focus();
+    else if (drawerWasOpen.current) menuBtnRef.current?.focus();
+    drawerWasOpen.current = drawerOpen;
+  }, [drawerOpen]);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -716,6 +799,8 @@ export default function Dashboard() {
   };
 
   const newQuestion = () => {
+    convoRef.current += 1; // drop any reply still on its way
+    setBusy(false);
     setDrawerOpen(false);
     setMapOpen(false);
     setMsgs([]);
@@ -748,8 +833,9 @@ export default function Dashboard() {
         Skip to the question box
       </a>
 
-      <header className="ask-bar">
+      <header className="ask-bar" inert={drawerOpen}>
         <button
+          ref={menuBtnRef}
           type="button"
           className="ask-icon"
           aria-label="Open menu and conversation"
@@ -771,7 +857,12 @@ export default function Dashboard() {
         <button type="button" className={`ask-glass ${mapOpen ? "is-on" : ""}`} onClick={() => (mapOpen ? setMapOpen(false) : openMap())} aria-pressed={mapOpen}>
           <Icon name="map" size={15} />
           <span>Map</span>
-          {focus && !mapOpen && <span className="ask-dot" aria-label="An office is matched" />}
+          {focus && !mapOpen && (
+            <>
+              <span className="ask-dot" aria-hidden="true" />
+              <span className="sr-only">, office matched</span>
+            </>
+          )}
         </button>
         {!ready ? null : user ? (
           <Link to="/checklist" className="ask-glass ask-bar-checklist">
@@ -786,7 +877,7 @@ export default function Dashboard() {
         )}
       </header>
 
-      <main className="ask-main" id="main">
+      <main className="ask-main" id="main" inert={drawerOpen}>
         <section className="ask-start" aria-labelledby="ask-greeting" aria-hidden={!fresh}>
           <div className="ask-start-inner">
             <h1 id="ask-greeting">
@@ -864,6 +955,7 @@ export default function Dashboard() {
             return (
               <div
                 key={m.id}
+                id={`a-${m.id}`}
                 className={`ask-bot ${m.fresh ? "is-fresh" : ""}`}
                 style={{ "--base": `${Math.min(words, 60) * 14 + 160}ms` } as React.CSSProperties}
               >
@@ -876,6 +968,12 @@ export default function Dashboard() {
                 </p>
                 <AnswerCard
                   data={m.data}
+                  ready={m.ready ?? []}
+                  mapOpen={mapOpen}
+                  onShowMap={() => showOnMap(m.id)}
+                  onToggle={(label) => toggleReady(m.id, label)}
+                  nudge={nudge.id === m.id ? nudge.n : 0}
+                  onLocked={() => nudgeChecklist(m.id)}
                   active={m.id === activeId && !override}
                   saved={savedIds.has(m.data.service.id)}
                   saving={savingId === m.data.service.id}
@@ -925,7 +1023,7 @@ export default function Dashboard() {
         </section>
       </main>
 
-      <div className="ask-dock" ref={dockRef}>
+      <div className="ask-dock" ref={dockRef} inert={drawerOpen}>
         <form className="ask-composer" ref={composerRef} onSubmit={onSubmit}>
           <label htmlFor="ask-input" className="sr-only">
             Ask about a requirement, fee, or office
@@ -976,7 +1074,7 @@ export default function Dashboard() {
             <Icon name="x" size={18} />
           </button>
         </div>
-        <Link to="/" className="ask-drawer-link ask-drawer-back" tabIndex={drawerOpen ? 0 : -1}>
+        <Link ref={drawerFirstRef} to="/" className="ask-drawer-link ask-drawer-back" tabIndex={drawerOpen ? 0 : -1}>
           <Icon name="arrow-left" size={16} /> Back to home
         </Link>
         <button type="button" className="ask-glass ask-drawer-new" onClick={newQuestion} tabIndex={drawerOpen ? 0 : -1}>
@@ -1030,7 +1128,7 @@ export default function Dashboard() {
         </div>
       </aside>
 
-      <aside className={`ask-panel ${mapOpen ? "is-open" : ""}`} aria-label="Office map" aria-hidden={!mapOpen}>
+      <aside className={`ask-panel ${mapOpen ? "is-open" : ""}`} aria-label="Office map" aria-hidden={!mapOpen} inert={drawerOpen || !mapOpen}>
         <div className="ask-panel-head">
           <div>
             <h2>{focus ? focus.name : "Office map"}</h2>
@@ -1084,6 +1182,7 @@ export default function Dashboard() {
               picking={picking}
               onPick={onPick}
               onRouteHere={(o) => {
+                if (lockedFor(o) && activeId) return nudgeChecklist(activeId);
                 setOverride(o);
                 void routeTo(o);
               }}
@@ -1248,9 +1347,15 @@ export default function Dashboard() {
                   </button>
                 </div>
               ) : (
-                <button type="button" className="ask-tint ask-block" disabled={routeLoading} onClick={() => void routeTo(focus)}>
-                  {routeLoading ? <Spinner /> : <Icon name="navigate" size={15} />}
-                  {routeLoading ? "Finding the best route…" : "Route to this office"}
+                <button
+                  type="button"
+                  className={`ask-tint ask-block ${lockedFor(focus) ? "is-locked" : ""}`}
+                  disabled={routeLoading}
+                  aria-disabled={lockedFor(focus) || undefined}
+                  onClick={() => (lockedFor(focus) && activeId ? nudgeChecklist(activeId) : void routeTo(focus))}
+                >
+                  {routeLoading ? <Spinner /> : <Icon name={lockedFor(focus) ? "lock" : "navigate"} size={15} />}
+                  {routeLoading ? "Finding the best route…" : lockedFor(focus) ? "Complete the checklist to route" : "Route to this office"}
                 </button>
               )}
             </>

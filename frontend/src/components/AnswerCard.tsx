@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Icon, Spinner } from "./Icon";
 import { formatDate, formatDistance, hasPin, ILOILO_CENTER, tagTone } from "../lib/format";
 import { NEED_LABEL, suggestProviders } from "../lib/providers";
@@ -13,8 +13,23 @@ export interface AnswerData {
   alternatives: Array<{ id: string; title: string }>;
 }
 
+/** True once every requirement on the "What to bring" list is ticked. Routing waits for this. */
+export function checklistDone(service: Service, ready: readonly string[] | undefined): boolean {
+  const have = new Set(ready ?? []);
+  return service.requirements.every((r) => have.has(r.label));
+}
+
 interface Props {
   data: AnswerData;
+  /** requirement labels the resident has ticked as ready */
+  ready: string[];
+  onToggle: (label: string) => void;
+  /** bumps each time a locked route is tapped, to draw the eye back to the list */
+  nudge: number;
+  onLocked: () => void;
+  /** whether the map panel is open, and a way to open it on this answer's office */
+  mapOpen: boolean;
+  onShowMap: () => void;
   active: boolean;
   saved: boolean;
   saving: boolean;
@@ -43,6 +58,12 @@ const SOURCE_STATUS: Record<string, string> = {
 /** One answer: the facts first, then a tickable list of what to bring, details on demand, and the sources last. */
 export function AnswerCard({
   data,
+  ready: readyList,
+  onToggle,
+  nudge,
+  onLocked,
+  mapOpen,
+  onShowMap,
   active,
   saved,
   saving,
@@ -64,7 +85,8 @@ export function AnswerCard({
   const isBarangay = s.officeId === "barangay";
   const isOnline = office?.kind === "online";
   const needsBarangay = isBarangay && !data.barangay;
-  const [ready, setReady] = useState<Set<string>>(() => new Set());
+  const ready = new Set(readyList);
+  const done = checklistDone(s, readyList);
 
   const grouped = useMemo(
     () => districts.map((d) => ({ district: d, halls: barangayHalls.filter((h) => h.district === d) })),
@@ -82,13 +104,7 @@ export function AnswerCard({
   const feeDetail = s.fees.length > 1 || s.fees.some((f) => f.note);
   const officeName = isBarangay && data.barangay ? data.barangay.name : office?.name ?? s.officeLabel;
 
-  const toggle = (label: string) =>
-    setReady((prev) => {
-      const next = new Set(prev);
-      if (next.has(label)) next.delete(label);
-      else next.add(label);
-      return next;
-    });
+  const toggle = onToggle;
 
   const copy = async () => {
     const text = [
@@ -119,7 +135,14 @@ export function AnswerCard({
     >
       <header className="ans-title">
         <h3>{s.title}</h3>
-        {active && hasPin(data.barangay ?? office) && <span className="ans-onmap">On the map</span>}
+        {hasPin(data.barangay ?? office) &&
+          (active && mapOpen ? (
+            <span className="ans-onmap">On the map</span>
+          ) : (
+            <button type="button" className="ans-onmap is-link" onClick={onShowMap}>
+              Show on map
+            </button>
+          ))}
       </header>
 
       <div className="ans-office">
@@ -181,11 +204,11 @@ export function AnswerCard({
       <section className="ans-bring" aria-label="What to bring">
         <p className="ans-sub">
           What to bring
-          <small>
-            {ready.size} of {mandatoryFirst.length} ready
+          <small className={done ? "is-done" : ""}>
+            {done ? "All ready" : `${ready.size} of ${mandatoryFirst.length} ready`}
           </small>
         </p>
-        <ul>
+        <ul key={nudge} className={nudge > 0 ? "is-nudged" : ""}>
           {mandatoryFirst.map((r) => {
             const on = ready.has(r.label);
             return (
@@ -308,8 +331,15 @@ export function AnswerCard({
             Open official portal <Icon name="external" size={15} />
           </a>
         ) : (
-          <button type="button" className="ask-tint" onClick={onRoute} disabled={needsBarangay || routing}>
-            {routing ? <Spinner /> : <Icon name="navigate" size={15} />}
+          <button
+            type="button"
+            className={`ask-tint ${!done && !needsBarangay ? "is-locked" : ""}`}
+            onClick={done ? onRoute : onLocked}
+            disabled={needsBarangay || routing}
+            aria-disabled={!done || undefined}
+            title={done ? undefined : "Tick everything on the list first"}
+          >
+            {routing ? <Spinner /> : <Icon name={done || needsBarangay ? "navigate" : "lock"} size={15} />}
             {needsBarangay ? "Pick your barangay first" : routing ? "Finding route…" : "Route me there"}
           </button>
         )}
