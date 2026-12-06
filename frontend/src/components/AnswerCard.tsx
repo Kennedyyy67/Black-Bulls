@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Icon, Spinner } from "./Icon";
 import { formatDate, formatDistance, hasPin, ILOILO_CENTER, tagTone } from "../lib/format";
 import { NEED_LABEL, suggestProviders } from "../lib/providers";
+import { useToast } from "../lib/toast";
 import type { Intent, Office, Service } from "../lib/types";
 
 export interface AnswerData {
@@ -12,8 +13,23 @@ export interface AnswerData {
   alternatives: Array<{ id: string; title: string }>;
 }
 
+/** True once every requirement on the "What to bring" list is ticked. Routing waits for this. */
+export function checklistDone(service: Service, ready: readonly string[] | undefined): boolean {
+  const have = new Set(ready ?? []);
+  return service.requirements.every((r) => have.has(r.label));
+}
+
 interface Props {
   data: AnswerData;
+  /** requirement labels the resident has ticked as ready */
+  ready: string[];
+  onToggle: (label: string) => void;
+  /** bumps each time a locked route is tapped, to draw the eye back to the list */
+  nudge: number;
+  onLocked: () => void;
+  /** whether the map panel is open, and a way to open it on this answer's office */
+  mapOpen: boolean;
+  onShowMap: () => void;
   active: boolean;
   saved: boolean;
   saving: boolean;
@@ -30,17 +46,26 @@ interface Props {
   providerFrom: { point: [number, number]; label: string } | null;
   onProvider: (o: Office) => void;
   onFocus: () => void;
+  /** switch this answer to the step-by-step guide */
+  onGuide?: () => void;
 }
 
 const SOURCE_STATUS: Record<string, string> = {
   verified: "Listed as verified",
-  "to-check": "To check",
+  "to-check": "Source to check",
   related: "Related service only",
   "office-only": "Office existence only",
 };
 
+/** One answer: the facts first, then a tickable list of what to bring, details on demand, and the sources last. */
 export function AnswerCard({
   data,
+  ready: readyList,
+  onToggle,
+  nudge,
+  onLocked,
+  mapOpen,
+  onShowMap,
   active,
   saved,
   saving,
@@ -56,13 +81,15 @@ export function AnswerCard({
   providerFrom,
   onProvider,
   onFocus,
+  onGuide,
 }: Props) {
+  const toast = useToast();
   const { service: s, office, intent, alternatives } = data;
   const isBarangay = s.officeId === "barangay";
   const isOnline = office?.kind === "online";
   const needsBarangay = isBarangay && !data.barangay;
-  const sources = s.sources;
-  const verifiedWord = s.cited ? "Last verified" : "Last checked";
+  const ready = new Set(readyList);
+  const done = checklistDone(s, readyList);
 
   const grouped = useMemo(
     () => districts.map((d) => ({ district: d, halls: barangayHalls.filter((h) => h.district === d) })),
@@ -78,49 +105,61 @@ export function AnswerCard({
 
   const mandatoryFirst = [...s.requirements].sort((a, b) => (a.level === b.level ? 0 : a.level === "Mandatory" ? -1 : 1));
   const feeDetail = s.fees.length > 1 || s.fees.some((f) => f.note);
+  const officeName = isBarangay && data.barangay ? data.barangay.name : office?.name ?? s.officeLabel;
+
+  const toggle = onToggle;
+
+  const copy = async () => {
+    const text = [
+      s.title,
+      `Fee: ${s.headline.fee} · Processing: ${s.headline.time}`,
+      `Where: ${officeName}${office?.address ? `, ${office.address}` : ""}`,
+      "",
+      "What to bring:",
+      ...mandatoryFirst.map((r) => `• ${r.label} (${r.level})`),
+      "",
+      `Source: ${s.sources[0]?.title ?? "GovPath reference"}`,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Answer copied.", "ok");
+    } catch {
+      toast("Couldn't copy. Select the text instead.", "error");
+    }
+  };
 
   return (
     <article
-      className={`answer-card ${active ? "is-active" : ""}`}
+      className={`ans ${active ? "is-active" : ""}`}
       aria-label={`Answer: ${s.title}`}
       onClick={(e) => {
         if (!(e.target as HTMLElement).closest("button, a, select, summary, input, label")) onFocus();
       }}
     >
-      <div className="answer-head">
+      <header className="ans-title">
         <h3>{s.title}</h3>
-        {s.cited ? (
-          <span className="cited" title="At least one source is listed as verified in the GovPath dataset">
-            Cited
-          </span>
-        ) : (
-          <span className="cited cited-warn" title="Sources are listed but still being checked">
-            Source to check
-          </span>
-        )}
-      </div>
-
-      <div className="answer-office">
-        <Icon name={isOnline ? "globe" : "pin"} size={15} />
-        <div>
-          <div className="answer-office-name">{isBarangay && data.barangay ? data.barangay.name : office?.name ?? s.officeLabel}</div>
-          {isOnline ? (
-            <div className="answer-office-addr">Online service — no office visit needed</div>
-          ) : office ? (
-            <div className="answer-office-addr">
-              {office.address}
-              {office.phone ? ` · ${office.phone}` : ""}
-            </div>
+        {hasPin(data.barangay ?? office) &&
+          (active && mapOpen ? (
+            <span className="ans-onmap">On the map</span>
           ) : (
-            <div className="answer-office-addr">{s.officeLabel}</div>
-          )}
+            <button type="button" className="ans-onmap is-link" onClick={onShowMap}>
+              Show on map
+            </button>
+          ))}
+      </header>
+
+      <div className="ans-office">
+        <Icon name={isOnline ? "globe" : "pin"} size={16} />
+        <div>
+          <strong>{officeName}</strong>
+          <span>{isOnline ? "Online service. No office visit needed." : office ? `${office.address}${office.phone ? ` · ${office.phone}` : ""}` : s.officeLabel}</span>
         </div>
       </div>
 
       {isBarangay && (
-        <div className={`barangay-pick ${needsBarangay ? "is-needed" : ""}`}>
+        <div className={`ans-brgy ${needsBarangay ? "is-needed" : ""}`}>
           <label htmlFor={`brgy-${s.id}`}>{needsBarangay ? "Which barangay do you live in?" : "Your barangay"}</label>
-          <div className="select-wrap">
+          <div className="ans-select">
             <select
               id={`brgy-${s.id}`}
               value={data.barangay?.id ?? ""}
@@ -147,56 +186,67 @@ export function AnswerCard({
         </div>
       )}
 
-      <div>
-        <div className="answer-label">What to bring</div>
-        <ul className="bring-list">
-          {mandatoryFirst.map((r) => (
-            <li key={r.label}>
-              <span className="bring-text">
-                {r.label}
+      <div className="ans-facts">
+        <div>
+          <small>Fee</small>
+          <b>{s.headline.fee}</b>
+        </div>
+        <div>
+          <small>Processing time</small>
+          <b>{s.headline.time}</b>
+          <em>
+            {s.processing.kind === "published"
+              ? "Published service standard"
+              : s.processing.kind === "supplied"
+                ? "Supplied estimate"
+                : "Time not published"}
+          </em>
+        </div>
+      </div>
+
+      <section className="ans-bring" aria-label="What to bring">
+        <p className="ans-sub">
+          What to bring
+          <small className={done ? "is-done" : ""}>
+            {done ? "All ready" : `${ready.size} of ${mandatoryFirst.length} ready`}
+          </small>
+        </p>
+        <ul key={nudge} className={nudge > 0 ? "is-nudged" : ""}>
+          {mandatoryFirst.map((r) => {
+            const on = ready.has(r.label);
+            return (
+              <li key={r.label}>
+                <button type="button" role="checkbox" aria-checked={on} className="ans-check" onClick={() => toggle(r.label)}>
+                  <span className="ans-box" aria-hidden="true">
+                    <Icon name="check" size={13} strokeWidth={3.2} />
+                  </span>
+                  <span className="ans-req">{r.label}</span>
+                  <span className={`ans-level tone-${tagTone(r.level)}`}>{r.level}</span>
+                </button>
                 {r.related && (
-                  <button type="button" className="related-link" onClick={() => onAsk(r.related!)}>
-                    Related service →
+                  <button type="button" className="ans-related" onClick={() => onAsk(r.related!)}>
+                    How to get this
                   </button>
                 )}
-              </span>
-              <span className={`req-tag tone-${tagTone(r.level)}`}>{r.level}</span>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
-      </div>
+      </section>
 
-      <div className="answer-facts">
-        <div>
-          <div className="fact-label">Fee</div>
-          <div className="fact-value">{s.headline.fee}</div>
-        </div>
-        <div>
-          <div className="fact-label">Processing time</div>
-          <div className="fact-value">{s.headline.time}</div>
-        </div>
-        <div className="fact-basis">
-          {s.processing.kind === "published"
-            ? "Published service standard"
-            : s.processing.kind === "supplied"
-              ? "Supplied estimate"
-              : "Time not published"}
-        </div>
-      </div>
-
-      <div className="answer-details">
+      <div className="ans-more">
         {feeDetail && (
           <details open={intent === "fee"}>
             <summary>
-              Fee breakdown <span className="summary-count">{s.fees.length}</span>
+              Fee breakdown <span className="ans-count">{s.fees.length}</span>
               <Icon name="chevron-down" size={16} />
             </summary>
-            <ul className="fee-list">
+            <ul className="ans-fees">
               {s.fees.map((f) => (
                 <li key={f.label}>
-                  <div className="fee-row">
+                  <div>
                     <span>{f.label}</span>
-                    <span className={`fee-amount tone-${tagTone(f.tag)}`}>
+                    <span className={`ans-fee tone-${tagTone(f.tag)}`}>
                       {f.amount ?? f.tag}
                       {f.amount && <em> · {f.tag}</em>}
                     </span>
@@ -205,21 +255,18 @@ export function AnswerCard({
                 </li>
               ))}
             </ul>
-            {s.feesNeedConfirmation && <p className="details-foot">Supplied amounts need confirmation at the office.</p>}
+            {s.feesNeedConfirmation && <p className="ans-foot-note">Supplied amounts need confirmation at the office.</p>}
           </details>
         )}
 
         <details open={intent === "steps"}>
           <summary>
-            How to apply <span className="summary-count">{s.steps.length} steps</span>
+            How to apply <span className="ans-count">{s.steps.length} steps</span>
             <Icon name="chevron-down" size={16} />
           </summary>
-          <ol className="steps-list">
+          <ol className="ans-steps">
             {s.steps.map((step, i) => (
-              <li key={i}>
-                <span className="step-num">{i + 1}</span>
-                <span>{step}</span>
-              </li>
+              <li key={i}>{step}</li>
             ))}
           </ol>
         </details>
@@ -230,7 +277,7 @@ export function AnswerCard({
               Processing details
               <Icon name="chevron-down" size={16} />
             </summary>
-            <dl className="proc-list">
+            <dl className="ans-proc">
               {s.processing.counter && (
                 <>
                   <dt>{s.processing.kind === "published" ? "Service standard" : "Counter / online"}</dt>
@@ -254,12 +301,12 @@ export function AnswerCard({
         )}
 
         {s.toVerify.length > 0 && (
-          <details className="details-warn">
+          <details className="is-warn">
             <summary>
-              Still to verify <span className="summary-count">{s.toVerify.length}</span>
+              Still to verify <span className="ans-count">{s.toVerify.length}</span>
               <Icon name="chevron-down" size={16} />
             </summary>
-            <ul className="verify-list">
+            <ul className="ans-verify">
               {s.toVerify.map((v) => (
                 <li key={v}>{v}</li>
               ))}
@@ -268,56 +315,60 @@ export function AnswerCard({
         )}
       </div>
 
-      <div className="answer-source">
-        <span>
-          Source: {sources[0]?.title}
-          {sources.length > 1 && (
-            <span className="source-more" title={sources.slice(1).map((x) => x.title).join("\n")}>
-              {" "}
-              +{sources.length - 1} more
-            </span>
-          )}{" "}
-          ({SOURCE_STATUS[sources[0]?.status] ?? "Listed"}) · {verifiedWord} {formatDate(s.lastChecked)}
-        </span>
-        {s.verifiedByAdmin && <span className="admin-verified">Re-verified by GovPath admin</span>}
-      </div>
-
-      <div className="answer-actions">
+      <div className="ans-actions">
+        <button type="button" className="ask-icon" onClick={() => void copy()} aria-label="Copy answer" title="Copy answer">
+          <Icon name="copy" size={16} />
+        </button>
+        {s.link && !isOnline && (
+          <a className="ask-icon" href={s.link} target="_blank" rel="noreferrer" aria-label="Official page" title="Official page">
+            <Icon name="external" size={16} />
+          </a>
+        )}
+        <span className="ans-spacer" />
+        {onGuide && (
+          <button type="button" className="ask-glass" onClick={onGuide}>
+            <Icon name="list" size={16} /> Step by step
+          </button>
+        )}
+        <button type="button" className={`ask-glass ${saved ? "is-on" : ""}`} onClick={onSave} disabled={saving}>
+          {saving ? <Spinner /> : <Icon name={saved ? "bookmark-check" : "bookmark"} size={16} />}
+          {saved ? "Saved" : "Save"}
+        </button>
         {isOnline ? (
-          <a className="btn-primary" href={s.link ?? office?.link ?? "#"} target="_blank" rel="noreferrer">
+          <a className="ask-tint" href={s.link ?? office?.link ?? "#"} target="_blank" rel="noreferrer">
             Open official portal <Icon name="external" size={15} />
           </a>
         ) : (
-          <button type="button" className="btn-primary" onClick={onRoute} disabled={needsBarangay || routing}>
-            {routing ? <Spinner /> : null}
-            {needsBarangay ? "Pick your barangay to route" : routing ? "Finding route…" : "Route to this office"}
+          <button
+            type="button"
+            className={`ask-tint ${!done && !needsBarangay ? "is-locked" : ""}`}
+            onClick={done ? onRoute : onLocked}
+            disabled={needsBarangay || routing}
+            aria-disabled={!done || undefined}
+            title={done ? undefined : "Tick everything on the list first"}
+          >
+            {routing ? <Spinner /> : <Icon name={done || needsBarangay ? "navigate" : "lock"} size={15} />}
+            {needsBarangay ? "Pick your barangay first" : routing ? "Finding route…" : "Route me there"}
           </button>
-        )}
-        <button type="button" className={`btn-ghost ${saved ? "is-saved" : ""}`} onClick={onSave} disabled={saving}>
-          {saving ? <Spinner /> : <Icon name={saved ? "bookmark-check" : "bookmark"} size={16} />}
-          {saved ? "Saved to checklist" : "Save to checklist"}
-        </button>
-        {s.link && !isOnline && (
-          <a className="btn-text" href={s.link} target="_blank" rel="noreferrer">
-            Official page <Icon name="external" size={14} />
-          </a>
         )}
       </div>
 
       {nearby.length > 0 && (
-        <section className="provider-suggest" aria-label="Suggested providers">
-          <h4>Get these first · nearest to {originLabel}</h4>
+        <section className="ans-providers" aria-label="Suggested providers">
+          <p className="ans-sub">Get these first <small>nearest to {originLabel}</small></p>
           {nearby.map((g) =>
             g.items.length === 0 ? null : (
               <div key={g.kind}>
-                <div className="provider-kind">{NEED_LABEL[g.kind]}</div>
+                <div className="ans-provider-kind">{NEED_LABEL[g.kind]}</div>
                 <ul>
                   {g.items.map(({ o, d }) => (
                     <li key={o.id}>
                       <button type="button" onClick={() => onProvider(o)}>
-                        <span className="provider-name">{o.name}</span>
-                        <span className="provider-addr">{o.address}</span>
-                        <span className="provider-dist">{formatDistance(d)}</span>
+                        <span>
+                          <strong>{o.name}</strong>
+                          <small>{o.address}</small>
+                        </span>
+                        <em>{formatDistance(d)}</em>
                       </button>
                     </li>
                   ))}
@@ -325,30 +376,50 @@ export function AnswerCard({
               </div>
             ),
           )}
-          <p className="provider-note">Pins are approximate. Confirm accreditation and fees with the provider or LTO first.</p>
+          <p className="ans-foot-note">Pins are approximate. Confirm accreditation and fees with the provider or LTO first.</p>
         </section>
       )}
 
       {s.providers && (
-        <button type="button" className="provider-cta" onClick={onShowProviders}>
-          <Icon name="layers" size={16} />
+        <button type="button" className="ans-provider-cta" onClick={onShowProviders}>
           <span>
-            <strong>Need a TDC, PDC or medical certificate first?</strong> Show driving schools and clinics on the map
+            <strong>Need a TDC, PDC or medical certificate first?</strong>
+            Show driving schools and clinics on the map
           </span>
           <Icon name="chevron" size={16} />
         </button>
       )}
 
       {alternatives.length > 0 && (
-        <div className="alternatives">
+        <div className="ans-alts">
           <span>Did you mean</span>
           {alternatives.map((a) => (
-            <button key={a.id} type="button" className="chip" onClick={() => onAsk(a.id)}>
+            <button key={a.id} type="button" className="ask-glass" onClick={() => onAsk(a.id)}>
               {a.title}
             </button>
           ))}
         </div>
       )}
+
+      <footer className="ans-cites">
+        <h4>Sources</h4>
+        <ol>
+          {s.sources.map((src) => (
+            <li key={src.title}>
+              <span>{src.title}</span>
+              <span className="ans-cite-meta">
+                <span className={`ans-cite-status is-${src.status}`}>{SOURCE_STATUS[src.status] ?? "Listed"}</span>
+                {src.checked ? ` · checked ${formatDate(src.checked)}` : ""}
+              </span>
+            </li>
+          ))}
+        </ol>
+        {s.verifiedByAdmin && (
+          <p className="ans-admin">
+            <Icon name="shield" size={14} /> Re-verified by a GovPath admin on {formatDate(s.verifiedByAdmin.date)}
+          </p>
+        )}
+      </footer>
     </article>
   );
 }

@@ -1,0 +1,111 @@
+/* Landing → chat hand-off. Timings: the drive is 250ms + 1400ms (DRIVE_MS in AskLoader.tsx), the exit 380ms. */
+.ask-loader {
+  --ink: #141b3c;
+  --faint: #6b7290;
+  --accent: #2d45b0;
+  --track: #e2e5f0;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  background: #f6f7fb;
+  color: var(--ink);
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  transition:
+    opacity 380ms ease,
+    visibility 0s 380ms;
+}
+.ask-loader.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.ask-loader-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+  transition:
+    transform 380ms var(--ease),
+    filter 380ms ease;
+}
+.ask-loader.is-leaving .ask-loader-inner {
+  transform: translateY(-10px) scale(0.98);
+  filter: blur(3px);
+}
+
+.ask-loader-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 800 28px "Plus Jakarta Sans", system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  animation: ask-loader-in 420ms var(--ease) both;
+}
+.ask-loader-logo b {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 19px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%);
+}
+
+/* the progress bar is a road; the jeep rides the front edge of the fill */
+.ask-loader-road {
+  position: relative;
+  width: min(340px, 72vw);
+  height: 4px;
+  margin-top: 58px; /* room for the jeep above the line */
+  border-radius: 999px;
+  background: var(--track);
+  animation: ask-loader-in 420ms var(--ease) 80ms both;
+}
+.ask-loader-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  animation: ask-loader-drive 1400ms cubic-bezier(0.65, 0, 0.35, 1) 250ms forwards;
+}
+.ask-loader-jeep {
+  position: absolute;
+  right: -12px; /* front bumper on the end of the fill */
+  bottom: -8px; /* wheels on the road */
+  width: 132px;
+  height: auto;
+  max-width: none;
+}
+.ask-loader-text {
+  margin: -8px 0 0;
+  color: var(--faint);
+  font-size: 15px;
+  animation: ask-loader-in 420ms var(--ease) 160ms both;
+}
+
+@keyframes ask-loader-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ask-loader-drive {
+  to {
+    width: 100%;
+  }
+}
+
+/* the chat holds its entrance until the loader lifts */
+html.ask-intro .ask-card {
+  animation-play-state: paused;
+}
