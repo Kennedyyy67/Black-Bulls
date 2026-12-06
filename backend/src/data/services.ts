@@ -659,14 +659,14 @@ export const SERVICES: Service[] = [
         label: "Monthly contribution",
         amount: "₱500–5,000",
         tag: "Supplied",
-        note: "Supplied range. Actual contributions depend on membership category and income or salary credit.",
+        note: "PhilHealth's own contribution table gives 5% of a monthly income of ₱10,000–₱100,000, which is ₱500–₱5,000 a month, for 2024–2025. It shows no later year, so check the current rate. Actual contributions depend on membership category and income.",
       },
     ],
     feesNeedConfirmation: true,
     headline: { fee: "₱500–5,000 / month", time: "Same day" },
-    sources: [{ title: "Official PhilHealth website", status: "to-check", checked: "2026-11-27" }],
+    sources: [{ title: "Official PhilHealth website", status: "to-check", checked: "2026-12-06" }],
     toVerify: [
-      "Verify the current registration form, applicant categories, documentary checklist, contribution schedule, Iloilo City office address, and processing time.",
+      "PhilHealth's contribution table (2024–2025) and its PMRF registration form are confirmed. Still to verify: the current-year contribution rate, the documents for self-paying members, the Iloilo City office address, and the processing time (PhilHealth's pages give none).",
     ],
     keywords: [
       "philhealth", "phil health", "pin", "philhealth number", "register", "registration", "membership", "member",
@@ -701,9 +701,9 @@ export const SERVICES: Service[] = [
     fees: [{ label: "Member data update", amount: "₱0", tag: "Supplied", note: "Any contributions due are separate." }],
     feesNeedConfirmation: true,
     headline: { fee: "Free", time: "1–3 weeks" },
-    sources: [{ title: "Official PhilHealth website", status: "to-check", checked: "2026-11-27" }],
+    sources: [{ title: "Official PhilHealth website", status: "to-check", checked: "2026-12-06" }],
     toVerify: [
-      "Verify the current update form, accepted changes, documentary requirements, fee treatment, Iloilo City office, and processing time.",
+      "PhilHealth's amendment page confirms the update uses the same PMRF form, ticked FOR UPDATING. Still to verify: accepted changes, documents, whether any fee applies, the Iloilo City office, and the processing time (PhilHealth's pages give none).",
     ],
     keywords: [
       "philhealth", "update", "update record", "mdr", "member data record", "change status", "civil status",
@@ -782,15 +782,15 @@ export const SERVICES: Service[] = [
       release: "After partner bank approval: 15 working days in Metro Manila or 20 working days outside Metro Manila, including Iloilo City. Replacement: 15–30 working days.",
     },
     fees: [
-      { label: "First issuance", amount: "₱0", tag: "Supplied" },
-      { label: "Replacement", amount: "₱200", tag: "Supplied" },
+      { label: "First issuance", amount: "₱0", tag: "Supplied", note: "The agency now issues the MySSS Card, which its website says replaces the old UMID card. Its 2026 Citizen's Charter lists no fee for applying online; the partner bank may charge its own fees." },
+      { label: "Replacement", amount: "₱200", tag: "Supplied", note: "Not found in the 2026 Citizen's Charter. Confirm before paying." },
       { label: "Delivery", amount: "₱0", tag: "Supplied", note: "Confirm current program availability and charges with SSS." },
     ],
     feesNeedConfirmation: true,
     headline: { fee: "Free (₱200 replacement)", time: "~20 working days" },
-    sources: [{ title: "Official SSS website", status: "to-check", checked: "2026-11-27" }],
+    sources: [{ title: "Official SSS website and 2026 Citizen's Charter", status: "to-check", checked: "2026-12-06" }],
     toVerify: [
-      "Verify the current UMID eligibility, application method, replacement rules, fees, delivery process, Iloilo City branch, and processing time.",
+      "The agency now describes the MySSS Card as replacing the UMID, applied for online with a National ID face check and a partner bank. Confirm whether a lost or damaged UMID can still be replaced, the replacement fee, the card timeline and the Iloilo City branch. The 15 and 20 working days published are for the MySSS Card.",
     ],
     keywords: [
       "umid", "umid card", "sss id", "sss card", "lost umid", "replace umid", "nawala", "nadula", "id card",
