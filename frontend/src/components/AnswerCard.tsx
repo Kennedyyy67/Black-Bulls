@@ -46,6 +46,8 @@ interface Props {
   providerFrom: { point: [number, number]; label: string } | null;
   onProvider: (o: Office) => void;
   onFocus: () => void;
+  /** switch this answer to the step-by-step guide */
+  onGuide?: () => void;
 }
 
 const SOURCE_STATUS: Record<string, string> = {
@@ -79,6 +81,7 @@ export function AnswerCard({
   providerFrom,
   onProvider,
   onFocus,
+  onGuide,
 }: Props) {
   const toast = useToast();
   const { service: s, office, intent, alternatives } = data;
@@ -322,6 +325,11 @@ export function AnswerCard({
           </a>
         )}
         <span className="ans-spacer" />
+        {onGuide && (
+          <button type="button" className="ask-glass" onClick={onGuide}>
+            <Icon name="list" size={16} /> Step by step
+          </button>
+        )}
         <button type="button" className={`ask-glass ${saved ? "is-on" : ""}`} onClick={onSave} disabled={saving}>
           {saving ? <Spinner /> : <Icon name={saved ? "bookmark-check" : "bookmark"} size={16} />}
           {saved ? "Saved" : "Save"}

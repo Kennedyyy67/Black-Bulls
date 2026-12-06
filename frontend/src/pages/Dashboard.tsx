@@ -4,6 +4,7 @@ import { AnswerCard, checklistDone, type AnswerData } from "../components/Answer
 import { Icon, Spinner } from "../components/Icon";
 import { OfficeMap, type MapLayers } from "../components/OfficeMap";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { GuideChooser, GuideResume, GuideSheet, GUIDE_STEPS, guideOffice, type AnswerView, type GuideProgress } from "../components/guide";
 import { api, ApiError } from "../lib/api";
 import {
   ILOILO_CENTER,
@@ -45,10 +46,14 @@ type Msg =
       data: AnswerData;
       /** requirement labels ticked as ready; routing to the office waits until all are */
       ready?: string[];
+      /** how the answer is shown; answers saved before the guide existed have none and show in full */
+      view?: AnswerView;
+      guide?: GuideProgress;
       took?: number;
       fresh?: boolean;
     }
   | { id: string; role: "bot"; kind: "typing"; lines?: string[] };
+type AnswerMsg = Extract<Msg, { kind: "answer" }>;
 
 interface Start {
   point: [number, number];
@@ -286,7 +291,12 @@ export default function Dashboard() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   /** the menu or History sheet is covering the page */
-  const overlay = drawerOpen || historyOpen;
+  /** the step-by-step guide: which answer it belongs to, and whether its sheet is up */
+  const [guide, setGuide] = useState<{ id: string; open: boolean } | null>(null);
+  const guideOpen = !!guide?.open;
+  const guideOpenRef = useRef(guideOpen);
+  guideOpenRef.current = guideOpen;
+  const overlay = drawerOpen || historyOpen || guideOpen;
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -395,7 +405,7 @@ export default function Dashboard() {
       const ready = checklistRef.current.find((c) => c.serviceId === data.service.id)?.checked;
       setMsgs((m) => [
         ...m.filter((x) => !("kind" in x && x.kind === "typing")),
-        { id, role: "bot", kind: "answer", intro, language, data, ready, took, fresh: true },
+        { id, role: "bot", kind: "answer", intro, language, data, ready, view: "choose", took, fresh: true },
       ]);
       setActiveId(id);
       setOverride(null);
@@ -556,7 +566,7 @@ export default function Dashboard() {
   }, [start]);
 
   const routeTo = useCallback(
-    async (target: Office | null, opts: { mode?: TravelMode; from?: Start } = {}) => {
+    async (target: Office | null, opts: { mode?: TravelMode; from?: Start; panel?: boolean } = {}) => {
       if (!hasPin(target)) {
         toast("This office has no map pin yet.", "error");
         return;
@@ -564,7 +574,8 @@ export default function Dashboard() {
       setNavigating(false);
       setStepIdx(0);
       setRouteState({ status: "loading", officeId: target.id });
-      openMap();
+      // the guide shows its own map, so the side panel stays shut while it is up
+      if (opts.panel ?? !guideOpenRef.current) openMap();
       try {
         const from = opts.from ?? (await resolveStart());
         const result = await api.route(from.point, [target.lat, target.lng], opts.mode ?? mode);
@@ -724,6 +735,7 @@ export default function Dashboard() {
         language: "en",
         data: { service: s, office: brgy ?? item.office, barangay: brgy, intent: "general", alternatives: [] },
         ready: item.checked,
+        view: "full",
         fresh: true,
       },
     ]);
@@ -741,6 +753,54 @@ export default function Dashboard() {
       toast((err as ApiError).message, "error");
     }
   };
+
+  // ── step-by-step guide ──
+  const patchAnswer = (msgId: string, patch: (m: AnswerMsg) => Partial<AnswerMsg>) =>
+    setMsgs((all) => all.map((x) => (x.id === msgId && "kind" in x && x.kind === "answer" ? { ...x, ...patch(x) } : x)));
+
+  const showAnswerAs = (msgId: string, view: AnswerView) => patchAnswer(msgId, () => ({ view }));
+
+  const openGuide = (msgId: string) => {
+    patchAnswer(msgId, (m) => ({ view: "guide", guide: m.guide && m.guide.step < GUIDE_STEPS.length ? m.guide : { step: 0, fee: m.guide?.fee } }));
+    setActiveId(msgId);
+    setOverride(null);
+    setGuide({ id: msgId, open: true });
+  };
+
+  const closeGuide = () => setGuide((g) => (g ? { ...g, open: false } : g));
+
+  const setGuideStep = (msgId: string, step: number) => patchAnswer(msgId, (m) => ({ guide: { ...m.guide, step } }));
+
+  /** "Route me there" inside the guide: the route draws on the guide's own map, and the guide stays up. */
+  const routeFromGuide = (m: AnswerMsg) => {
+    setActiveId(m.id);
+    setOverride(null);
+    void routeTo(guideOffice(m.data), { panel: false });
+  };
+
+  /** "I'm here" on the map: on to what happens at the office. */
+  const arrived = (msgId: string) => {
+    if (!wide) setMapOpen(false);
+    setNavigating(false);
+    setGuideStep(msgId, GUIDE_STEPS.findIndex((g) => g.key === "office"));
+    setGuide({ id: msgId, open: true });
+  };
+
+  // closing the sheet hands focus back to the progress card in the chat
+  const guideWasOpen = useRef(false);
+  useEffect(() => {
+    if (guideWasOpen.current && !guideOpen && guide)
+      document.querySelector<HTMLButtonElement>(`#a-${guide.id} .guide-resume .ask-tint`)?.focus({ preventScroll: true });
+    guideWasOpen.current = guideOpen;
+  }, [guideOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const guideMsg = guide ? (msgs.find((x) => x.id === guide.id && "kind" in x && x.kind === "answer") as AnswerMsg | undefined) : undefined;
+  const guideTarget = guideMsg ? guideOffice(guideMsg.data) : null;
+  const guideRoute =
+    guideTarget && routeState.status === "ready" && routeState.officeId === guideTarget.id ? routeState.result ?? null : null;
+  /** on the way there with the guide: the map offers "I'm here" */
+  const onTheWay =
+    !!guideMsg && !guideOpen && guideMsg.view === "guide" && GUIDE_STEPS[guideMsg.guide?.step ?? 0]?.key === "go" && activeId === guideMsg.id;
 
   const [nudge, setNudge] = useState<{ id: string | null; n: number }>({ id: null, n: 0 });
   /** A locked route was tapped: say why, and bring the list into view with its open boxes pulsing. */
@@ -858,6 +918,7 @@ export default function Dashboard() {
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      setGuide((g) => (g ? { ...g, open: false } : g));
       setDrawerOpen(false);
       setHistoryOpen(false);
       setMapOpen(false);
@@ -879,6 +940,7 @@ export default function Dashboard() {
     setDrawerOpen(false);
     setMapOpen(false);
     setMsgs([]);
+    setGuide(null);
     setActiveId(null);
     setLastServiceId(null);
     setOverride(null);
@@ -1041,47 +1103,59 @@ export default function Dashboard() {
                 <p className="ask-prose">
                   <Stream text={m.intro} fresh={m.fresh} />
                 </p>
-                <AnswerCard
-                  data={m.data}
-                  ready={m.ready ?? []}
-                  mapOpen={mapOpen}
-                  onShowMap={() => showOnMap(m.id)}
-                  onToggle={(label) => toggleReady(m.id, label)}
-                  nudge={nudge.id === m.id ? nudge.n : 0}
-                  onLocked={() => nudgeChecklist(m.id)}
-                  active={m.id === activeId && !override}
-                  saved={savedIds.has(m.data.service.id)}
-                  saving={savingId === m.data.service.id}
-                  routing={routeLoading && m.id === activeId}
-                  barangayHalls={halls}
-                  districts={districts}
-                  onFocus={() => {
-                    setActiveId(m.id);
-                    setOverride(null);
-                  }}
-                  onRoute={() => {
-                    setActiveId(m.id);
-                    setOverride(null);
-                    void routeTo(m.data.barangay ?? m.data.office);
-                  }}
-                  onSave={() => void save(m.data, m.ready)}
-                  onBarangay={(hall) => chooseBarangay(m.id, hall)}
-                  onAsk={(id) => {
-                    const title = id === m.data.service.id ? m.data.service.title : undefined;
-                    void askService(id, { echo: title ?? m.data.alternatives.find((a) => a.id === id)?.title ?? "Show the related service" });
-                  }}
-                  providers={providerOffices}
-                  providerFrom={start && start.kind !== "sample" ? { point: start.point, label: start.label.toLowerCase() } : null}
-                  onProvider={(o) => {
-                    setLayers((l) => ({ ...l, providers: true }));
-                    showOnMap(m.id, o);
-                  }}
-                  onShowProviders={() => {
-                    setLayers((l) => ({ ...l, providers: true }));
-                    showOnMap(m.id);
-                    toast("Driving schools and clinics are now on the map. Tap a pin for details.", "info");
-                  }}
-                />
+                {(m.view ?? "full") === "choose" ? (
+                  <GuideChooser onGuide={() => openGuide(m.id)} onFull={() => showAnswerAs(m.id, "full")} />
+                ) : m.view === "guide" ? (
+                  <GuideResume
+                    data={m.data}
+                    progress={m.guide ?? { step: 0 }}
+                    onContinue={() => openGuide(m.id)}
+                    onShowFull={() => showAnswerAs(m.id, "full")}
+                  />
+                ) : (
+                  <AnswerCard
+                    data={m.data}
+                    ready={m.ready ?? []}
+                    mapOpen={mapOpen}
+                    onShowMap={() => showOnMap(m.id)}
+                    onToggle={(label) => toggleReady(m.id, label)}
+                    nudge={nudge.id === m.id ? nudge.n : 0}
+                    onLocked={() => nudgeChecklist(m.id)}
+                    active={m.id === activeId && !override}
+                    saved={savedIds.has(m.data.service.id)}
+                    saving={savingId === m.data.service.id}
+                    routing={routeLoading && m.id === activeId}
+                    barangayHalls={halls}
+                    districts={districts}
+                    onGuide={() => openGuide(m.id)}
+                    onFocus={() => {
+                      setActiveId(m.id);
+                      setOverride(null);
+                    }}
+                    onRoute={() => {
+                      setActiveId(m.id);
+                      setOverride(null);
+                      void routeTo(m.data.barangay ?? m.data.office);
+                    }}
+                    onSave={() => void save(m.data, m.ready)}
+                    onBarangay={(hall) => chooseBarangay(m.id, hall)}
+                    onAsk={(id) => {
+                      const title = id === m.data.service.id ? m.data.service.title : undefined;
+                      void askService(id, { echo: title ?? m.data.alternatives.find((a) => a.id === id)?.title ?? "Show the related service" });
+                    }}
+                    providers={providerOffices}
+                    providerFrom={start && start.kind !== "sample" ? { point: start.point, label: start.label.toLowerCase() } : null}
+                    onProvider={(o) => {
+                      setLayers((l) => ({ ...l, providers: true }));
+                      showOnMap(m.id, o);
+                    }}
+                    onShowProviders={() => {
+                      setLayers((l) => ({ ...l, providers: true }));
+                      showOnMap(m.id);
+                      toast("Driving schools and clinics are now on the map. Tap a pin for details.", "info");
+                    }}
+                  />
+                )}
                 {m.id === lastBotId && FOLLOW[m.data.service.id] && (
                   <div className="ask-follow ask-rv" aria-label="Ask a follow-up">
                     {FOLLOW[m.data.service.id].map((q) => (
@@ -1143,6 +1217,7 @@ export default function Dashboard() {
         onClick={() => {
           setDrawerOpen(false);
           setHistoryOpen(false);
+          closeGuide();
         }}
         aria-hidden="true"
       />
@@ -1298,6 +1373,14 @@ export default function Dashboard() {
             <Icon name="x" size={18} />
           </button>
         </div>
+        {onTheWay && guideMsg && (
+          <div className="guide-mapstrip">
+            <span>Step 4 of {GUIDE_STEPS.length} · Tap when you reach {guideTarget?.shortName ?? "the office"}</span>
+            <button type="button" className="ask-tint" onClick={() => arrived(guideMsg.id)}>
+              <Icon name="pin" size={15} /> I'm here
+            </button>
+          </div>
+        )}
         <div className="ask-layers" role="group" aria-labelledby="ask-layers-label">
           <span id="ask-layers-label" className="ask-layers-label">
             Also show
@@ -1522,6 +1605,51 @@ export default function Dashboard() {
           )}
         </div>
       </aside>
+
+      {guideMsg && (
+        <GuideSheet
+          open={guideOpen}
+          data={guideMsg.data}
+          ready={guideMsg.ready ?? []}
+          progress={guideMsg.guide ?? { step: 0 }}
+          onStep={(step) => setGuideStep(guideMsg.id, step)}
+          onFee={(fee) => patchAnswer(guideMsg.id, (x) => ({ guide: { step: x.guide?.step ?? 0, fee } }))}
+          onToggle={(label) => toggleReady(guideMsg.id, label)}
+          onAsk={(id) => {
+            closeGuide();
+            void askService(id, { echo: "How do I get this first?" });
+          }}
+          route={guideRoute}
+          routing={routeLoading && activeId === guideMsg.id}
+          mode={mode}
+          onMode={changeMode}
+          onRoute={() => routeFromGuide(guideMsg)}
+          mapsUrl={guideRoute ? gmapsUrl : null}
+          map={
+            <ErrorBoundary fallback={<div className="map-overlay-msg">The map couldn't load. Use the address below.</div>}>
+              <OfficeMap
+                offices={offices.filter((o) => o.id === guideTarget?.id)}
+                focus={guideTarget}
+                layers={{ barangay: false, providers: false }}
+                route={guideRoute?.geometry ?? null}
+                start={guideRoute && start ? { point: livePos ?? start.point, label: start.label, live: start.kind === "gps" } : null}
+                activeStep={null}
+                picking={false}
+                onPick={() => undefined}
+                onRouteHere={() => routeFromGuide(guideMsg)}
+                fitKey={guideRoute ? 1 : 0}
+              />
+            </ErrorBoundary>
+          }
+          halls={halls}
+          districts={districts}
+          onBarangay={(hall) => chooseBarangay(guideMsg.id, hall)}
+          saved={savedIds.has(guideMsg.data.service.id)}
+          saving={savingId === guideMsg.data.service.id}
+          onSave={() => void save(guideMsg.data, guideMsg.ready)}
+          onClose={closeGuide}
+        />
+      )}
     </div>
   );
 }
