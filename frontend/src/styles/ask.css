@@ -498,6 +498,49 @@ html:has(.ask) .toasts {
     0 0 0 4px rgb(45 69 176 / 9%),
     0 14px 36px -20px rgb(20 27 60 / 28%);
 }
+/* start screen: a violet aura so the eye goes straight to the question box */
+.ask-composer::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  /* darkest at the edge, fading out within a few pixels */
+  box-shadow:
+    0 0 0 1px rgb(92 62 206 / 45%),
+    0 0 0 4px rgb(110 80 228 / 14%),
+    0 0 12px 1px rgb(100 70 220 / 30%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+.ask.is-fresh .ask-composer {
+  border-color: rgb(92 62 206 / 60%);
+}
+.ask.is-fresh .ask-composer::before {
+  opacity: 1;
+  animation: ask-aura 3.6s ease-in-out infinite;
+}
+.ask.is-fresh .ask-composer:focus-within {
+  border-color: rgb(84 54 196 / 80%);
+  box-shadow:
+    0 0 0 4px rgb(110 80 228 / 18%),
+    0 14px 36px -20px rgb(20 27 60 / 28%);
+}
+.ask.is-fresh .ask-composer:focus-within::before {
+  animation: none;
+  opacity: 1;
+}
+@keyframes ask-aura {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 .ask-composer textarea {
   display: block;
   width: 100%;
@@ -1851,7 +1894,8 @@ html:has(.ask) .toasts {
   .ask-mark-trail,
   .ask-mark-start,
   .ask-mark-end,
-  .ask-shimmer {
+  .ask-shimmer,
+  .ask-composer::before {
     animation: none !important;
   }
   .ask-mark-trail {
