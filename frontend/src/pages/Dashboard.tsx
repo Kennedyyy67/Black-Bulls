@@ -10,6 +10,7 @@ import {
   LANGUAGE_NAME,
   SAMPLE_START,
   coordLabel,
+  formatDate,
   formatDistance,
   formatDuration,
   hasPin,
@@ -19,7 +20,7 @@ import { NEED_LABEL, suggestProviders } from "../lib/providers";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
-import type { Language, Office, RouteResult, TravelMode } from "../lib/types";
+import type { ChecklistItem, Language, Office, RouteResult, TravelMode } from "../lib/types";
 import "../styles/ask.css";
 
 type Msg =
@@ -283,6 +284,9 @@ export default function Dashboard() {
 
   const [mapOpen, setMapOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  /** the menu or History sheet is covering the page */
+  const overlay = drawerOpen || historyOpen;
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -381,12 +385,17 @@ export default function Dashboard() {
   }, [focus?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── asking ──
+  // a saved document's ticks come back whenever it is answered again
+  const checklistRef = useRef(checklist);
+  checklistRef.current = checklist;
+
   const pushAnswer = useCallback(
     (intro: string, language: Language, data: AnswerData, took?: number) => {
       const id = uid();
+      const ready = checklistRef.current.find((c) => c.serviceId === data.service.id)?.checked;
       setMsgs((m) => [
         ...m.filter((x) => !("kind" in x && x.kind === "typing")),
-        { id, role: "bot", kind: "answer", intro, language, data, took, fresh: true },
+        { id, role: "bot", kind: "answer", intro, language, data, ready, took, fresh: true },
       ]);
       setActiveId(id);
       setOverride(null);
@@ -623,7 +632,7 @@ export default function Dashboard() {
   }, [livePos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── checklist ──
-  const save = async (data: AnswerData) => {
+  const save = async (data: AnswerData, ready: string[] = []) => {
     const id = data.service.id;
     if (!user) {
       const qs = new URLSearchParams({ next: "/ask", save: id });
@@ -632,14 +641,16 @@ export default function Dashboard() {
       return;
     }
     if (savedIds.has(id)) {
-      navigate("/checklist");
+      setHistoryOpen(true);
       return;
     }
     setSavingId(id);
     try {
-      const { items } = await api.saveToChecklist(id, data.barangay?.id ?? null);
+      let { items } = await api.saveToChecklist(id, data.barangay?.id ?? null);
+      // keep what was already ticked in the chat
+      if (ready.length) ({ items } = await api.updateChecklist(id, { checked: ready }));
       setChecklist(items);
-      toast(`Saved to your checklist: ${data.service.shortTitle}.`, "ok");
+      toast(`Saved to your history: ${data.service.shortTitle}. Your ticks are kept there.`, "ok");
     } catch (err) {
       toast((err as ApiError).message, "error");
     } finally {
@@ -666,16 +677,70 @@ export default function Dashboard() {
     }
   };
 
-  const toggleReady = (msgId: string, label: string) =>
-    setMsgs((m) =>
-      m.map((x) => {
-        if (x.id !== msgId || !("kind" in x) || x.kind !== "answer") return x;
-        const have = new Set(x.ready ?? []);
-        if (have.has(label)) have.delete(label);
-        else have.add(label);
-        return { ...x, ready: [...have] };
-      }),
-    );
+  const toggleReady = (msgId: string, label: string) => {
+    const msg = msgs.find((x) => x.id === msgId);
+    if (!msg || !("kind" in msg) || msg.kind !== "answer") return;
+    const have = new Set(msg.ready ?? []);
+    if (have.has(label)) have.delete(label);
+    else have.add(label);
+    const ready = [...have];
+    setMsgs((m) => m.map((x) => (x.id === msgId ? { ...x, ready } : x)));
+    // a saved document keeps its progress in the account, so History stays true
+    const serviceId = msg.data.service.id;
+    if (user && savedIds.has(serviceId)) {
+      api
+        .updateChecklist(serviceId, { checked: ready })
+        .then(({ items }) => setChecklist(items))
+        .catch(() => toast("Couldn't save that tick to your history. It will stay ticked here.", "error"));
+    }
+  };
+
+  /** Reopens a saved document in the chat with its ticks where they were left. */
+  const openFromHistory = (item: ChecklistItem) => {
+    setHistoryOpen(false);
+    const s = item.service;
+    const existing = [...msgs]
+      .reverse()
+      .find((x) => "kind" in x && x.kind === "answer" && x.data.service.id === s.id) as Extract<Msg, { kind: "answer" }> | undefined;
+    if (existing) {
+      setMsgs((m) => m.map((x) => (x.id === existing.id ? { ...x, ready: item.checked } : x)));
+      setActiveId(existing.id);
+      setOverride(null);
+      requestAnimationFrame(() =>
+        document.getElementById(`a-${existing.id}`)?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" }),
+      );
+      return;
+    }
+    const brgy = item.barangayId ? halls.find((h) => h.id === item.barangayId) ?? null : null;
+    const id = uid();
+    setMsgs((m) => [
+      ...m.filter((x) => !("kind" in x && x.kind === "typing")),
+      { id: uid(), role: "user", text: `Open my saved ${s.shortTitle}` },
+      {
+        id,
+        role: "bot",
+        kind: "answer",
+        intro: `Here's your saved ${s.title}. Your ticks are where you left them.`,
+        language: "en",
+        data: { service: s, office: brgy ?? item.office, barangay: brgy, intent: "general", alternatives: [] },
+        ready: item.checked,
+        fresh: true,
+      },
+    ]);
+    setActiveId(id);
+    setOverride(null);
+    setLastServiceId(s.id);
+  };
+
+  const removeFromHistory = async (item: ChecklistItem) => {
+    try {
+      const { items } = await api.removeFromChecklist(item.serviceId);
+      setChecklist(items);
+      toast(`Removed ${item.service.shortTitle} from your history.`, "info");
+    } catch (err) {
+      toast((err as ApiError).message, "error");
+    }
+  };
 
   const [nudge, setNudge] = useState<{ id: string | null; n: number }>({ id: null, n: 0 });
   /** A locked route was tapped: say why, and bring the list into view with its open boxes pulsing. */
@@ -695,13 +760,15 @@ export default function Dashboard() {
     if (routeLocked && routeState.status !== "idle" && routeState.officeId === answerOffice?.id) resetRoute();
   }, [routeLocked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // drawer: focus goes in on open and back to the menu button on close
-  const drawerWasOpen = useRef(false);
+  // drawer and History: focus goes in on open and back to the menu button once both are closed
+  const historyFirstRef = useRef<HTMLButtonElement>(null);
+  const overlayWasOpen = useRef(false);
   useEffect(() => {
     if (drawerOpen) drawerFirstRef.current?.focus();
-    else if (drawerWasOpen.current) menuBtnRef.current?.focus();
-    drawerWasOpen.current = drawerOpen;
-  }, [drawerOpen]);
+    else if (historyOpen) historyFirstRef.current?.focus();
+    else if (overlayWasOpen.current) menuBtnRef.current?.focus();
+    overlayWasOpen.current = drawerOpen || historyOpen;
+  }, [drawerOpen, historyOpen]);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -792,6 +859,7 @@ export default function Dashboard() {
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setDrawerOpen(false);
+      setHistoryOpen(false);
       setMapOpen(false);
     };
     document.addEventListener("keydown", onKey);
@@ -840,7 +908,7 @@ export default function Dashboard() {
         Skip to the question box
       </a>
 
-      <header className={`ask-bar ${scrolled ? "is-scrolled" : ""}`} inert={drawerOpen}>
+      <header className={`ask-bar ${scrolled ? "is-scrolled" : ""}`} inert={overlay}>
         <button
           ref={menuBtnRef}
           type="button"
@@ -884,7 +952,7 @@ export default function Dashboard() {
         )}
       </header>
 
-      <main className="ask-main" id="main" inert={drawerOpen}>
+      <main className="ask-main" id="main" inert={overlay}>
         <section className="ask-start" aria-labelledby="ask-greeting" aria-hidden={!fresh}>
           <div className="ask-start-inner">
             <h1 id="ask-greeting">
@@ -996,7 +1064,7 @@ export default function Dashboard() {
                     setOverride(null);
                     void routeTo(m.data.barangay ?? m.data.office);
                   }}
-                  onSave={() => void save(m.data)}
+                  onSave={() => void save(m.data, m.ready)}
                   onBarangay={(hall) => chooseBarangay(m.id, hall)}
                   onAsk={(id) => {
                     const title = id === m.data.service.id ? m.data.service.title : undefined;
@@ -1030,7 +1098,7 @@ export default function Dashboard() {
         </section>
       </main>
 
-      <div className="ask-dock" ref={dockRef} inert={drawerOpen}>
+      <div className="ask-dock" ref={dockRef} inert={overlay}>
         <form className="ask-composer" ref={composerRef} onSubmit={onSubmit}>
           <label htmlFor="ask-input" className="sr-only">
             Ask about a requirement, fee, or office
@@ -1070,7 +1138,14 @@ export default function Dashboard() {
         <p className="ask-hint">GovPath can make mistakes. Check fees and requirements with the office before you go.</p>
       </div>
 
-      <div className={`ask-scrim ${drawerOpen ? "is-open" : ""}`} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+      <div
+        className={`ask-scrim ${overlay ? "is-open" : ""}`}
+        onClick={() => {
+          setDrawerOpen(false);
+          setHistoryOpen(false);
+        }}
+        aria-hidden="true"
+      />
       <aside id="ask-drawer" className={`ask-drawer ${drawerOpen ? "is-open" : ""}`} aria-label="Menu and conversation" aria-hidden={!drawerOpen}>
         <div className="ask-drawer-top">
           <Link to="/" className="ask-logo" tabIndex={drawerOpen ? 0 : -1}>
@@ -1087,6 +1162,28 @@ export default function Dashboard() {
         <button type="button" className="ask-glass ask-drawer-new" onClick={newQuestion} tabIndex={drawerOpen ? 0 : -1}>
           <Icon name="plus" size={18} /> New question
         </button>
+        {user ? (
+          <button
+            type="button"
+            className="ask-drawer-link ask-drawer-history"
+            tabIndex={drawerOpen ? 0 : -1}
+            onClick={() => {
+              setDrawerOpen(false);
+              setHistoryOpen(true);
+            }}
+          >
+            <Icon name="clock" size={16} /> History
+            {checklist.length > 0 && <span className="ask-count">{checklist.length}</span>}
+          </button>
+        ) : (
+          <Link to={`/auth?next=${next}`} className="ask-drawer-link ask-drawer-history is-locked" tabIndex={drawerOpen ? 0 : -1}>
+            <Icon name="lock" size={16} />
+            <span>
+              History
+              <small>Sign in to keep your saved documents and progress</small>
+            </span>
+          </Link>
+        )}
         <p className="ask-drawer-label">This session</p>
         <div className="ask-drawer-list">
           {questions.length ? (
@@ -1102,10 +1199,6 @@ export default function Dashboard() {
         <div className="ask-drawer-foot">
           {user ? (
             <>
-              <Link to="/checklist" className="ask-drawer-link" tabIndex={drawerOpen ? 0 : -1}>
-                <Icon name="list" size={16} /> My checklist
-                {checklist.length > 0 && <span className="ask-count">{checklist.length}</span>}
-              </Link>
               {user.role === "admin" && (
                 <Link to="/admin" className="ask-drawer-link" tabIndex={drawerOpen ? 0 : -1}>
                   <Icon name="shield" size={16} /> Office data
@@ -1135,7 +1228,67 @@ export default function Dashboard() {
         </div>
       </aside>
 
-      <aside className={`ask-panel ${mapOpen ? "is-open" : ""}`} aria-label="Office map" aria-hidden={!mapOpen} inert={drawerOpen || !mapOpen}>
+      <aside id="ask-history" className={`ask-drawer ask-history ${historyOpen ? "is-open" : ""}`} aria-label="History" aria-hidden={!historyOpen} inert={!historyOpen}>
+        <div className="ask-drawer-top">
+          <button
+            ref={historyFirstRef}
+            type="button"
+            className="ask-drawer-link ask-history-back"
+            onClick={() => {
+              setHistoryOpen(false);
+              setDrawerOpen(true);
+            }}
+          >
+            <Icon name="arrow-left" size={16} /> Menu
+          </button>
+          <button type="button" className="ask-icon" aria-label="Close history" onClick={() => setHistoryOpen(false)}>
+            <Icon name="x" size={18} />
+          </button>
+        </div>
+        <h2 className="ask-history-title">History</h2>
+        <p className="ask-history-sub">Documents you saved, and how ready you are for each.</p>
+        {checklist.length ? (
+          <ul className="ask-history-list">
+            {[...checklist]
+              .sort((a, b) => b.addedAt.localeCompare(a.addedAt))
+              .map((item) => {
+                const total = item.service.requirements.length;
+                const have = new Set(item.checked);
+                const n = item.service.requirements.filter((r) => have.has(r.label)).length;
+                const done = n === total;
+                const where = item.barangayId ? halls.find((h) => h.id === item.barangayId)?.shortName : item.office?.shortName;
+                return (
+                  <li key={item.serviceId}>
+                    <button type="button" className="ask-history-item" onClick={() => openFromHistory(item)}>
+                      <span className="ask-history-name">{item.service.title}</span>
+                      {where && <span className="ask-history-where">{where}</span>}
+                      <span className="ask-history-bar" aria-hidden="true">
+                        <span style={{ width: `${total ? (n / total) * 100 : 100}%` }} className={done ? "is-done" : ""} />
+                      </span>
+                      <span className="ask-history-meta">
+                        <b className={done ? "is-done" : ""}>{done ? "All ready" : `${n} of ${total} ready`}</b> · Saved{" "}
+                        {formatDate(item.addedAt)}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="ask-icon ask-history-remove"
+                      aria-label={`Remove ${item.service.shortTitle} from history`}
+                      title="Remove from history"
+                      onClick={() => void removeFromHistory(item)}
+                    >
+                      <Icon name="trash" size={15} />
+                    </button>
+                  </li>
+                );
+              })}
+          </ul>
+        ) : (
+          <p className="ask-history-empty">Nothing saved yet. Tap Save on an answer to keep it here with your progress.</p>
+        )}
+      </aside>
+
+      <aside className={`ask-panel ${mapOpen ? "is-open" : ""}`} aria-label="Office map" aria-hidden={!mapOpen} inert={overlay || !mapOpen}>
         <div className="ask-panel-head">
           <div>
             <h2>{focus ? focus.name : "Office map"}</h2>
