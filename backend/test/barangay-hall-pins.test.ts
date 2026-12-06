@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BARANGAY_COORDS } from "../src/data/barangay-coords.js";
 import { allOffices } from "../src/lib/directory.js";
+import { BARANGAYS, DISTRICTS, barangayId } from "../src/data/barangays.js";
 
 test("halls pinned from a map listing say so", () => {
   const listed = Object.entries(BARANGAY_COORDS).filter(([, c]) => c.source === "osm-hall" || c.source === "overture-hall");
@@ -26,4 +27,12 @@ test("no hall pin sits on a point shared with another barangay's hall", () => {
     assert.equal(seen.get(key), undefined, `${id} shares a pin with ${seen.get(key)}`);
     seen.set(key, id);
   }
+});
+
+// barangayId() is the key the pin file, both pin generators and the directory share: a collision or an orphan key
+// would hand a hall another barangay's pin, or none, without any error.
+test("every barangay has a unique id and exactly one pin entry, and no pin entry is orphaned", () => {
+  const ids = DISTRICTS.flatMap((d) => BARANGAYS[d].map((n) => barangayId(n, d)));
+  assert.equal(new Set(ids).size, ids.length, "two barangays share an id");
+  assert.deepEqual(Object.keys(BARANGAY_COORDS).sort(), [...ids].sort());
 });
