@@ -3,6 +3,8 @@
  * residents says where the pin came from, and the note says it is a listed hall, not just the barangay.
  */
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { BARANGAY_COORDS } from "../src/data/barangay-coords.js";
 import { allOffices } from "../src/lib/directory.js";
@@ -35,4 +37,16 @@ test("every barangay has a unique id and exactly one pin entry, and no pin entry
   const ids = DISTRICTS.flatMap((d) => BARANGAYS[d].map((n) => barangayId(n, d)));
   assert.equal(new Set(ids).size, ids.length, "two barangays share an id");
   assert.deepEqual(Object.keys(BARANGAY_COORDS).sort(), [...ids].sort());
+});
+
+// the README states the pin counts; it was wrong once after the numbers changed, so keep it tied to the data
+test("the README states the same hall pin counts as the pin file", () => {
+  const readme = readFileSync(fileURLToPath(new URL("../../README.md", import.meta.url)), "utf8");
+  const count = (source: string) => Object.values(BARANGAY_COORDS).filter((c) => c.source === source).length;
+  const osm = count("osm-hall");
+  const overture = count("overture-hall");
+  const total = Object.keys(BARANGAY_COORDS).length;
+  const m = readme.match(/Of the (\d+) barangay-hall pins, (\d+) mark a hall listed in OpenStreetMap \((\d+)\) or Overture Maps \((\d+)\)[^]*?the other (\d+) do not mark the hall/);
+  assert.ok(m, "the README sentence about hall pins is still there and in the expected form");
+  assert.deepEqual(m.slice(1).map(Number), [total, osm + overture, osm, overture, total - osm - overture]);
 });
