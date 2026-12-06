@@ -275,7 +275,8 @@ export function normalize(text: string): string {
   for (const [re, rep] of PHRASES) t = t.replace(re, rep);
   // "renew my license" with nothing else naming a kind of licence is the driver's license. Not when another kind is named,
   // which would also make an uncovered licence (PRC, passport, marriage...) look like a covered document.
-  if (/\brenew\w*/.test(t) && /\b(licen[cs]e|lisensya|lisensiya)\b/.test(t) && !/\b(business|negosyo|mayor|bplo|permit|dti|driver|drivers|student|studentpermit|haspermit|professional|pro|non-pro|lto|prc|nurs\w*|teacher|passport|firearm|gun|marriage|kasal|fish\w*|liquor|radio|store|shop|tindahan|stall|restaurant|karinderya|carenderia|sari-sari|company|opera\w*)\b/.test(t)) t += " driver license ";
+  const asking = t.split(/[,.;?!]\s*/).filter(Boolean).pop() ?? ""; // only the clause that asks: "I renewed my license, now a cedula?" is not about the license
+  if (/\brenew\w*/.test(asking) && /\b(licen[cs]e|lisensya|lisensiya)\b/.test(asking) && !/\b(business|negosyo|mayor|bplo|permit|dti|driver|drivers|student|studentpermit|haspermit|professional|pro|non-pro|lto|prc|nurs\w*|teacher|passport|firearm|gun|marriage|kasal|fish\w*|liquor|radio|store|shop|tindahan|stall|restaurant|karinderya|carenderia|sari-sari|company|opera\w*)\b/.test(t)) t = t.replace(/\b(licen[cs]e|lisensya|lisensiya)\b/g, "driver license"); // in place, so it stays in its own clause
   // GovPath has no student-permit renewal record, and "renew" alone would pull in the business-permit renewal.
   // Checked over the whole question, not one sentence, so "I have a student permit. Where do I renew it?" works too.
   if (/\bstudentpermit\b/.test(t) && !/\b(business|negosyo)\b/.test(t)) t = t.replace(/\b(?:i-?|mag-?|pag-?)?renew\w*/g, " ");

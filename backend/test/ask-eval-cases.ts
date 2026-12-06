@@ -205,6 +205,13 @@ export const CASES: EvalCase[] = [
   ["How do I renew my license?", LTO_NP, null],
   ["renew my business license", BP_RENEW, null],
   ["renew my license for the store", BP_RENEW, null],
+  ["I have my NBI and cedula. How do I renew my license?", LTO_NP, null],
+  // a renewal in the backstory, a different question: the license is not what is asked
+  ["I renewed my license last month, now how do I get a cedula?", CTC, null],
+  ["Na-renew ko na ang lisensya ko. Paano kumuha ng barangay clearance?", BRGY, null],
+  ["My license renewal is done, where do I get an NBI clearance?", NBI, null],
+  ["nag-renew ako sang lisensya, diin ako makakuha sang PSA birth certificate?", PSA_BC, null],
+  ["I already renewed my license. How do I get a business permit?", BP_NEW, null],
   // never held a license, in Filipino and Hiligaynon word order (review round 2)
   ["wala ko pa lisensya, paano magkuha?", LTO_SP, null],
   ["hindi pa ako nagkaroon ng driver's license", LTO_SP, null],
