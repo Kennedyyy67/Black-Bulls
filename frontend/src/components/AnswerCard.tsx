@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Icon, Spinner } from "./Icon";
+import { BarangayPicker } from "./BarangayPicker";
 import { formatDate, formatDistance, hasPin, ILOILO_CENTER, tagTone } from "../lib/format";
 import { NEED_LABEL, suggestProviders } from "../lib/providers";
 import { useToast } from "../lib/toast";
@@ -14,9 +15,17 @@ export interface AnswerData {
 }
 
 /** True once every requirement on the "What to bring" list is ticked. Routing waits for this. */
+/** How many Mandatory items are ticked; Conditional ones ("if applicable") never hold the route back. */
+export function requiredProgress(service: Service, ready: readonly string[] | undefined): { have: number; total: number } {
+  const ticked = new Set(ready ?? []);
+  const required = service.requirements.filter((r) => r.level === "Mandatory");
+  return { have: required.filter((r) => ticked.has(r.label)).length, total: required.length };
+}
+
+/** Every Mandatory requirement is ticked, which unlocks the route. */
 export function checklistDone(service: Service, ready: readonly string[] | undefined): boolean {
-  const have = new Set(ready ?? []);
-  return service.requirements.every((r) => have.has(r.label));
+  const { have, total } = requiredProgress(service, ready);
+  return have === total;
 }
 
 interface Props {
@@ -90,11 +99,7 @@ export function AnswerCard({
   const needsBarangay = isBarangay && !data.barangay;
   const ready = new Set(readyList);
   const done = checklistDone(s, readyList);
-
-  const grouped = useMemo(
-    () => districts.map((d) => ({ district: d, halls: barangayHalls.filter((h) => h.district === d) })),
-    [districts, barangayHalls],
-  );
+  const req = requiredProgress(s, readyList);
 
   const origin: [number, number] = providerFrom?.point ?? (hasPin(office) ? [office.lat, office.lng] : ILOILO_CENTER);
   const originLabel = providerFrom?.label ?? office?.shortName ?? "the LTO office";
@@ -159,30 +164,14 @@ export function AnswerCard({
       {isBarangay && (
         <div className={`ans-brgy ${needsBarangay ? "is-needed" : ""}`}>
           <label htmlFor={`brgy-${s.id}`}>{needsBarangay ? "Which barangay do you live in?" : "Your barangay"}</label>
-          <div className="ans-select">
-            <select
-              id={`brgy-${s.id}`}
-              value={data.barangay?.id ?? ""}
-              onChange={(e) => {
-                const hall = barangayHalls.find((h) => h.id === e.target.value);
-                if (hall) onBarangay(hall);
-              }}
-            >
-              <option value="" disabled>
-                Choose from 180 barangays…
-              </option>
-              {grouped.map((g) => (
-                <optgroup key={g.district} label={g.district}>
-                  {g.halls.map((h) => (
-                    <option key={h.id} value={h.id}>
-                      {h.shortName.replace(/^Brgy\. /, "")}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            <Icon name="chevron-down" size={16} />
-          </div>
+          <BarangayPicker
+            id={`brgy-${s.id}`}
+            halls={barangayHalls}
+            districts={districts}
+            value={data.barangay ?? null}
+            onPick={onBarangay}
+            placeholder={`Choose from ${barangayHalls.length} barangays…`}
+          />
         </div>
       )}
 
@@ -208,7 +197,7 @@ export function AnswerCard({
         <p className="ans-sub">
           What to bring
           <small className={done ? "is-done" : ""}>
-            {done ? "All ready" : `${ready.size} of ${mandatoryFirst.length} ready`}
+            {done ? "Required items ready" : `${req.have} of ${req.total} required ready`}
           </small>
         </p>
         <ul key={nudge} className={nudge > 0 ? "is-nudged" : ""}>
@@ -345,7 +334,7 @@ export function AnswerCard({
             onClick={done ? onRoute : onLocked}
             disabled={needsBarangay || routing}
             aria-disabled={!done || undefined}
-            title={done ? undefined : "Tick everything on the list first"}
+            title={done ? undefined : "Tick the required items first"}
           >
             {routing ? <Spinner /> : <Icon name={done || needsBarangay ? "navigate" : "lock"} size={15} />}
             {needsBarangay ? "Pick your barangay first" : routing ? "Finding route…" : "Route me there"}

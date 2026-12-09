@@ -4,6 +4,7 @@ import { formatDistance, formatDuration, hasPin } from "../../../lib/format";
 import type { Office, RouteResult, TravelMode } from "../../../lib/types";
 import type { AnswerData } from "../../AnswerCard";
 import { guideOffice, isOnline } from "../types";
+import { BarangayPicker } from "../../BarangayPicker";
 
 const MODES: Array<{ mode: TravelMode; label: string; icon: string }> = [
   { mode: "car", label: "Car", icon: "car" },
@@ -14,7 +15,7 @@ const BY: Record<TravelMode, string> = { car: "by car", foot: "on foot", commute
 
 interface Props {
   data: AnswerData;
-  /** every requirement is ticked; the route stays locked until then */
+  /** every Mandatory requirement is ticked; the route stays locked until then */
   done: boolean;
   route: RouteResult | null;
   routing: boolean;
@@ -35,6 +36,7 @@ interface Props {
 /** Step 4: get to the office with GovPath's map, or apply on the portal for online services. */
 export function GoStep({ data, done, route, routing, mode, onMode, onRoute, map, mapsUrl, onToList, halls, districts, onBarangay }: Props) {
   const [lockedTap, setLockedTap] = useState(0);
+  const [changing, setChanging] = useState(false);
   const goRef = useRef<HTMLDivElement>(null);
   // once the route is drawn, bring the map back into view
   useEffect(() => {
@@ -63,38 +65,34 @@ export function GoStep({ data, done, route, routing, mode, onMode, onRoute, map,
     );
   }
 
-  const needsBarangay = s.officeId === "barangay" && !data.barangay;
+  const isBarangay = s.officeId === "barangay";
+  const needsBarangay = isBarangay && !data.barangay;
+  // a barangay picked by mistake can be swapped here; the old route clears with it
+  const place = (
+    <>
+      <Place office={office} fallback={s.officeLabel} onChange={isBarangay ? () => setChanging((c) => !c) : undefined} changing={changing} />
+      {isBarangay && changing && (
+        <div className="guide-brgy-change">
+          <BarangayPicker
+            halls={halls}
+            districts={districts}
+            value={data.barangay ?? null}
+            defaultOpen
+            onPick={(hall) => {
+              setChanging(false);
+              if (hall.id !== data.barangay?.id) onBarangay(hall);
+            }}
+          />
+        </div>
+      )}
+    </>
+  );
   if (needsBarangay) {
     return (
       <div className="guide-brgy">
         <label htmlFor={`guide-brgy-${s.id}`}>Which barangay do you live in?</label>
         <p className="guide-source">GovPath will route you to your own barangay hall.</p>
-        <div className="ans-select">
-          <select
-            id={`guide-brgy-${s.id}`}
-            value=""
-            onChange={(e) => {
-              const hall = halls.find((h) => h.id === e.target.value);
-              if (hall) onBarangay(hall);
-            }}
-          >
-            <option value="" disabled>
-              Choose your barangay…
-            </option>
-            {districts.map((d) => (
-              <optgroup key={d} label={d}>
-                {halls
-                  .filter((h) => h.district === d)
-                  .map((h) => (
-                    <option key={h.id} value={h.id}>
-                      {h.shortName.replace(/^Brgy\. /, "")}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
-          <Icon name="chevron-down" size={16} />
-        </div>
+        <BarangayPicker id={`guide-brgy-${s.id}`} halls={halls} districts={districts} value={null} onPick={onBarangay} />
       </div>
     );
   }
@@ -102,7 +100,7 @@ export function GoStep({ data, done, route, routing, mode, onMode, onRoute, map,
   if (!hasPin(office)) {
     return (
       <>
-        <Place office={office} fallback={s.officeLabel} />
+        {place}
         <p className="guide-plain">
           <Icon name="info" size={16} />
           This office has no map pin yet, so GovPath can't draw a route. Use the address above.
@@ -117,7 +115,7 @@ export function GoStep({ data, done, route, routing, mode, onMode, onRoute, map,
       <div className="guide-map map-wrap">{map}</div>
 
       <div className="guide-go-side">
-        <Place office={office} fallback={s.officeLabel} />
+        {place}
 
         <div className="guide-modes" role="group" aria-label="How are you getting there?">
           {MODES.map((m) => (
@@ -154,7 +152,7 @@ export function GoStep({ data, done, route, routing, mode, onMode, onRoute, map,
 
         {!done && lockedTap > 0 && (
           <p key={lockedTap} className="guide-locked" role="alert">
-            Tick everything in <b>What to bring</b> first.{" "}
+            Tick the required items in <b>What to bring</b> first.{" "}
             <button type="button" onClick={onToList}>
               Go to the list
             </button>
@@ -167,7 +165,15 @@ export function GoStep({ data, done, route, routing, mode, onMode, onRoute, map,
   );
 }
 
-function Place({ office, fallback }: { office: Office | null; fallback: string }) {
+interface PlaceProps {
+  office: Office | null;
+  fallback: string;
+  /** shown for barangay services, to pick a different hall */
+  onChange?: () => void;
+  changing?: boolean;
+}
+
+function Place({ office, fallback, onChange, changing }: PlaceProps) {
   return (
     <div className="guide-place">
       <Icon name="pin" size={18} />
@@ -175,6 +181,11 @@ function Place({ office, fallback }: { office: Office | null; fallback: string }
         <strong>{office?.name ?? fallback}</strong>
         {office?.address && <span>{office.address}</span>}
       </div>
+      {onChange && (
+        <button type="button" className="guide-place-change" aria-expanded={changing} onClick={onChange}>
+          {changing ? "Cancel" : "Change"}
+        </button>
+      )}
     </div>
   );
 }

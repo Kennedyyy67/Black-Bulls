@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { AnswerCard, checklistDone, type AnswerData } from "../components/AnswerCard";
+import { AnswerCard, checklistDone, requiredProgress, type AnswerData } from "../components/AnswerCard";
 import { Icon, Spinner } from "../components/Icon";
 import { LogoMark } from "../components/Logo";
 import { OfficeMap, type MapLayers } from "../components/OfficeMap";
@@ -827,7 +827,7 @@ export default function Dashboard() {
   const [nudge, setNudge] = useState<{ id: string | null; n: number }>({ id: null, n: 0 });
   /** A locked route was tapped: say why, and bring the list into view with its open boxes pulsing. */
   const nudgeChecklist = (msgId: string) => {
-    toast("Please complete the checklist first. Tick everything under “What to bring”, then GovPath will route you there.", "info");
+    toast("Please complete the checklist first. Tick the required items under “What to bring”, then GovPath will route you there.", "info");
     setNudge((x) => ({ id: msgId, n: x.n + 1 }));
     if (!wide) setMapOpen(false);
     requestAnimationFrame(() =>
@@ -1377,9 +1377,7 @@ export default function Dashboard() {
             {[...checklist]
               .sort((a, b) => b.addedAt.localeCompare(a.addedAt))
               .map((item) => {
-                const total = item.service.requirements.length;
-                const have = new Set(item.checked);
-                const n = item.service.requirements.filter((r) => have.has(r.label)).length;
+                const { have: n, total } = requiredProgress(item.service, item.checked);
                 const done = n === total;
                 const where = item.barangayId ? halls.find((h) => h.id === item.barangayId)?.shortName : item.office?.shortName;
                 return (
@@ -1391,7 +1389,7 @@ export default function Dashboard() {
                         <span style={{ width: `${total ? (n / total) * 100 : 100}%` }} className={done ? "is-done" : ""} />
                       </span>
                       <span className="ask-history-meta">
-                        <b className={done ? "is-done" : ""}>{done ? "All ready" : `${n} of ${total} ready`}</b> · Saved{" "}
+                        <b className={done ? "is-done" : ""}>{done ? "Required items ready" : `${n} of ${total} required ready`}</b> · Saved{" "}
                         {formatDate(item.addedAt)}
                       </span>
                     </button>
