@@ -9,7 +9,8 @@ import { HeroSection } from "./HeroSection";
 import { WeatherStrip } from "./WeatherStrip";
 import { ProblemSection } from "./ProblemSection";
 import { FeaturesSection } from "./FeaturesSection";
-import { TrustSection } from "./TrustSection";
+import { AboutSection } from "./AboutSection";
+import { TourSection } from "./TourSection";
 import { WalkthroughSection } from "./WalkthroughSection";
 import { ServiceDirectory } from "./ServiceDirectory";
 import { ClosingSection } from "./ClosingSection";
@@ -18,6 +19,8 @@ import "./landing-sections.css";
 import "./landing-motion.css";
 import "./liquid.css";
 import "./landing-theme.css";
+import "./about.css";
+import "./tour.css";
 
 export default function LandingPage() {
   const { user } = useSession();
@@ -38,7 +41,8 @@ export default function LandingPage() {
           <div className="landing-sections">
             <ProblemSection />
             <FeaturesSection />
-            <TrustSection />
+            <AboutSection />
+            <TourSection />
             <WalkthroughSection />
             <ServiceDirectory />
             <ClosingSection />
