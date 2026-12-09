@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { LogoMark } from "../components/Logo";
+import { Icon } from "../components/Icon";
 import { SignInForm, type SignInMode } from "../components/auth/SignInForm";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
@@ -67,7 +68,7 @@ export default function Auth() {
           GovPath
         </Link>
         <Link to={browse} className="signin-back">
-          ← Back
+          <Icon name="arrow-left" size={17} /> Back
         </Link>
       </header>
 
