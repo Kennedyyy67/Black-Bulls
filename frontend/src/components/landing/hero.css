@@ -806,7 +806,25 @@
   .hero-inner { grid-template-columns: 1fr; padding-bottom: 32px; }
   .hero-notice { flex-direction: column; align-items: flex-start; gap: 2px; }
   .hero-notice-sep { display: none; }
-  .hero-phones { height: auto; }
+  /* under the text: room above, and a soft halo so the phones read as an illustration */
+  .hero-phones {
+    height: auto;
+    margin-top: 20px;
+    padding: 28px 0 12px;
+  }
+  .hero-phones::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -12px;
+    border-radius: 32px;
+    background:
+      radial-gradient(60% 55% at 50% 45%, rgb(45 69 176 / 14%), transparent 75%),
+      linear-gradient(var(--hero-blue-soft), rgb(230 233 248 / 0%));
+  }
+}
+/* small phones: one phone; tablets keep both, side by side */
+@media (max-width: 599px) {
   .phone + .phone { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

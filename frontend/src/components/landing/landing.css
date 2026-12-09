@@ -343,6 +343,7 @@
 }
 .landing-header .logo-word {
   font-family: var(--nav-font);
+  font-size: 22px;
 }
 .landing-header-inner {
   position: relative;
@@ -853,6 +854,22 @@
   }
   .landing-header-actions {
     gap: 8px;
+  }
+}
+/* small Android phones: logo, "Sign in" and "Ask a question" must share 360px */
+@media (max-width: 380px) {
+  .landing-header .logo-mark {
+    width: 34px;
+    height: 34px;
+  }
+  .landing-header .logo-word {
+    font-size: 19px;
+  }
+  .landing-header .nav-link {
+    padding: 8px 6px;
+  }
+  .landing-header .nav-cta {
+    padding: 9px 12px;
   }
 }
 

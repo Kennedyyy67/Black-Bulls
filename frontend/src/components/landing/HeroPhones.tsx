@@ -18,7 +18,8 @@ const ROUTE: Array<[number, number]> = [
 const NEARBY: Array<[number, number]> = [
   [10.718, 122.566], [10.7065, 122.552], [10.699, 122.572], [10.715, 122.55],
 ];
-const PHONE_HEIGHT = 300 * 2.1; // phone width × aspect ratio, in px at scale 1
+const PHONE_WIDTH = 300;
+const PHONE_HEIGHT = PHONE_WIDTH * 2.1; // phone width × aspect ratio, in px at scale 1
 const BACK_PHONE_DROP = 70; // how far the map phone sits below the front phone
 
 function StatusBar() {
@@ -206,12 +207,17 @@ export function HeroPhones() {
   const box = useRef<HTMLDivElement>(null);
   const demo = useHeroDemo(box);
 
-  // Shrink both phones so they always fit the hero's height (full size on mobile).
+  // Size the phones to the hero: on desktop they fill its height; on phones and tablets,
+  // where they sit under the text, they stay well under a screen tall so they read as an illustration.
   useLayoutEffect(() => {
     const node = box.current;
     if (!node) return;
     const fit = () => {
-      const scale = window.innerWidth <= 860 ? 1 : Math.min(1, (node.clientHeight - 10) / (PHONE_HEIGHT + BACK_PHONE_DROP));
+      const w = window.innerWidth;
+      const scale =
+        w > 860
+          ? Math.min(1, (node.clientHeight - 10) / (PHONE_HEIGHT + BACK_PHONE_DROP))
+          : Math.min(1, (window.innerHeight * 0.6) / PHONE_HEIGHT, (w - 140) / PHONE_WIDTH);
       node.style.setProperty("--phone-scale", scale.toFixed(3));
     };
     fit();
