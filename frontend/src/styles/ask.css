@@ -607,7 +607,7 @@ html:has(.ask) .toasts {
   font: 500 12.5px var(--btn);
   animation: ask-fade-in 200ms ease both;
 }
-@media (hover: none), (pointer: coarse) {
+@media (hover: none), (pointer: coarse), (max-width: 599px) {
   .ask-kbd {
     display: none;
   }
