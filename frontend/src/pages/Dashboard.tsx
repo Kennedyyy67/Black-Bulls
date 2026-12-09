@@ -153,10 +153,31 @@ function whenIntroDone(fn: () => void) {
   mo.observe(root, { attributes: true, attributeFilter: ["class"] });
 }
 
-function greeting(): string {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening.";
+/** Greets by the resident's own clock: morning 5–11, afternoon 12–5 pm, evening from 6 pm until 5 am. */
+function greeting(now = new Date()): string {
+  const h = now.getHours();
+  return h >= 5 && h < 12 ? "Good morning." : h >= 12 && h < 18 ? "Good afternoon." : "Good evening.";
 }
+
+/** The greeting, kept current if the page stays open across the hour. */
+function useGreeting(): string {
+  const [text, setText] = useState(() => greeting());
+  useEffect(() => {
+    const id = window.setInterval(() => setText(greeting()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return text;
+}
+
+/** Real questions the placeholder cycles through on the start screen, to show what can be asked. */
+const PLACEHOLDERS = [
+  "Ask about a requirement, fee, or office",
+  "e.g. Pila ang cedula?",
+  "e.g. What do I need for an NBI clearance?",
+  "e.g. Paano kumuha ng barangay clearance?",
+  "e.g. Where do I renew my business permit?",
+];
+const PLACEHOLDER_MS = 3200;
 
 function loadChat(): { msgs: Msg[]; activeId: string | null; lastServiceId: string | null } {
   try {
@@ -845,6 +866,29 @@ export default function Dashboard() {
       : null;
 
   const fresh = !msgs.some((m) => m.role === "user");
+  const hello = useGreeting();
+
+  // the start screen's placeholder cycles through real questions while the box is empty
+  const [hint, setHint] = useState(0);
+  const finePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
+  const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
+  useEffect(() => {
+    if (!fresh || input || calm) return;
+    const id = window.setInterval(() => setHint((h) => (h + 1) % PLACEHOLDERS.length), PLACEHOLDER_MS);
+    return () => window.clearInterval(id);
+  }, [fresh, input, calm]);
+
+  // on a desktop, the cursor waits in the question box once the page is ready
+  useEffect(() => {
+    if (!finePointer || !fresh) return;
+    let live = true;
+    whenIntroDone(() => {
+      if (live) inputRef.current?.focus({ preventScroll: true });
+    });
+    return () => {
+      live = false;
+    };
+  }, [finePointer]); // eslint-disable-line react-hooks/exhaustive-deps
   const questions = msgs.filter((m): m is Extract<Msg, { role: "user" }> => m.role === "user");
 
   // ── the composer is one element: lifted into the start screen's slot, then it glides down to the dock ──
@@ -1019,7 +1063,7 @@ export default function Dashboard() {
         <section className="ask-start" aria-labelledby="ask-greeting" aria-hidden={!fresh}>
           <div className="ask-start-inner">
             <h1 id="ask-greeting">
-              <span>{greeting()}</span>
+              <span>{hello}</span>
               <span>What do you need to get done?</span>
             </h1>
             <div className="ask-slot" ref={slotRef} />
@@ -1185,7 +1229,7 @@ export default function Dashboard() {
             autoComplete="off"
             enterKeyHint="send"
             maxLength={500}
-            placeholder={fresh ? "Ask about a requirement, fee, or office" : "Ask a follow-up"}
+            placeholder={fresh ? PLACEHOLDERS[hint] : "Ask a follow-up"}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
@@ -1193,18 +1237,23 @@ export default function Dashboard() {
           <div className="ask-composer-row">
             <button
               type="button"
-              className={`ask-glass ${start?.kind === "gps" ? "is-on" : ""}`}
+              className={`ask-tool ${start?.kind === "gps" ? "is-on" : ""}`}
               onClick={() => void useMyLocation()}
               aria-pressed={start?.kind === "gps"}
             >
               {locating ? <Spinner /> : <Icon name="locate" size={15} />}
-              <span>{start?.kind === "gps" ? "Near me" : "Location"}</span>
+              <span>{start?.kind === "gps" ? "Near me" : "Use my location"}</span>
             </button>
-            <button type="button" className={`ask-glass ${mapOpen ? "is-on" : ""}`} onClick={() => (mapOpen ? setMapOpen(false) : openMap())}>
+            <button type="button" className={`ask-tool ${mapOpen ? "is-on" : ""}`} onClick={() => (mapOpen ? setMapOpen(false) : openMap())}>
               <Icon name="map" size={15} />
               <span>Map</span>
             </button>
             <span className="ask-bar-sp" />
+            {input.trim() && !busy && (
+              <span className="ask-kbd" aria-hidden="true">
+                Enter to send
+              </span>
+            )}
             <button type="submit" className="ask-send" aria-label="Send" disabled={busy || !input.trim()}>
               {busy ? <Spinner /> : <Icon name="arrow-up" size={18} strokeWidth={2.4} />}
             </button>
