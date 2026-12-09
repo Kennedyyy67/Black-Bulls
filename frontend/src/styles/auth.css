@@ -210,9 +210,6 @@
   gap: 14px;
   text-align: center;
 }
-.auth-intro .logo-mark {
-  border-radius: 9px;
-}
 .auth-intro h1 {
   font-family: var(--display);
   font-size: 22px;

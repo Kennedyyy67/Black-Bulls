@@ -261,16 +261,7 @@ html:has(.ask) .toasts {
   letter-spacing: -0.01em;
   text-decoration: none;
 }
-.ask-logo b {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: #fff;
-  font: 800 12px var(--display);
-}
+
 .ask-new {
   opacity: 0;
   pointer-events: none;
@@ -665,12 +656,7 @@ html:has(.ask) .toasts {
   inset: 0;
 }
 .ask-avatar {
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: var(--accent);
-  color: #fff;
-  font: 800 11px var(--display);
+  display: block;
 }
 .ask-mark {
   display: grid;

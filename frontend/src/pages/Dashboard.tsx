@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AnswerCard, checklistDone, type AnswerData } from "../components/AnswerCard";
 import { Icon, Spinner } from "../components/Icon";
+import { LogoMark } from "../components/Logo";
 import { OfficeMap, type MapLayers } from "../components/OfficeMap";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { GuideChooser, GuideResume, GuideSheet, GUIDE_STEPS, guideOffice, type AnswerView, type GuideProgress } from "../components/guide";
@@ -228,7 +229,7 @@ function BotHead({ fresh, note }: { fresh?: boolean; note: string }) {
     <div className={`ask-who ${fresh ? "is-arriving" : ""}`}>
       <span className="ask-ic">
         <RouteMark />
-        <span className="ask-avatar">GP</span>
+        <LogoMark size={30} className="ask-avatar" />
       </span>
       <span className="ask-status">
         <span className="ask-line">
@@ -983,7 +984,7 @@ export default function Dashboard() {
           <Icon name="menu" size={20} />
         </button>
         <Link to="/" className="ask-logo" aria-label="GovPath home">
-          <b>GP</b>
+          <LogoMark size={32} />
           <span>GovPath</span>
         </Link>
         <button type="button" className="ask-glass ask-new" onClick={newQuestion} tabIndex={fresh ? -1 : 0} aria-hidden={fresh}>
@@ -1224,7 +1225,7 @@ export default function Dashboard() {
       <aside id="ask-drawer" className={`ask-drawer ${drawerOpen ? "is-open" : ""}`} aria-label="Menu and conversation" aria-hidden={!drawerOpen}>
         <div className="ask-drawer-top">
           <Link to="/" className="ask-logo" tabIndex={drawerOpen ? 0 : -1}>
-            <b>GP</b>
+            <LogoMark size={32} />
             <span>GovPath</span>
           </Link>
           <button type="button" className="ask-icon" aria-label="Close menu" onClick={() => setDrawerOpen(false)} tabIndex={drawerOpen ? 0 : -1}>

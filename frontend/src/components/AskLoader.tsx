@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from "react";
+import { LogoMark } from "./Logo";
 import "../styles/ask-loader.css";
 
 const JEEP = "/images/philippine-jeepney.webp";
@@ -47,7 +48,7 @@ export function AskLoader({ onDone }: { onDone: () => void }) {
     <div className={`ask-loader ${leaving ? "is-leaving" : ""}`} role="status" aria-label="Opening Ask GovPath">
       <div className="ask-loader-inner">
         <div className="ask-loader-logo" aria-hidden="true">
-          <b>GP</b>
+          <LogoMark size={56} />
           <span>GovPath</span>
         </div>
         <div className="ask-loader-road" aria-hidden="true">
