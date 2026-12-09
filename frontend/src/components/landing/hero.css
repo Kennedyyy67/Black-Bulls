@@ -306,16 +306,7 @@
   gap: 8px;
   font: 700 15px var(--hero-display);
 }
-.phone-logo b {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--hero-blue);
-  color: #fff;
-  font-size: 10px;
-}
+
 .phone-lang {
   padding: 3px 7px;
   border: 1px solid var(--hero-line);
@@ -574,6 +565,207 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 2px 8px rgb(20 27 60 / 40%);
+}
+
+/* =========================================================
+   Phone demo: someone asks, ticks the list, and gets routed
+   (driven by useHeroDemo.ts)
+   ========================================================= */
+.phone-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: auto 0;
+  text-align: center;
+}
+.phone-empty strong {
+  font: 800 19px / 1.2 var(--hero-display);
+  letter-spacing: -0.01em;
+}
+.phone-empty span {
+  color: var(--hero-muted);
+  font-size: 12px;
+}
+.phone-dots {
+  align-self: flex-start;
+  display: flex;
+  gap: 4px;
+  padding: 11px 13px;
+  border: 1px solid var(--hero-line);
+  border-radius: 14px 14px 14px 4px;
+  background: #fff;
+}
+.phone-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hero-muted);
+  animation: phone-dot 1s ease-in-out infinite;
+}
+.phone-dots i:nth-child(2) { animation-delay: 150ms; }
+.phone-dots i:nth-child(3) { animation-delay: 300ms; }
+
+/* question box with a send button */
+.phone-follow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+}
+.phone-follow > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.phone-follow.has-text {
+  color: var(--hero-ink);
+}
+.phone-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 14px;
+  margin-left: 1px;
+  vertical-align: -2px;
+  background: var(--hero-blue);
+  animation: phone-caret 1s steps(1) infinite;
+}
+.phone-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #C7CDE2;
+  color: #fff;
+  font: 700 13px var(--ios-font);
+  transition: background-color 200ms;
+}
+.phone-send.is-on {
+  background: var(--hero-blue);
+}
+
+/* the route stays locked until every requirement is ticked, as in the app */
+.phone-go {
+  transition: background-color 250ms, color 250ms, transform 160ms var(--ios-press);
+}
+.phone-go.is-locked {
+  background: #C7CDE2;
+  color: #4B5374;
+}
+.phone-go.is-pressed {
+  transform: scale(0.96);
+}
+.phone-list i {
+  border: 1.5px solid transparent;
+  transition: background-color 200ms, color 200ms, border-color 200ms;
+}
+.phone-list i:not(.is-on) {
+  border-color: #C3C9DC;
+  background: transparent;
+  color: transparent;
+}
+.phone-list i.is-on {
+  animation: phone-tick 320ms var(--hero-ease);
+}
+
+/* the touch indicator */
+.phone-finger {
+  position: absolute;
+  z-index: 850;
+  left: 50%;
+  top: 70%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 2px solid rgb(255 255 255 / 90%);
+  border-radius: 50%;
+  background: rgb(20 27 60 / 22%);
+  box-shadow: 0 4px 14px rgb(20 27 60 / 30%);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    left 650ms cubic-bezier(0.65, 0, 0.25, 1),
+    top 650ms cubic-bezier(0.65, 0, 0.25, 1),
+    opacity 250ms,
+    transform 250ms var(--hero-ease);
+}
+.phone-finger.is-on {
+  opacity: 1;
+  transform: none;
+}
+.phone-tap {
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--hero-blue);
+  border-radius: 50%;
+  animation: phone-tap 520ms ease-out forwards;
+}
+
+/* the map phone draws the route once "Route me there" is tapped */
+.hero-route-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.phone-map.is-routed .hero-route-line {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1.5s var(--hero-ease);
+}
+.phone-map:not(.is-routed) .hero-pin-you,
+.phone-map:not(.is-routed) .hero-pin-dest {
+  opacity: 0;
+}
+.hero-pin-you,
+.hero-pin-dest {
+  transition: opacity 300ms 200ms;
+}
+.phone-sheet {
+  transition: transform 520ms var(--hero-ease);
+}
+.phone-map:not(.is-routed) .phone-sheet {
+  transform: translateY(110%);
+  transition-duration: 0ms;
+}
+
+/* the loop fades the front screen out before it starts again */
+.phone .phone-body,
+.phone .phone-cta {
+  transition: opacity 400ms;
+}
+.hero-phones.is-fading .phone:first-child .phone-body,
+.hero-phones.is-fading .phone:first-child .phone-cta {
+  opacity: 0;
+}
+
+.phone-rise {
+  animation: phone-rise 420ms var(--hero-ease) both;
+}
+@keyframes phone-rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes phone-dot {
+  0%, 60%, 100% { opacity: 0.35; transform: none; }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+@keyframes phone-caret {
+  50% { opacity: 0; }
+}
+@keyframes phone-tick {
+  50% { transform: scale(1.25); }
+}
+@keyframes phone-tap {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-rise,
+  .phone-dots i,
+  .phone-caret,
+  .phone-list i.is-on {
+    animation: none;
+  }
 }
 
 /* =========================================================
