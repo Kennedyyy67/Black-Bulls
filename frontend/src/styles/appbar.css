@@ -1,0 +1,256 @@
+/* The top bar on the app pages (checklist, admin, 404). Matches the Ask page's bar:
+   light pill links, an indigo count badge, a round account button. */
+
+.gp-bar {
+  --ink: #141b3c;
+  --muted: #4b5374;
+  --faint: #6b7290;
+  --line: #dde1ee;
+  --line-soft: #e8ebf4;
+  --accent: #2d45b0;
+  --accent-hover: #22368c;
+  --accent-soft: #e6e9f8;
+  --hover: #eff1fa;
+  --display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --btn: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line-soft);
+  background: rgb(246 247 251 / 94%);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  color: var(--ink);
+}
+.gp-bar :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.gp-bar-sp {
+  flex: 1;
+}
+.gp-bar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font: 700 20px var(--display);
+  text-decoration: none;
+}
+.gp-bar-nav {
+  display: flex;
+  gap: 6px;
+}
+
+/* pill links, like the Ask page's Map and Checklist buttons */
+.gp-bar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgb(20 27 60 / 9%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 60%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%), 0 1px 2px rgb(20 27 60 / 5%);
+  color: var(--ink);
+  font: 600 15px var(--btn);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease);
+}
+.gp-bar-link:hover {
+  background: #fff;
+}
+.gp-bar-link:active {
+  transform: scale(0.97);
+}
+.gp-bar-link.is-on {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: none;
+}
+.gp-bar-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: 700 12px var(--btn);
+}
+.gp-bar-signin {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: 650 15px var(--btn);
+  text-decoration: none;
+  transition: background-color 150ms ease, transform 160ms var(--ease);
+}
+.gp-bar-signin:hover {
+  background: var(--accent-hover);
+}
+.gp-bar-signin:active {
+  transform: scale(0.97);
+}
+
+/* ---------- account ---------- */
+.gp-account {
+  position: relative;
+  margin-left: 6px;
+}
+.gp-account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px 0 4px;
+  border: 1px solid rgb(20 27 60 / 9%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 60%);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.gp-account-btn:hover,
+.gp-account-btn[aria-expanded="true"] {
+  background: #fff;
+}
+.gp-account-btn svg {
+  transition: transform 200ms var(--ease);
+}
+.gp-account-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.gp-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: 700 15px var(--display);
+}
+.gp-avatar-lg {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  font-size: 17px;
+}
+.gp-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 270px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 22px 44px -20px rgb(20 27 60 / 35%);
+  transform-origin: top right;
+  animation: gp-menu-in 160ms var(--ease) both;
+}
+@keyframes gp-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.gp-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+  padding: 10px 10px 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.gp-menu-head > span:last-child {
+  min-width: 0;
+}
+.gp-menu-head small {
+  display: block;
+  color: var(--faint);
+  font: 600 13px var(--btn);
+}
+.gp-menu-head strong {
+  display: block;
+  overflow: hidden;
+  font: 600 15.5px var(--btn);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gp-menu-head em {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 700 12px var(--btn);
+  font-style: normal;
+}
+.gp-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: 600 15.5px var(--btn);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.gp-menu-item:hover {
+  background: var(--hover);
+}
+.gp-menu-item .gp-bar-count {
+  margin-left: auto;
+}
+.gp-menu-phone {
+  display: none;
+}
+
+/* ---------- phones: the pages move into the account menu ---------- */
+@media (max-width: 639px) {
+  .gp-bar {
+    padding: 0 14px;
+  }
+  .gp-bar-nav {
+    display: none;
+  }
+  .gp-menu-phone {
+    display: flex;
+  }
+  .gp-bar > .gp-bar-link span {
+    display: none;
+  }
+  .gp-bar > .gp-bar-link {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-menu {
+    animation: none;
+  }
+}
