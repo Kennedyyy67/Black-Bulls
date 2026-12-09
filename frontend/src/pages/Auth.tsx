@@ -1,12 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { LogoMark } from "../components/Logo";
-import { Icon, Spinner } from "../components/Icon";
-import { api, ApiError } from "../lib/api";
+import { SignInForm, type SignInMode } from "../components/auth/SignInForm";
+import { api } from "../lib/api";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
-
-type Tab = "signup" | "login";
 
 /** only allow same-site relative redirects */
 function safeNext(raw: string | null): string {
@@ -14,234 +12,86 @@ function safeNext(raw: string | null): string {
   return raw;
 }
 
+/** The sign-in page: one card, nothing else. Reached from the Sign in buttons, so it opens on Log in. */
 export default function Auth() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const { user, ready, login, signup, setChecklist } = useSession();
-  const [tab, setTab] = useState<Tab>(params.get("tab") === "login" ? "login" : "signup");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPw, setShowPw] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ text: string; field?: string } | null>(null);
+  const { user, ready, setChecklist } = useSession();
   const [saveTitle, setSaveTitle] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
 
   const next = safeNext(params.get("next"));
   const saveId = params.get("save");
   const barangayId = params.get("barangay");
+  // a save link means a first visit is likely; the Sign in button means someone coming back
+  const mode: SignInMode = params.get("tab") === "signup" || (saveId && params.get("tab") !== "login") ? "signup" : "login";
+  // pages that need an account would only bounce back here
+  const browse = next === "/checklist" || next === "/admin" ? "/ask" : next;
 
   useEffect(() => {
     if (!saveId) return;
     api
       .service(saveId)
-      .then(({ service }) => setSaveTitle(service.title))
+      .then(({ service }) => setSaveTitle(service.shortTitle ?? service.title))
       .catch(() => setSaveTitle(null));
   }, [saveId]);
 
   // already signed in → nothing to do here
   useEffect(() => {
-    if (ready && user && !busy) navigate(next, { replace: true });
-  }, [ready, user, busy, navigate, next]);
+    if (ready && user && !leaving) navigate(next, { replace: true });
+  }, [ready, user, leaving, navigate, next]);
 
-  const switchTab = (t: Tab) => {
-    setTab(t);
-    setError(null);
-  };
-
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
-      setError({ text: "Enter a valid email address.", field: "email" });
-      return;
-    }
-    if (tab === "signup" && password.length < 8) {
-      setError({ text: "Use at least 8 characters for your password.", field: "password" });
-      return;
-    }
-    if (!password) {
-      setError({ text: "Enter your password.", field: "password" });
-      return;
-    }
-    setBusy(true);
-    try {
-      const u = tab === "signup" ? await signup(email, password) : await login(email, password);
-      if (saveId) {
+  async function onSuccess(m: SignInMode, email: string) {
+    setLeaving(true);
+    if (saveId) {
+      // signed in either way; a failed save is reported, not a reason to stay here
+      try {
         const { items } = await api.saveToChecklist(saveId, barangayId);
         setChecklist(items);
         toast(`Saved to your checklist${saveTitle ? `: ${saveTitle}` : ""}.`, "ok");
-      } else {
-        toast(tab === "signup" ? "Account created. Your checklist will follow you across visits." : `Welcome back, ${u.email}.`, "ok");
+      } catch {
+        toast("You're logged in, but the checklist didn't save. Tap Save again.", "error");
       }
-      navigate(next, { replace: true });
-    } catch (err) {
-      const e2 = err as ApiError;
-      setError({ text: e2.message, field: e2.field });
-      setBusy(false);
+    } else {
+      toast(m === "signup" ? "Account made. Your checklist will be here next time." : `Welcome back, ${email}.`, "ok");
     }
+    navigate(next, { replace: true });
   }
 
-  const submitLabel = tab === "signup" ? "Create account" : "Log in";
-
   return (
-    <div className="auth-page">
-      <header className="auth-header">
-        <Link to="/" className="back-link">
-          ← Back to GovPath
+    <div className="signin-page">
+      <header className="signin-top">
+        <Link to="/" className="signin-brand" aria-label="GovPath home">
+          <LogoMark size={34} />
+          GovPath
+        </Link>
+        <Link to={browse} className="signin-back">
+          ← Back
         </Link>
       </header>
 
-      <div className="auth-stage">
-        <aside className="auth-aside" aria-label="What an account adds">
-          <div className="auth-route-deco" aria-hidden="true">
-            <span className="auth-route-pin auth-route-start">
-              <Icon name="locate" size={16} />
-            </span>
-            <span className="auth-route-line">
-              <span className="auth-route-marker" />
-            </span>
-            <span className="auth-route-pin auth-route-end">
-              <Icon name="pin" size={16} />
-            </span>
-          </div>
-
-          <span className="eyebrow">Optional account</span>
-          <h2>Everything works without signing in.</h2>
-          <p className="auth-aside-lead">An account only adds two things, so your next trip to the city hall picks up where you left off.</p>
-
-          <ul className="auth-benefits">
-            <li>
-              <span className="icon-circle icon-circle-sm">
-                <Icon name="list" size={18} />
-              </span>
-              <span>
-                <strong>A saved checklist</strong>
-                Tick off each document as you gather it — it's still there on your next visit, on any device.
-              </span>
-            </li>
-            <li>
-              <span className="icon-circle icon-circle-sm">
-                <Icon name="shield" size={18} />
-              </span>
-              <span>
-                <strong>Admin access for office staff</strong>
-                Keep addresses, map pins and verification dates current for every resident.
-              </span>
-            </li>
-          </ul>
-
-          <div className="auth-free">
-            <span className="auth-free-label">Always free, no account:</span>
-            <div className="auth-free-tags">
-              <span className="tag tag-muted">Cited answers</span>
-              <span className="tag tag-muted">Office map</span>
-              <span className="tag tag-muted">GPS routing</span>
-              <span className="tag tag-muted">English · Filipino · Hiligaynon</span>
-            </div>
-          </div>
-        </aside>
-
-        <div className="auth-card">
-          <div className="auth-intro">
-            <LogoMark size={40} />
-            <div>
-              <h1>Save your progress</h1>
-              <p>Optional — GovPath answers questions, shows the map, and routes you without an account.</p>
-            </div>
-          </div>
-
-          {saveId && (
-            <div className="notice notice-accent">
-              <Icon name="bookmark" size={16} />
-              <span>
-                {tab === "signup" ? "Create an account" : "Log in"} to save
-                {saveTitle ? <strong> {saveTitle}</strong> : " this service"} to your checklist.
-              </span>
-            </div>
-          )}
-
-          <div className="tabs" role="tablist" aria-label="Account">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "signup"}
-              className={`tab ${tab === "signup" ? "tab-active" : ""}`}
-              onClick={() => switchTab("signup")}
-            >
-              Sign up
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "login"}
-              className={`tab ${tab === "login" ? "tab-active" : ""}`}
-              onClick={() => switchTab("login")}
-            >
-              Log in
-            </button>
-          </div>
-
-          <form className="auth-form" onSubmit={onSubmit} noValidate>
-            <div className="field">
-              <label htmlFor="auth-email">Email</label>
-              <input
-                id="auth-email"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                placeholder="juan.delacruz@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                aria-invalid={error?.field === "email"}
-                aria-describedby={error?.field === "email" ? "auth-error" : undefined}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="auth-pass">Password</label>
-              <div className="input-affix">
-                <input
-                  id="auth-pass"
-                  type={showPw ? "text" : "password"}
-                  autoComplete={tab === "signup" ? "new-password" : "current-password"}
-                  placeholder="At least 8 characters"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  aria-invalid={error?.field === "password"}
-                  aria-describedby={error?.field === "password" ? "auth-error" : undefined}
-                />
-                <button type="button" className="affix-btn" onClick={() => setShowPw((s) => !s)}>
-                  {showPw ? "Hide" : "Show"}
-                </button>
-              </div>
-            </div>
-            {error && (
-              <div id="auth-error" className="form-error" role="alert">
-                <Icon name="alert" size={15} />
-                {error.text}
-              </div>
-            )}
-            <button type="submit" className="btn-primary btn-block" disabled={busy}>
-              {busy ? <Spinner /> : null}
-              {busy ? (tab === "signup" ? "Creating account…" : "Logging in…") : submitLabel}
-            </button>
-          </form>
-
-          <div className="divider">
-            <span />
-            or
-            <span />
-          </div>
-
-          <Link to={next === "/checklist" || next === "/admin" ? "/ask" : next} className="btn-outline btn-block">
-            Continue without an account →
+      <main className="signin-stage">
+        <div className="signin-card">
+          <SignInForm
+            initialMode={mode}
+            autoFocus={window.matchMedia("(hover: hover) and (pointer: fine)").matches}
+            title={{
+              signup: saveTitle ? `Save ${saveTitle}` : "Save your checklist",
+              login: "Welcome back",
+            }}
+            lead={{
+              signup: "Keep your ticked documents for your next visit, on any phone or computer.",
+              login: "Log in to see your saved checklist.",
+            }}
+            submitLabel={saveId ? { signup: "Create account and save", login: "Log in and save" } : undefined}
+            onSuccess={onSuccess}
+          />
+          <Link to={browse} className="signin-later">
+            Not now, keep browsing
           </Link>
-          <p className="auth-fineprint">
-            Full Q&amp;A, office map and GPS routing work the same either way. An account only adds a saved checklist across
-            visits and admin access to office data.
-          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

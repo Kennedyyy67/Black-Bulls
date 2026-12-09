@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AnswerCard, checklistDone, requiredProgress, type AnswerData } from "../components/AnswerCard";
+import { SignInSheet } from "../components/auth/SignInSheet";
 import { Icon, Spinner } from "../components/Icon";
 import { LogoMark } from "../components/Logo";
 import { OfficeMap, type MapLayers } from "../components/OfficeMap";
@@ -280,7 +281,6 @@ function Stream({ text, fresh }: { text: string; fresh?: boolean }) {
 export default function Dashboard() {
   const { user, ready, checklist, setChecklist, logout } = useSession();
   const toast = useToast();
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const wide = useMediaQuery("(min-width: 900px)");
 
@@ -665,14 +665,18 @@ export default function Dashboard() {
   }, [livePos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── checklist ──
+  // signed out: Save opens the sign-in sheet over the answer, then saves once signed in
+  const [signInFor, setSignInFor] = useState<{ data: AnswerData; ready: string[] } | null>(null);
+  const closeSignIn = useCallback(() => setSignInFor(null), []);
   const save = async (data: AnswerData, ready: string[] = []) => {
-    const id = data.service.id;
     if (!user) {
-      const qs = new URLSearchParams({ next: "/ask", save: id });
-      if (data.barangay) qs.set("barangay", data.barangay.id);
-      navigate(`/auth?${qs.toString()}`);
+      setSignInFor({ data, ready });
       return;
     }
+    await persist(data, ready);
+  };
+  const persist = async (data: AnswerData, ready: string[]) => {
+    const id = data.service.id;
     if (savedIds.has(id)) {
       setHistoryOpen(true);
       return;
@@ -1698,6 +1702,22 @@ export default function Dashboard() {
           onClose={closeGuide}
         />
       )}
+
+      {signInFor && (() => {
+        const p = requiredProgress(signInFor.data.service, signInFor.ready);
+        return (
+          <SignInSheet
+            title={`${signInFor.data.service.shortTitle} checklist`}
+            progress={p.total ? `${p.have} of ${p.total} required ready` : undefined}
+            onClose={closeSignIn}
+            onSignedIn={async () => {
+              const { data, ready } = signInFor;
+              setSignInFor(null);
+              await persist(data, ready);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }
