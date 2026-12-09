@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { useSession } from "../../lib/session";
-import { LanguageProvider } from "../../lib/i18n";
 import { useScrollReveal } from "../../lib/useScrollReveal";
 import { TopBar } from "./TopBar";
 import { LandingHeader } from "./LandingHeader";
@@ -29,7 +28,7 @@ export default function LandingPage() {
   useScrollReveal(main);
 
   return (
-    <LanguageProvider>
+    <>
       <div className="landing" id="top">
         <div className="scroll-progress" aria-hidden="true" />
         <TopBar />
@@ -50,6 +49,6 @@ export default function LandingPage() {
         </main>
         <LandingFooter signedIn={signedIn} />
       </div>
-    </LanguageProvider>
+    </>
   );
 }

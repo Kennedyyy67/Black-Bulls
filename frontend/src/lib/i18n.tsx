@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type UiLanguage = "en" | "fil" | "hil";
 
@@ -133,15 +133,35 @@ interface LanguageContextValue {
   t: (key: UiStringKey) => string;
 }
 
+const LANG_KEY = "gp_lang";
+
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<UiLanguage>("en");
+  const [language, setLanguageState] = useState<UiLanguage>(() => {
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      return UI_LANGUAGES.some((l) => l.id === saved) ? (saved as UiLanguage) : "en";
+    } catch {
+      return "en";
+    }
+  });
+  const setLanguage = useCallback((next: UiLanguage) => {
+    setLanguageState(next);
+    try {
+      localStorage.setItem(LANG_KEY, next);
+    } catch {
+      /* private mode: keep it for this visit */
+    }
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
   const value = useMemo<LanguageContextValue>(() => ({
     language,
     setLanguage,
     t: (key) => STRINGS[key][language],
-  }), [language]);
+  }), [language, setLanguage]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
