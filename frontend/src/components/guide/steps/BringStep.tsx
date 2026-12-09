@@ -45,9 +45,11 @@ export function BringStep({ data, ready, onToggle, nudge, onAsk }: Props) {
         })}
       </ul>
       <p className={`guide-count ${done ? "is-done" : ""}`} aria-live="polite">
-        {done
+        {req.total === 0
+          ? "None of these is required for everyone. Tick the ones that apply to you."
+          : done
           ? "Required items ready. The route is unlocked."
-          : `${req.have} of ${req.total} required ready. Conditional items only apply to some people.`}
+          : `${req.have} of ${req.total} required ready.${req.total < list.length ? " Conditional items only apply to some people." : ""}`}
       </p>
     </>
   );

@@ -197,7 +197,7 @@ export function AnswerCard({
         <p className="ans-sub">
           What to bring
           <small className={done ? "is-done" : ""}>
-            {done ? "Required items ready" : `${req.have} of ${req.total} required ready`}
+            {req.total === 0 ? "Bring what applies to you" : done ? "Required items ready" : `${req.have} of ${req.total} required ready`}
           </small>
         </p>
         <ul key={nudge} className={nudge > 0 ? "is-nudged" : ""}>
