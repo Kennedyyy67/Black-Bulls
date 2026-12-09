@@ -44,17 +44,7 @@
   letter-spacing: -0.02em;
   animation: ask-loader-in 420ms var(--ease) both;
 }
-.ask-loader-logo b {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 19px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%);
-}
+
 
 /* the progress bar is a road; the jeep rides the front edge of the fill */
 .ask-loader-road {

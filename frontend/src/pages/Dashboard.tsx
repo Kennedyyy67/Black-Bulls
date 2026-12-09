@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { AnswerCard, checklistDone, type AnswerData } from "../components/AnswerCard";
+import { Link, useSearchParams } from "react-router-dom";
+import { AnswerCard, checklistDone, requiredProgress, type AnswerData } from "../components/AnswerCard";
+import { SignInSheet } from "../components/auth/SignInSheet";
+import { ChatSettings } from "../components/ChatSettings";
 import { Icon, Spinner } from "../components/Icon";
+import { LogoMark } from "../components/Logo";
 import { OfficeMap, type MapLayers } from "../components/OfficeMap";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { GuideChooser, GuideResume, GuideSheet, GUIDE_STEPS, guideOffice, type AnswerView, type GuideProgress } from "../components/guide";
@@ -21,6 +24,8 @@ import { NEED_LABEL, suggestProviders } from "../lib/providers";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
+import { motionReduced, useChatSettings } from "../lib/chatSettings";
+import { useChatText } from "../lib/chatStrings";
 import type { ChecklistItem, Language, Office, RouteResult, TravelMode } from "../lib/types";
 import "../styles/ask.css";
 
@@ -127,7 +132,7 @@ const CHAT_KEY = "gp_chat_v1";
 const BRGY_KEY = "gp_barangay";
 const uid = () => Math.random().toString(36).slice(2, 10);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduceMotion = motionReduced;
 
 /** Waits until every status line has shown and the mark's loop is done; returns how long the reply took, in seconds. */
 async function settle(t0: number, lines: readonly string[]): Promise<number> {
@@ -152,10 +157,31 @@ function whenIntroDone(fn: () => void) {
   mo.observe(root, { attributes: true, attributeFilter: ["class"] });
 }
 
-function greeting(): string {
-  const h = new Date().getHours();
-  return h < 12 ? "Good morning." : h < 18 ? "Good afternoon." : "Good evening.";
+/** Greets by the resident's own clock: morning 5–11, afternoon 12–5 pm, evening from 6 pm until 5 am. */
+function greeting(now = new Date()): "morning" | "afternoon" | "evening" {
+  const h = now.getHours();
+  return h >= 5 && h < 12 ? "morning" : h >= 12 && h < 18 ? "afternoon" : "evening";
 }
+
+/** The greeting, kept current if the page stays open across the hour. */
+function useGreeting() {
+  const [text, setText] = useState(() => greeting());
+  useEffect(() => {
+    const id = window.setInterval(() => setText(greeting()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return text;
+}
+
+/** Real questions the placeholder cycles through on the start screen, to show what can be asked. */
+const PLACEHOLDERS = [
+  "Ask about a requirement, fee, or office",
+  "e.g. Pila ang cedula?",
+  "e.g. What do I need for an NBI clearance?",
+  "e.g. Paano kumuha ng barangay clearance?",
+  "e.g. Where do I renew my business permit?",
+];
+const PLACEHOLDER_MS = 3200;
 
 function loadChat(): { msgs: Msg[]; activeId: string | null; lastServiceId: string | null } {
   try {
@@ -228,7 +254,7 @@ function BotHead({ fresh, note }: { fresh?: boolean; note: string }) {
     <div className={`ask-who ${fresh ? "is-arriving" : ""}`}>
       <span className="ask-ic">
         <RouteMark />
-        <span className="ask-avatar">GP</span>
+        <LogoMark size={30} className="ask-avatar" />
       </span>
       <span className="ask-status">
         <span className="ask-line">
@@ -258,7 +284,10 @@ function Stream({ text, fresh }: { text: string; fresh?: boolean }) {
 export default function Dashboard() {
   const { user, ready, checklist, setChecklist, logout } = useSession();
   const toast = useToast();
-  const navigate = useNavigate();
+  const tx = useChatText();
+  const { settings, update: updateSettings } = useChatSettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const gearRef = useRef<HTMLButtonElement>(null);
   const [params, setParams] = useSearchParams();
   const wide = useMediaQuery("(min-width: 900px)");
 
@@ -643,14 +672,18 @@ export default function Dashboard() {
   }, [livePos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── checklist ──
+  // signed out: Save opens the sign-in sheet over the answer, then saves once signed in
+  const [signInFor, setSignInFor] = useState<{ data: AnswerData; ready: string[] } | null>(null);
+  const closeSignIn = useCallback(() => setSignInFor(null), []);
   const save = async (data: AnswerData, ready: string[] = []) => {
-    const id = data.service.id;
     if (!user) {
-      const qs = new URLSearchParams({ next: "/ask", save: id });
-      if (data.barangay) qs.set("barangay", data.barangay.id);
-      navigate(`/auth?${qs.toString()}`);
+      setSignInFor({ data, ready });
       return;
     }
+    await persist(data, ready);
+  };
+  const persist = async (data: AnswerData, ready: string[]) => {
+    const id = data.service.id;
     if (savedIds.has(id)) {
       setHistoryOpen(true);
       return;
@@ -805,7 +838,7 @@ export default function Dashboard() {
   const [nudge, setNudge] = useState<{ id: string | null; n: number }>({ id: null, n: 0 });
   /** A locked route was tapped: say why, and bring the list into view with its open boxes pulsing. */
   const nudgeChecklist = (msgId: string) => {
-    toast("Please complete the checklist first. Tick everything under “What to bring”, then GovPath will route you there.", "info");
+    toast("Please complete the checklist first. Tick the required items under “What to bring”, then GovPath will route you there.", "info");
     setNudge((x) => ({ id: msgId, n: x.n + 1 }));
     if (!wide) setMapOpen(false);
     requestAnimationFrame(() =>
@@ -844,6 +877,29 @@ export default function Dashboard() {
       : null;
 
   const fresh = !msgs.some((m) => m.role === "user");
+  const hello = useGreeting();
+
+  // the start screen's placeholder cycles through real questions while the box is empty
+  const [hint, setHint] = useState(0);
+  const finePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
+  const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
+  useEffect(() => {
+    if (!fresh || input || calm) return;
+    const id = window.setInterval(() => setHint((h) => (h + 1) % PLACEHOLDERS.length), PLACEHOLDER_MS);
+    return () => window.clearInterval(id);
+  }, [fresh, input, calm]);
+
+  // on a desktop, the cursor waits in the question box once the page is ready
+  useEffect(() => {
+    if (!finePointer || !fresh) return;
+    let live = true;
+    whenIntroDone(() => {
+      if (live) inputRef.current?.focus({ preventScroll: true });
+    });
+    return () => {
+      live = false;
+    };
+  }, [finePointer]); // eslint-disable-line react-hooks/exhaustive-deps
   const questions = msgs.filter((m): m is Extract<Msg, { role: "user" }> => m.role === "user");
 
   // ── the composer is one element: lifted into the start screen's slot, then it glides down to the dock ──
@@ -949,6 +1005,11 @@ export default function Dashboard() {
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
+  const closeSettings = () => {
+    setSettingsOpen(false);
+    requestAnimationFrame(() => gearRef.current?.focus());
+  };
+
   const jumpTo = (id: string) => {
     setDrawerOpen(false);
     document.getElementById(`m-${id}`)?.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
@@ -970,7 +1031,7 @@ export default function Dashboard() {
         Skip to the question box
       </a>
 
-      <header className={`ask-bar ${scrolled ? "is-scrolled" : ""}`} inert={overlay}>
+      <header className={`ask-bar ${scrolled ? "is-scrolled" : ""}`} inert={overlay || settingsOpen}>
         <button
           ref={menuBtnRef}
           type="button"
@@ -983,17 +1044,17 @@ export default function Dashboard() {
           <Icon name="menu" size={20} />
         </button>
         <Link to="/" className="ask-logo" aria-label="GovPath home">
-          <b>GP</b>
+          <LogoMark size={32} />
           <span>GovPath</span>
         </Link>
         <button type="button" className="ask-glass ask-new" onClick={newQuestion} tabIndex={fresh ? -1 : 0} aria-hidden={fresh}>
           <Icon name="edit" size={15} />
-          <span>New question</span>
+          <span>{tx.newQuestion}</span>
         </button>
         <span className="ask-bar-sp" />
         <button type="button" className={`ask-glass ${mapOpen ? "is-on" : ""}`} onClick={() => (mapOpen ? setMapOpen(false) : openMap())} aria-pressed={mapOpen}>
           <Icon name="map" size={15} />
-          <span>Map</span>
+          <span>{tx.map}</span>
           {focus && !mapOpen && (
             <>
               <span className="ask-dot" aria-hidden="true" />
@@ -1004,22 +1065,33 @@ export default function Dashboard() {
         {!ready ? null : user ? (
           <Link to="/checklist" className="ask-glass ask-bar-checklist">
             <Icon name="list" size={15} />
-            <span>Checklist</span>
+            <span>{tx.checklist}</span>
             {checklist.length > 0 && <span className="ask-count">{checklist.length}</span>}
           </Link>
         ) : (
           <Link to={`/auth?next=${next}`} className="ask-tint ask-bar-signin">
-            Sign in
+            {tx.signIn}
           </Link>
         )}
+        <button
+          ref={gearRef}
+          type="button"
+          className={`ask-glass ask-gear ${settingsOpen ? "is-on" : ""}`}
+          aria-label={tx.settings}
+          aria-haspopup="dialog"
+          aria-expanded={settingsOpen}
+          onClick={() => setSettingsOpen(true)}
+        >
+          <Icon name="gear" size={18} />
+        </button>
       </header>
 
-      <main className="ask-main" id="main" inert={overlay}>
+      <main className="ask-main" id="main" inert={overlay || settingsOpen}>
         <section className="ask-start" aria-labelledby="ask-greeting" aria-hidden={!fresh}>
           <div className="ask-start-inner">
             <h1 id="ask-greeting">
-              <span>{greeting()}</span>
-              <span>What do you need to get done?</span>
+              <span>{tx[hello]}</span>
+              <span>{tx.prompt}</span>
             </h1>
             <div className="ask-slot" ref={slotRef} />
             <div className="ask-cards">
@@ -1039,14 +1111,14 @@ export default function Dashboard() {
               ))}
             </div>
             <p className="ask-more">
-              <span>Also ask about</span>
+              <span>{tx.alsoAsk}</span>
               {MORE.map(([label, q]) => (
                 <button key={label} type="button" disabled={busy || !fresh} onClick={() => void ask(q)}>
                   {label}
                 </button>
               ))}
             </p>
-            <p className="ask-note">Independent, resident-built guide · not an official government service</p>
+            <p className="ask-note">{tx.notOfficial}</p>
           </div>
         </section>
 
@@ -1172,10 +1244,10 @@ export default function Dashboard() {
         </section>
       </main>
 
-      <div className="ask-dock" ref={dockRef} inert={overlay}>
+      <div className="ask-dock" ref={dockRef} inert={overlay || settingsOpen}>
         <form className="ask-composer" ref={composerRef} onSubmit={onSubmit}>
           <label htmlFor="ask-input" className="sr-only">
-            Ask about a requirement, fee, or office
+            {tx.placeholder}
           </label>
           <textarea
             id="ask-input"
@@ -1184,7 +1256,7 @@ export default function Dashboard() {
             autoComplete="off"
             enterKeyHint="send"
             maxLength={500}
-            placeholder={fresh ? "Ask about a requirement, fee, or office" : "Ask a follow-up"}
+            placeholder={fresh ? (hint === 0 ? tx.placeholder : PLACEHOLDERS[hint]) : tx.followUp}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
@@ -1192,24 +1264,29 @@ export default function Dashboard() {
           <div className="ask-composer-row">
             <button
               type="button"
-              className={`ask-glass ${start?.kind === "gps" ? "is-on" : ""}`}
+              className={`ask-tool ${start?.kind === "gps" ? "is-on" : ""}`}
               onClick={() => void useMyLocation()}
               aria-pressed={start?.kind === "gps"}
             >
               {locating ? <Spinner /> : <Icon name="locate" size={15} />}
-              <span>{start?.kind === "gps" ? "Near me" : "Location"}</span>
+              <span>{start?.kind === "gps" ? tx.nearMe : tx.useLocation}</span>
             </button>
-            <button type="button" className={`ask-glass ${mapOpen ? "is-on" : ""}`} onClick={() => (mapOpen ? setMapOpen(false) : openMap())}>
+            <button type="button" className={`ask-tool ${mapOpen ? "is-on" : ""}`} onClick={() => (mapOpen ? setMapOpen(false) : openMap())}>
               <Icon name="map" size={15} />
-              <span>Map</span>
+              <span>{tx.map}</span>
             </button>
             <span className="ask-bar-sp" />
+            {input.trim() && !busy && (
+              <span className="ask-kbd" aria-hidden="true">
+                {tx.enterToSend}
+              </span>
+            )}
             <button type="submit" className="ask-send" aria-label="Send" disabled={busy || !input.trim()}>
               {busy ? <Spinner /> : <Icon name="arrow-up" size={18} strokeWidth={2.4} />}
             </button>
           </div>
         </form>
-        <p className="ask-hint">GovPath can make mistakes. Check fees and requirements with the office before you go.</p>
+        <p className="ask-hint">{tx.mistakes}</p>
       </div>
 
       <div
@@ -1224,7 +1301,7 @@ export default function Dashboard() {
       <aside id="ask-drawer" className={`ask-drawer ${drawerOpen ? "is-open" : ""}`} aria-label="Menu and conversation" aria-hidden={!drawerOpen}>
         <div className="ask-drawer-top">
           <Link to="/" className="ask-logo" tabIndex={drawerOpen ? 0 : -1}>
-            <b>GP</b>
+            <LogoMark size={32} />
             <span>GovPath</span>
           </Link>
           <button type="button" className="ask-icon" aria-label="Close menu" onClick={() => setDrawerOpen(false)} tabIndex={drawerOpen ? 0 : -1}>
@@ -1232,10 +1309,10 @@ export default function Dashboard() {
           </button>
         </div>
         <Link ref={drawerFirstRef} to="/" className="ask-drawer-link ask-drawer-back" tabIndex={drawerOpen ? 0 : -1}>
-          <Icon name="arrow-left" size={16} /> Back to home
+          <Icon name="arrow-left" size={16} /> {tx.backHome}
         </Link>
         <button type="button" className="ask-glass ask-drawer-new" onClick={newQuestion} tabIndex={drawerOpen ? 0 : -1}>
-          <Icon name="plus" size={18} /> New question
+          <Icon name="plus" size={18} /> {tx.newQuestion}
         </button>
         {user ? (
           <button
@@ -1247,7 +1324,7 @@ export default function Dashboard() {
               setHistoryOpen(true);
             }}
           >
-            <Icon name="clock" size={16} /> History
+            <Icon name="clock" size={16} /> {tx.history}
             {checklist.length > 0 && <span className="ask-count">{checklist.length}</span>}
           </button>
         ) : (
@@ -1259,7 +1336,7 @@ export default function Dashboard() {
             </span>
           </Link>
         )}
-        <p className="ask-drawer-label">This session</p>
+        <p className="ask-drawer-label">{tx.thisSession}</p>
         <div className="ask-drawer-list">
           {questions.length ? (
             questions.map((q) => (
@@ -1268,7 +1345,7 @@ export default function Dashboard() {
               </button>
             ))
           ) : (
-            <p className="ask-drawer-empty">Your questions will show up here.</p>
+            <p className="ask-drawer-empty">{tx.emptySession}</p>
           )}
         </div>
         <div className="ask-drawer-foot">
@@ -1289,12 +1366,12 @@ export default function Dashboard() {
                   toast("You're signed out. GovPath still works without an account.", "info");
                 }}
               >
-                <Icon name="logout" size={15} /> Sign out
+                <Icon name="logout" size={15} /> {tx.signOut}
               </button>
             </>
           ) : (
             <Link to={`/auth?next=${next}`} className="ask-tint ask-drawer-wide" tabIndex={drawerOpen ? 0 : -1}>
-              Sign in
+              {tx.signIn}
             </Link>
           )}
           <p className="ask-drawer-note">
@@ -1327,9 +1404,7 @@ export default function Dashboard() {
             {[...checklist]
               .sort((a, b) => b.addedAt.localeCompare(a.addedAt))
               .map((item) => {
-                const total = item.service.requirements.length;
-                const have = new Set(item.checked);
-                const n = item.service.requirements.filter((r) => have.has(r.label)).length;
+                const { have: n, total } = requiredProgress(item.service, item.checked);
                 const done = n === total;
                 const where = item.barangayId ? halls.find((h) => h.id === item.barangayId)?.shortName : item.office?.shortName;
                 return (
@@ -1341,7 +1416,7 @@ export default function Dashboard() {
                         <span style={{ width: `${total ? (n / total) * 100 : 100}%` }} className={done ? "is-done" : ""} />
                       </span>
                       <span className="ask-history-meta">
-                        <b className={done ? "is-done" : ""}>{done ? "All ready" : `${n} of ${total} ready`}</b> · Saved{" "}
+                        <b className={done ? "is-done" : ""}>{done ? "Required items ready" : `${n} of ${total} required ready`}</b> · Saved{" "}
                         {formatDate(item.addedAt)}
                       </span>
                     </button>
@@ -1648,6 +1723,44 @@ export default function Dashboard() {
           saving={savingId === guideMsg.data.service.id}
           onSave={() => void save(guideMsg.data, guideMsg.ready)}
           onClose={closeGuide}
+        />
+      )}
+
+      {signInFor && (() => {
+        const p = requiredProgress(signInFor.data.service, signInFor.ready);
+        return (
+          <SignInSheet
+            title={`${signInFor.data.service.shortTitle} checklist`}
+            progress={p.total ? `${p.have} of ${p.total} required ready` : undefined}
+            onClose={closeSignIn}
+            onSignedIn={async () => {
+              const { data, ready } = signInFor;
+              setSignInFor(null);
+              await persist(data, ready);
+            }}
+          />
+        );
+      })()}
+
+      {settingsOpen && (
+        <ChatSettings
+          text={tx}
+          settings={settings}
+          onChange={updateSettings}
+          onClose={closeSettings}
+          hasChat={!fresh}
+          onClearChat={() => {
+            closeSettings();
+            newQuestion();
+            toast(tx.cleared, "info");
+          }}
+          barangay={barangayId ? (halls.find((h) => h.id === barangayId)?.name ?? null) : null}
+          onForgetBarangay={() => {
+            setBarangayId(null);
+            localStorage.removeItem(BRGY_KEY);
+            toast(tx.forgotten, "info");
+          }}
+          signedIn={!!user}
         />
       )}
     </div>

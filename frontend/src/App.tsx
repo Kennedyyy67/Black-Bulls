@@ -7,6 +7,7 @@ import Checklist from "./pages/Checklist";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 import { AskLoader } from "./components/AskLoader";
+import { motionReduced } from "./lib/chatSettings";
 
 const TITLES: Record<string, string> = {
   "/": "GovPath — Iloilo City government services, cited and mapped",
@@ -26,7 +27,7 @@ export default function App() {
   const [intro, setIntro] = useState(false);
   if (pathname !== prevPath) {
     setPrevPath(pathname);
-    setIntro(prevPath === "/" && pathname === "/ask" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setIntro(prevPath === "/" && pathname === "/ask" && !motionReduced());
   }
   const endIntro = useCallback(() => setIntro(false), []);
 

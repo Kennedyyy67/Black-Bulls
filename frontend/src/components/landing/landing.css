@@ -341,13 +341,9 @@
   background: var(--surface);
   border-bottom: 1px solid var(--nav-line);
 }
-.landing-header .logo-mark {
-  border-radius: 10px;
-  background: var(--nav-blue);
-  font-family: var(--nav-font);
-}
 .landing-header .logo-word {
   font-family: var(--nav-font);
+  font-size: 22px;
 }
 .landing-header-inner {
   position: relative;
@@ -720,6 +716,12 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(16px, 3vw, 32px);
 }
+/* the navy mark needs a light tile to read on the dark footer photo */
+.landing-footer-brand .logo-mark {
+  padding: 3px;
+  border-radius: 10px;
+  background: #fff;
+}
 .landing-footer-brand .logo-word {
   font-size: 21px;
   color: #fff;
@@ -852,6 +854,22 @@
   }
   .landing-header-actions {
     gap: 8px;
+  }
+}
+/* small Android phones: logo, "Sign in" and "Ask a question" must share 360px */
+@media (max-width: 380px) {
+  .landing-header .logo-mark {
+    width: 34px;
+    height: 34px;
+  }
+  .landing-header .logo-word {
+    font-size: 19px;
+  }
+  .landing-header .nav-link {
+    padding: 8px 6px;
+  }
+  .landing-header .nav-cta {
+    padding: 9px 12px;
   }
 }
 

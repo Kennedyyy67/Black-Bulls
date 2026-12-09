@@ -1,6 +1,6 @@
 import { Icon } from "../../Icon";
 import { tagTone } from "../../../lib/format";
-import { checklistDone, type AnswerData } from "../../AnswerCard";
+import { checklistDone, requiredProgress, type AnswerData } from "../../AnswerCard";
 
 interface Props {
   data: AnswerData;
@@ -16,6 +16,7 @@ export function BringStep({ data, ready, onToggle, nudge, onAsk }: Props) {
   const s = data.service;
   const have = new Set(ready);
   const done = checklistDone(s, ready);
+  const req = requiredProgress(s, ready);
   const list = [...s.requirements].sort((a, b) => (a.level === b.level ? 0 : a.level === "Mandatory" ? -1 : 1));
 
   return (
@@ -44,7 +45,11 @@ export function BringStep({ data, ready, onToggle, nudge, onAsk }: Props) {
         })}
       </ul>
       <p className={`guide-count ${done ? "is-done" : ""}`} aria-live="polite">
-        {done ? "All ready. The route is unlocked." : `${have.size} of ${list.length} ready`}
+        {req.total === 0
+          ? "None of these is required for everyone. Tick the ones that apply to you."
+          : done
+          ? "Required items ready. The route is unlocked."
+          : `${req.have} of ${req.total} required ready.${req.total < list.length ? " Conditional items only apply to some people." : ""}`}
       </p>
     </>
   );

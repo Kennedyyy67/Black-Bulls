@@ -1,0 +1,410 @@
+/* Sign in: the /auth page and the sheet that opens on Save.
+   Uses the Ask page's palette and type, sized for readers from 18 to 60:
+   17px+ text, 54px fields, labels that stay visible, errors in plain words. */
+
+.signin-page,
+.signin-layer {
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --ink: #141b3c;
+  --muted: #4b5374;
+  --faint: #6b7290;
+  --line: #dde1ee;
+  --line-soft: #e8ebf4;
+  --accent: #2d45b0;
+  --accent-hover: #22368c;
+  --accent-soft: #e6e9f8;
+  --hover: #eff1fa;
+  --ok: #2f7d5b;
+  --err: #b3261e;
+  --err-bg: #fbeceb;
+  --display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --body: "Source Sans 3", system-ui, sans-serif;
+  --btn: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  color: var(--ink);
+  font: 17px/1.5 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+.signin-page :focus-visible,
+.signin-layer :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- the page ---------- */
+.signin-page {
+  min-height: 100dvh;
+  background: var(--bg);
+}
+.signin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 28px;
+}
+.signin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font: 700 20px var(--display);
+  text-decoration: none;
+}
+.signin-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 15px var(--btn);
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+.signin-back:hover {
+  background: var(--hover);
+}
+.signin-stage {
+  display: grid;
+  place-items: center;
+  padding: 24px 20px 64px;
+}
+.signin-card {
+  width: 100%;
+  max-width: 448px;
+  padding: 36px 36px 24px;
+  border: 1px solid var(--line-soft);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 24px 48px -28px rgb(45 69 176 / 30%);
+}
+.signin-later {
+  display: block;
+  width: fit-content;
+  margin: 12px auto 0;
+  padding: 10px 8px;
+  color: var(--muted);
+  font: 600 16px var(--btn);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.signin-later:hover {
+  color: var(--ink);
+}
+@media (max-width: 599px) {
+  .signin-top {
+    padding: 14px 18px;
+  }
+  .signin-stage {
+    place-items: start stretch;
+    padding: 4px 16px 40px;
+  }
+  .signin-card {
+    padding: 26px 20px 18px;
+    box-shadow: none;
+  }
+}
+
+/* ---------- the form ---------- */
+.signin-title {
+  margin: 0;
+  font: 800 30px/1.2 var(--display);
+  letter-spacing: -0.01em;
+}
+.signin-lead {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 18px;
+}
+.signin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 18px;
+}
+.signin-field label {
+  font: 600 16px var(--btn);
+}
+.signin-field input {
+  width: 100%;
+  height: 54px;
+  padding: 0 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 18px var(--body);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.signin-field input::placeholder {
+  color: #8b91aa;
+}
+.signin-field input:hover {
+  border-color: #c4cae0;
+}
+.signin-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.signin-field input[aria-invalid="true"] {
+  border-color: var(--err);
+}
+.signin-pw {
+  position: relative;
+}
+.signin-pw input {
+  padding-right: 80px;
+}
+.signin-pw button {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--accent);
+  font: 600 15px var(--btn);
+  cursor: pointer;
+}
+.signin-pw button:hover {
+  background: var(--hover);
+}
+.signin-help {
+  margin: 0;
+  color: var(--faint);
+  font-size: 15.5px;
+}
+.signin-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  color: var(--faint);
+  font: 600 15px var(--btn);
+  transition: color 200ms ease;
+}
+.signin-rule span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #c4cae0;
+  border-radius: 99px;
+  color: transparent;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.signin-rule.is-ok {
+  color: var(--ok);
+}
+.signin-rule.is-ok span {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: #fff;
+}
+.signin-err {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--err);
+  font: 600 15px var(--btn);
+}
+.signin-err svg {
+  flex: none;
+}
+.signin-err-box {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--err-bg);
+}
+.signin-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 22px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: 650 17px var(--btn);
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms var(--ease);
+}
+.signin-submit:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.signin-submit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.signin-submit:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+.signin-switch {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 16.5px;
+  text-align: center;
+}
+.signin-switch button {
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 16.5px var(--btn);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+@media (max-width: 599px) {
+  .signin-title {
+    font-size: 26px;
+  }
+}
+
+/* ---------- the sheet over the chat ---------- */
+.signin-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.signin-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(20 27 60 / 45%);
+  animation: signin-fade 240ms ease both;
+}
+@keyframes signin-fade {
+  from {
+    opacity: 0;
+  }
+}
+.signin-sheet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(460px, calc(100% - 40px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  padding: 28px 30px 22px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 40px 80px -30px rgb(20 27 60 / 60%);
+  transform: translate(-50%, -50%);
+  animation: signin-pop 280ms var(--ease) both;
+}
+.signin-sheet:focus {
+  outline: none;
+}
+@keyframes signin-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -47%) scale(0.97);
+  }
+}
+.signin-sheet .signin-title {
+  margin-top: 16px;
+  font-size: 24px;
+}
+.signin-grab {
+  display: none;
+}
+.signin-close {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.signin-close:hover {
+  background: var(--accent-soft);
+}
+.signin-saving {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 52px;
+}
+.signin-saving-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.signin-saving small {
+  display: block;
+  color: var(--accent);
+  font: 700 12.5px var(--btn);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.signin-saving strong {
+  display: block;
+  font: 700 18px/1.25 var(--display);
+}
+.signin-saving em {
+  display: block;
+  color: var(--faint);
+  font-size: 15px;
+  font-style: normal;
+}
+@media (max-width: 599px) {
+  .signin-sheet {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    max-height: calc(100dvh - 24px);
+    padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+    transform: none;
+    animation: signin-up 340ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  @keyframes signin-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  .signin-grab {
+    display: block;
+    width: 42px;
+    height: 5px;
+    margin: 0 auto 14px;
+    border-radius: 99px;
+    background: var(--line);
+  }
+  .signin-close {
+    top: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin-scrim,
+  .signin-sheet {
+    animation: none;
+  }
+}

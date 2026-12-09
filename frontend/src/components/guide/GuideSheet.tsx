@@ -39,6 +39,8 @@ export interface GuideSheetProps {
   onClose: () => void;
 }
 
+const BRING = GUIDE_STEPS.findIndex((g) => g.key === "bring");
+
 const STEP_ICON: Record<GuideStepKey | "done", string> = {
   about: "info",
   bring: "list",
@@ -62,6 +64,8 @@ export function GuideSheet(props: GuideSheetProps) {
   const finished = step === GUIDE_DONE;
   const key = finished ? null : GUIDE_STEPS[step].key;
   const done = checklistDone(s, ready);
+  // the required documents gate everything after "What to bring"
+  const held = key === "bring" && !done;
 
   // slide forward or back depending on which way the resident moved
   const prevStep = useRef(step);
@@ -129,7 +133,7 @@ export function GuideSheet(props: GuideSheetProps) {
             <li key={g.key} className={`${state} ${i === step ? "is-now" : ""}`}>
               <button
                 type="button"
-                disabled={i > step}
+                disabled={i > step || (!done && i > BRING)}
                 aria-current={i === step ? "step" : undefined}
                 aria-label={`${stepLabel(g.key, online)}${state === "is-ok" ? ", done" : ""}`}
                 onClick={() => onStep(i)}
@@ -181,8 +185,22 @@ export function GuideSheet(props: GuideSheetProps) {
       </div>
 
       <div className="guide-foot">
-        <button type="button" className="ask-tint guide-wide guide-primary" onClick={primary.run}>
-          {primary.label} {primary.icon && <Icon name={primary.icon} size={18} />}
+        <button
+          type="button"
+          className={`ask-tint guide-wide guide-primary ${held ? "is-locked" : ""}`}
+          aria-disabled={held || undefined}
+          title={held ? "Tick the required items first" : undefined}
+          onClick={held ? () => setNudge((n) => n + 1) : primary.run}
+        >
+          {held ? (
+            <>
+              <Icon name="lock" size={17} /> Tick the required items to continue
+            </>
+          ) : (
+            <>
+              {primary.label} {primary.icon && <Icon name={primary.icon} size={18} />}
+            </>
+          )}
         </button>
         {step > 0 && !finished && (
           <button type="button" className="ask-glass guide-wide" onClick={() => onStep(step - 1)}>
