@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { LogoMark } from "./Logo";
+import { useHeroText } from "./landing/text";
 import "../styles/ask-loader.css";
 
 const JEEP = "/images/philippine-jeepney.webp";
@@ -15,6 +16,7 @@ const EXIT_MS = 380;
  * so the starter cards rise in as the loader lifts.
  */
 export function AskLoader({ onDone }: { onDone: () => void }) {
+  const h = useHeroText();
   const [leaving, setLeaving] = useState(false);
   const [animated, setAnimated] = useState(false);
 
@@ -45,7 +47,7 @@ export function AskLoader({ onDone }: { onDone: () => void }) {
   }, [onDone]);
 
   return (
-    <div className={`ask-loader ${leaving ? "is-leaving" : ""}`} role="status" aria-label="Opening Ask GovPath">
+    <div className={`ask-loader ${leaving ? "is-leaving" : ""}`} role="status" aria-label={h.opening}>
       <div className="ask-loader-inner">
         <div className="ask-loader-logo" aria-hidden="true">
           <LogoMark size={56} />
@@ -56,7 +58,7 @@ export function AskLoader({ onDone }: { onDone: () => void }) {
             <img className="ask-loader-jeep" src={animated ? JEEP : JEEP_STILL} alt="" width="486" height="225" />
           </div>
         </div>
-        <p className="ask-loader-text">Getting the guide ready…</p>
+        <p className="ask-loader-text">{h.gettingReady}</p>
       </div>
     </div>
   );

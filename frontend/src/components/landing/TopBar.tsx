@@ -1,17 +1,20 @@
+import { useTopBarText } from "./text";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "../Icon";
 import { UI_LANGUAGES, useLanguage } from "../../lib/i18n";
 
-const TODAY = new Date().toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric" });
+// Filipino day and month names serve Hiligaynon too (Lunes, Disyembre…); browsers carry no Hiligaynon locale.
+const today = (lang: string) =>
+  new Date().toLocaleDateString(lang === "en" ? "en-PH" : "fil-PH", { weekday: "long", month: "long", day: "numeric" });
 
 const HOTLINE_GROUPS: ReadonlyArray<{
-  category: string;
+  category: "disaster" | "police" | "fire" | "medical" | "cswdo" | "utilities";
   icon: string;
   color: string;
   entries: ReadonlyArray<{ name: string; numbers: ReadonlyArray<string> }>;
 }> = [
   {
-    category: "Disaster & Emergency",
+    category: "disaster",
     icon: "alert",
     color: "#D6453E",
     entries: [
@@ -22,7 +25,7 @@ const HOTLINE_GROUPS: ReadonlyArray<{
     ],
   },
   {
-    category: "Police",
+    category: "police",
     icon: "shield",
     color: "#1A4FD6",
     entries: [
@@ -32,7 +35,7 @@ const HOTLINE_GROUPS: ReadonlyArray<{
     ],
   },
   {
-    category: "Fire",
+    category: "fire",
     icon: "alert",
     color: "#E07B1A",
     entries: [
@@ -41,7 +44,7 @@ const HOTLINE_GROUPS: ReadonlyArray<{
     ],
   },
   {
-    category: "Medical",
+    category: "medical",
     icon: "doc",
     color: "#1F9E6D",
     entries: [
@@ -51,7 +54,7 @@ const HOTLINE_GROUPS: ReadonlyArray<{
     ],
   },
   {
-    category: "CSWDO Services",
+    category: "cswdo",
     icon: "user",
     color: "#7B4FD6",
     entries: [
@@ -62,7 +65,7 @@ const HOTLINE_GROUPS: ReadonlyArray<{
     ],
   },
   {
-    category: "Utilities",
+    category: "utilities",
     icon: "sparkle",
     color: "#C9960C",
     entries: [
@@ -75,16 +78,17 @@ const HOTLINE_GROUPS: ReadonlyArray<{
 
 export function HotlinesMenu() {
   const [open, setOpen] = useState(false);
+  const tb = useTopBarText();
   return (
     <div className="utility-popover">
       <button type="button" className="utility-link utility-button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        Hotlines
+        {tb.hotlines}
       </button>
       {open && (
-        <div className="utility-popover-panel hotlines-panel" role="dialog" aria-label="Iloilo City hotlines">
+        <div className="utility-popover-panel hotlines-panel" role="dialog" aria-label={tb.panel}>
           {HOTLINE_GROUPS.map(({ category, icon, color, entries }) => (
             <div className="hotlines-group" key={category} style={{ "--hotline-color": color } as CSSProperties}>
-              <h3><Icon name={icon} size={15} /> {category} <span>{entries.length}</span></h3>
+              <h3><Icon name={icon} size={15} /> {tb[category]} <span>{entries.length}</span></h3>
               <ul>
                 {entries.map(({ name, numbers }) => (
                   <li key={name}>
@@ -101,7 +105,7 @@ export function HotlinesMenu() {
               </ul>
             </div>
           ))}
-          <p className="utility-popover-note">Para sa emergency, tawga dayon · For emergencies, call immediately.</p>
+          <p className="utility-popover-note">{tb.note}</p>
         </div>
       )}
     </div>
@@ -112,6 +116,7 @@ function LanguagePicker() {
   const { language, setLanguage } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const tb = useTopBarText();
   const current = UI_LANGUAGES.find((l) => l.id === language) ?? UI_LANGUAGES[0];
 
   useEffect(() => {
@@ -138,7 +143,7 @@ function LanguagePicker() {
         <Icon name="chevron-down" size={13} />
       </button>
       {open && (
-        <ul className="utility-lang-list" role="listbox" aria-label="Site language">
+        <ul className="utility-lang-list" role="listbox" aria-label={tb.language}>
           {UI_LANGUAGES.map(({ id, label }) => (
             <li key={id} role="option" aria-selected={id === language}>
               <button
@@ -161,12 +166,13 @@ function LanguagePicker() {
 }
 
 export function TopBar() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const tb = useTopBarText();
   return (
     <div className="top-bar">
       <div className="top-bar-message">
         <span className="top-bar-tag">BETA</span>
-        <span className="top-bar-date">{TODAY}</span>
+        <span className="top-bar-date">{today(language)}</span>
         <p>{t("beta.message")}</p>
         <a href="https://github.com/mattnotfound11/Black-Bulls" target="_blank" rel="noreferrer">
           {t("beta.link")}
@@ -174,8 +180,8 @@ export function TopBar() {
       </div>
       <div className="top-bar-utility">
         <HotlinesMenu />
-        <a className="utility-link" href="https://github.com/mattnotfound11/Black-Bulls/issues" target="_blank" rel="noreferrer">Contact</a>
-        <a className="utility-link" href="#about">About</a>
+        <a className="utility-link" href="https://github.com/mattnotfound11/Black-Bulls/issues" target="_blank" rel="noreferrer">{tb.contact}</a>
+        <a className="utility-link" href="#about">{tb.about}</a>
         <LanguagePicker />
       </div>
     </div>

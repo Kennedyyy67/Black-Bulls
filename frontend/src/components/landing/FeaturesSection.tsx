@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../Icon";
+import { useFeaturesText } from "./text";
 
 const QUESTIONS = [
   { language: "English", lang: "en", text: "What do I need for a new passport?" },
@@ -9,6 +10,7 @@ const QUESTIONS = [
 
 function QuestionStrip() {
   const [paused, setPaused] = useState(false);
+  const t = useFeaturesText();
 
   return (
     <div className="question-strip">
@@ -27,44 +29,45 @@ function QuestionStrip() {
         </div>
       </div>
       <button className="question-toggle" type="button" onClick={() => setPaused(!paused)}>
-        {paused ? "Resume examples" : "Pause examples"}
+        {paused ? t.resume : t.pause}
       </button>
     </div>
   );
 }
 
 export function FeaturesSection() {
+  const t = useFeaturesText();
   return (
     <section id="solution" className="landing-chapter solution-chapter" aria-labelledby="solution-heading">
       <div className="chapter-inner">
         <div className="chapter-heading">
-          <h2 id="solution-heading">Know before you go. <img src="/images/hero-route-list.webp" alt="" width="863" height="1013" loading="lazy" /></h2>
-          <p>Check the documents, fees, and directions before you make the trip.</p>
+          <h2 id="solution-heading">{t.heading} <img src="/images/hero-route-list.webp" alt="" width="863" height="1013" loading="lazy" /></h2>
+          <p>{t.lead}</p>
         </div>
         <div className="capability-grid">
           <article className="capability capability-answer">
             <span className="chapter-icon"><Icon name="doc" size={23} /></span>
             <div>
-              <h3>See what to bring</h3>
-              <p>Check the requirements, fees, and steps. See where each answer comes from and what’s still being verified.</p>
+              <h3>{t.answerTitle}</h3>
+              <p>{t.answerText}</p>
             </div>
             <ul className="capability-file" aria-hidden="true">
-              <li><Icon name="list" size={19} /> Requirements</li>
-              <li><Icon name="cited" size={19} /> Fees</li>
-              <li><Icon name="clock" size={19} /> Processing time</li>
+              <li><Icon name="list" size={19} /> {t.requirements}</li>
+              <li><Icon name="cited" size={19} /> {t.fees}</li>
+              <li><Icon name="clock" size={19} /> {t.processing}</li>
             </ul>
           </article>
           <article className="capability capability-save">
             <span className="chapter-icon"><Icon name="bookmark" size={23} /></span>
-            <div><h3>Save your checklist</h3><p>Sign in to keep track of the documents you’ve gathered.</p></div>
+            <div><h3>{t.saveTitle}</h3><p>{t.saveText}</p></div>
           </article>
           <article className="capability capability-office">
             <span className="chapter-icon"><Icon name="pin" size={23} /></span>
-            <div><h3>Find the right office</h3><p>See which office handles the service and where it is on the map.</p></div>
+            <div><h3>{t.officeTitle}</h3><p>{t.officeText}</p></div>
           </article>
           <article className="capability capability-route">
             <span className="chapter-icon"><Icon name="navigate" size={23} /></span>
-            <div><h3>Get directions from where you are</h3><p>Choose a starting point for a walking, driving or jeepney commute route, plus nearby driving schools and clinics for LTO visits.</p></div>
+            <div><h3>{t.routeTitle}</h3><p>{t.routeText}</p></div>
           </article>
         </div>
         <QuestionStrip />

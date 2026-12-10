@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { LogoMark } from "../Logo";
+import { useLanguage } from "../../lib/i18n";
+import { usePhoneText } from "./text";
 import { DEMO_QUESTION, REQUIREMENT_COUNT, reached, useHeroDemo, type DemoPhase, type DemoState } from "./useHeroDemo";
 
 /**
@@ -23,6 +25,7 @@ const PHONE_HEIGHT = PHONE_WIDTH * 2.1; // phone width × aspect ratio, in px at
 const BACK_PHONE_DROP = 70; // how far the map phone sits below the front phone
 
 function StatusBar() {
+  const { language } = useLanguage();
   return (
     <>
       <div className="phone-island" />
@@ -35,17 +38,12 @@ function StatusBar() {
       </div>
       <div className="phone-appbar">
         <span className="phone-logo"><LogoMark size={26} />GovPath</span>
-        <span className="phone-lang">HIL ▾</span>
+        <span className="phone-lang">{language.toUpperCase()} ▾</span>
       </div>
     </>
   );
 }
 
-const REQUIREMENTS: Array<[string, string]> = [
-  ["Request details for the record", "Mandatory"],
-  ["Valid ID or authorization", "Conditional"],
-  ["Barangay certification", "First-time jobseekers only"],
-];
 const SCREEN_WIDTH = 282; // phone width minus its bezel, in px at scale 1
 
 /** A touch indicator that glides to whatever the demo is about to tap. */
@@ -72,6 +70,12 @@ function AnswerScreen({ demo }: { demo: DemoState }) {
   const screen = useRef<HTMLDivElement>(null);
   const at = (phase: DemoPhase) => reached(demo, phase);
   const ready = demo.ticks >= REQUIREMENT_COUNT;
+  const t = usePhoneText();
+  const REQUIREMENTS: Array<[string, string]> = [
+    [t.r1, t.mandatory],
+    [t.r2, t.conditional],
+    [t.r3, t.jobseekers],
+  ];
 
   return (
     <div className="phone">
@@ -80,8 +84,8 @@ function AnswerScreen({ demo }: { demo: DemoState }) {
         <div className="phone-body">
           {!at("sent") && (
             <div className="phone-empty">
-              <strong>What do you need to get done?</strong>
-              <span>Ask in English, Filipino or Hiligaynon</span>
+              <strong>{t.emptyTitle}</strong>
+              <span>{t.emptySub}</span>
             </div>
           )}
           {at("sent") && <div className="phone-q phone-rise">{DEMO_QUESTION}</div>}
@@ -97,22 +101,22 @@ function AnswerScreen({ demo }: { demo: DemoState }) {
               <div className="phone-card phone-rise">
                 <div className="phone-card-head">
                   <div><small>Philippine Statistics Authority</small><strong>PSA Birth Certificate</strong></div>
-                  <span className="phone-badge">✓ Cited</span>
+                  <span className="phone-badge">{t.cited}</span>
                 </div>
                 <div className="phone-facts">
-                  <div><small>Printed copy</small><b>₱155</b></div>
-                  <div><small>Serbilis outlet</small><b>15 min</b></div>
+                  <div><small>{t.printed}</small><b>₱155</b></div>
+                  <div><small>{t.outlet}</small><b>15 min</b></div>
                 </div>
                 <ul className="phone-list">
                   {REQUIREMENTS.map(([label, level], i) => (
-                    <li key={label}>
+                    <li key={i}>
                       <i className={demo.ticks > i ? "is-on" : ""} data-touch={`tick-${i}`}>✓</i>
                       <span>{label}<em>{level}</em></span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="phone-src phone-rise">Source: <u>psa.gov.ph</u></div>
+              <div className="phone-src phone-rise">{t.source} <u>psa.gov.ph</u></div>
             </>
           )}
         </div>
@@ -122,12 +126,12 @@ function AnswerScreen({ demo }: { demo: DemoState }) {
               className={`phone-go phone-rise ${ready ? "" : "is-locked"} ${demo.phase === "routing" ? "is-pressed" : ""}`}
               data-touch="route"
             >
-              {ready ? "Route me there →" : "Tick the list to route"}
+              {ready ? t.route : t.locked}
             </span>
           )}
           <span className={`phone-follow ${demo.typed ? "has-text" : ""}`} data-touch="input">
             <span>
-              {demo.typed || (at("answer") ? "Ask a follow-up…" : "Ask about a document…")}
+              {demo.typed || (at("answer") ? t.followUp : t.ask)}
               {demo.phase === "typing" && <i className="phone-caret" />}
             </span>
             <b className={`phone-send ${demo.typed ? "is-on" : ""}`} data-touch="send">↑</b>
@@ -142,6 +146,7 @@ function AnswerScreen({ demo }: { demo: DemoState }) {
 
 function MapScreen({ routed }: { routed: boolean }) {
   const el = useRef<HTMLDivElement>(null);
+  const t = usePhoneText();
 
   useEffect(() => {
     if (!el.current) return;
@@ -188,13 +193,13 @@ function MapScreen({ routed }: { routed: boolean }) {
           <div className="phone-map-canvas" ref={el} />
           <div className="phone-map-search">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-            Nearest PSA Serbilis outlet
+            {t.nearest}
           </div>
           <div className="phone-sheet">
             <strong>PSA Serbilis outlet</strong>
-            <small>Bring a valid ID</small>
-            <div className="phone-steps"><span>Walk</span><span>Jeepney</span><span>Walk</span></div>
-            <span className="phone-go">Start directions</span>
+            <small>{t.bringId}</small>
+            <div className="phone-steps"><span>{t.walk}</span><span>{t.jeepney}</span><span>{t.walk}</span></div>
+            <span className="phone-go">{t.start}</span>
           </div>
         </div>
         <div className="phone-homebar" />
