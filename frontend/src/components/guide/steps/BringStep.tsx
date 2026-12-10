@@ -1,5 +1,4 @@
 import { Icon } from "../../Icon";
-import { tagTone } from "../../../lib/format";
 import { checklistDone, requiredProgress, type AnswerData } from "../../AnswerCard";
 
 interface Props {
@@ -17,7 +16,7 @@ export function BringStep({ data, ready, onToggle, nudge, onAsk }: Props) {
   const have = new Set(ready);
   const done = checklistDone(s, ready);
   const req = requiredProgress(s, ready);
-  const list = [...s.requirements].sort((a, b) => (a.level === b.level ? 0 : a.level === "Mandatory" ? -1 : 1));
+  const list = s.requirements;
 
   return (
     <>
@@ -32,7 +31,6 @@ export function BringStep({ data, ready, onToggle, nudge, onAsk }: Props) {
                 </span>
                 <span>
                   <strong>{r.label}</strong>
-                  <em className={`tone-${tagTone(r.level)}`}>{r.level}</em>
                 </span>
               </button>
               {r.related && !on && (
@@ -46,10 +44,10 @@ export function BringStep({ data, ready, onToggle, nudge, onAsk }: Props) {
       </ul>
       <p className={`guide-count ${done ? "is-done" : ""}`} aria-live="polite">
         {req.total === 0
-          ? "None of these is required for everyone. Tick the ones that apply to you."
+          ? "Nothing to bring for this one."
           : done
-          ? "Required items ready. The route is unlocked."
-          : `${req.have} of ${req.total} required ready.${req.total < list.length ? " Conditional items only apply to some people." : ""}`}
+          ? "Everything is ready. The route is unlocked."
+          : `${req.have} of ${req.total} ready. Tick every item to continue.`}
       </p>
     </>
   );

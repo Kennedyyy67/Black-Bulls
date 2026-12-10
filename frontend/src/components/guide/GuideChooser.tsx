@@ -1,23 +1,27 @@
 import { Icon } from "../Icon";
+import { fill, replyText } from "../../lib/chatStrings";
+import type { Language } from "../../lib/types";
 import { GUIDE_STEPS } from "./types";
 
 interface Props {
+  language: Language;
   onGuide: () => void;
   onFull: () => void;
 }
 
 /** Asked once per answer: everything on one card, or one step at a time. */
-export function GuideChooser({ onGuide, onFull }: Props) {
+export function GuideChooser({ language, onGuide, onFull }: Props) {
+  const r = replyText(language);
   return (
     <div className="guide-choose" role="group" aria-labelledby="guide-choose-q">
-      <p id="guide-choose-q">How would you like to see it?</p>
+      <p id="guide-choose-q">{r.howSee}</p>
       <button type="button" className="guide-opt is-primary" onClick={onGuide}>
         <span className="guide-opt-ic" aria-hidden="true">
           <Icon name="list" size={20} />
         </span>
         <span>
-          <strong>Guide me step by step</strong>
-          <span>{GUIDE_STEPS.length} short steps, one at a time</span>
+          <strong>{r.guideMe}</strong>
+          <span>{fill(r.guideSteps, { n: GUIDE_STEPS.length })}</span>
         </span>
         <Icon name="chevron" size={18} />
       </button>
@@ -26,8 +30,8 @@ export function GuideChooser({ onGuide, onFull }: Props) {
           <Icon name="doc" size={20} />
         </span>
         <span>
-          <strong>Show the full checklist</strong>
-          <span>Everything on one card</span>
+          <strong>{r.showFull}</strong>
+          <span>{r.oneCard}</span>
         </span>
         <Icon name="chevron" size={18} />
       </button>

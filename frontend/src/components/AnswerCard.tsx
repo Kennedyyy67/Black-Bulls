@@ -14,15 +14,17 @@ export interface AnswerData {
   alternatives: Array<{ id: string; title: string }>;
 }
 
-/** True once every requirement on the "What to bring" list is ticked. Routing waits for this. */
-/** How many Mandatory items are ticked; Conditional ones ("if applicable") never hold the route back. */
+/**
+ * How many items on "What to bring" are ticked. For now every item counts as required, so the
+ * Mandatory / Conditional levels from the reference are not used to let anything through.
+ */
 export function requiredProgress(service: Service, ready: readonly string[] | undefined): { have: number; total: number } {
   const ticked = new Set(ready ?? []);
-  const required = service.requirements.filter((r) => r.level === "Mandatory");
+  const required = service.requirements;
   return { have: required.filter((r) => ticked.has(r.label)).length, total: required.length };
 }
 
-/** Every Mandatory requirement is ticked, which unlocks the route. */
+/** Every item on "What to bring" is ticked, which unlocks the route and the rest of the guide. */
 export function checklistDone(service: Service, ready: readonly string[] | undefined): boolean {
   const { have, total } = requiredProgress(service, ready);
   return have === total;
@@ -108,7 +110,7 @@ export function AnswerCard({
     [s.id, providers, origin[0], origin[1]], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const mandatoryFirst = [...s.requirements].sort((a, b) => (a.level === b.level ? 0 : a.level === "Mandatory" ? -1 : 1));
+  const mandatoryFirst = s.requirements;
   const feeDetail = s.fees.length > 1 || s.fees.some((f) => f.note);
   const officeName = isBarangay && data.barangay ? data.barangay.name : office?.name ?? s.officeLabel;
 
@@ -121,7 +123,7 @@ export function AnswerCard({
       `Where: ${officeName}${office?.address ? `, ${office.address}` : ""}`,
       "",
       "What to bring:",
-      ...mandatoryFirst.map((r) => `• ${r.label} (${r.level})`),
+      ...mandatoryFirst.map((r) => `• ${r.label}`),
       "",
       `Source: ${s.sources[0]?.title ?? "GovPath reference"}`,
     ].join("\n");
@@ -197,7 +199,7 @@ export function AnswerCard({
         <p className="ans-sub">
           What to bring
           <small className={done ? "is-done" : ""}>
-            {req.total === 0 ? "Bring what applies to you" : done ? "Required items ready" : `${req.have} of ${req.total} required ready`}
+            {req.total === 0 ? "Nothing listed" : done ? "Everything ready" : `${req.have} of ${req.total} ready`}
           </small>
         </p>
         <ul key={nudge} className={nudge > 0 ? "is-nudged" : ""}>
@@ -210,7 +212,6 @@ export function AnswerCard({
                     <Icon name="check" size={13} strokeWidth={3.2} />
                   </span>
                   <span className="ans-req">{r.label}</span>
-                  <span className={`ans-level tone-${tagTone(r.level)}`}>{r.level}</span>
                 </button>
                 {r.related && (
                   <button type="button" className="ans-related" onClick={() => onAsk(r.related!)}>
@@ -334,7 +335,7 @@ export function AnswerCard({
             onClick={done ? onRoute : onLocked}
             disabled={needsBarangay || routing}
             aria-disabled={!done || undefined}
-            title={done ? undefined : "Tick the required items first"}
+            title={done ? undefined : "Tick every item first"}
           >
             {routing ? <Spinner /> : <Icon name={done || needsBarangay ? "navigate" : "lock"} size={15} />}
             {needsBarangay ? "Pick your barangay first" : routing ? "Finding route…" : "Route me there"}

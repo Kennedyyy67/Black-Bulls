@@ -4,22 +4,18 @@ import { BarangayPicker } from "./BarangayPicker";
 import { hasPin, tagTone } from "../lib/format";
 import type { Intent, Office } from "../lib/types";
 import type { AnswerData } from "./AnswerCard";
+import { fill, replyText, type ReplyText } from "../lib/chatStrings";
+import type { Language } from "../lib/types";
 import "../styles/brief.css";
 
 /** Questions about one fact get only that fact; anything broader still gets the full answer. */
 export const BRIEF_INTENTS: ReadonlySet<Intent> = new Set(["fee", "time", "where", "requirements", "steps"]);
 
-const LABEL: Record<Exclude<Intent, "general">, string> = {
-  fee: "Fee",
-  time: "Processing time",
-  where: "Where to go",
-  requirements: "What to bring",
-  steps: "How to apply",
-};
-
-const PROCESSING_KIND = { published: "Published service standard", supplied: "Supplied estimate", none: "Time not published" } as const;
+const processingKind = (r: ReplyText) => ({ published: r.published, supplied: r.supplied, none: r.unpublished });
 
 interface Props {
+  /** the answer's language: the card's own words follow it */
+  language: Language;
   data: AnswerData;
   mapOpen: boolean;
   active: boolean;
@@ -33,20 +29,20 @@ interface Props {
 }
 
 /** Answers just what was asked, then offers to walk the resident through getting the document. */
-export function BriefAnswer({ data, mapOpen, active, onShowMap, barangayHalls, districts, onBarangay, onGuide, onFull }: Props) {
+export function BriefAnswer({ language, data, mapOpen, active, onShowMap, barangayHalls, districts, onBarangay, onGuide, onFull }: Props) {
   const [nextOpen, setNextOpen] = useState(true);
+  const r = replyText(language);
   const { service: s, office, intent } = data;
   const kind = (intent === "general" ? "requirements" : intent) as Exclude<Intent, "general">;
   const isBarangay = s.officeId === "barangay";
   const isOnline = office?.kind === "online";
   const place = isBarangay ? data.barangay : office;
-  const placeName = isBarangay ? (data.barangay?.name ?? "Your barangay hall") : (office?.name ?? s.officeLabel);
-  const mandatoryFirst = [...s.requirements].sort((a, b) => (a.level === b.level ? 0 : a.level === "Mandatory" ? -1 : 1));
+  const placeName = isBarangay ? (data.barangay?.name ?? r.yourHall) : (office?.name ?? s.officeLabel);
 
   return (
-    <article className="brief" aria-label={`${LABEL[kind]}: ${s.title}`}>
+    <article className="brief" aria-label={`${r[kind]}: ${s.title}`}>
       <header className="brief-head">
-        <small>{LABEL[kind]}</small>
+        <small>{r[kind]}</small>
         <h3>{s.title}</h3>
       </header>
 
@@ -75,31 +71,31 @@ export function BriefAnswer({ data, mapOpen, active, onShowMap, barangayHalls, d
             {s.fees[0] && <em>{s.fees[0].tag}</em>}
           </p>
         ))}
-      {kind === "fee" && s.feesNeedConfirmation && <p className="brief-note">Supplied amounts need confirmation at the office.</p>}
+      {kind === "fee" && s.feesNeedConfirmation && <p className="brief-note">{r.confirmFees}</p>}
 
       {kind === "time" && (
         <>
           <p className="brief-big">
             {s.headline.time}
-            <em>{PROCESSING_KIND[s.processing.kind]}</em>
+            <em>{processingKind(r)[s.processing.kind]}</em>
           </p>
           {(s.processing.counter || s.processing.release || s.processing.note) && (
             <dl className="brief-dl">
               {s.processing.counter && (
                 <div>
-                  <dt>{s.processing.kind === "published" ? "Service standard" : "Counter / online"}</dt>
+                  <dt>{s.processing.kind === "published" ? r.serviceStandard : r.counterOnline}</dt>
                   <dd>{s.processing.counter}</dd>
                 </div>
               )}
               {s.processing.release && (
                 <div>
-                  <dt>End-to-end release</dt>
+                  <dt>{r.release}</dt>
                   <dd>{s.processing.release}</dd>
                 </div>
               )}
               {s.processing.note && (
                 <div>
-                  <dt>{s.processing.kind === "published" ? "Exception" : "Note"}</dt>
+                  <dt>{s.processing.kind === "published" ? r.exception : r.note}</dt>
                   <dd>{s.processing.note}</dd>
                 </div>
               )}
@@ -114,27 +110,27 @@ export function BriefAnswer({ data, mapOpen, active, onShowMap, barangayHalls, d
             <Icon name={isOnline ? "globe" : "pin"} size={18} />
             <div>
               <strong>{placeName}</strong>
-              <span>{isOnline ? "Online service. No office visit needed." : place ? `${place.address}${place.phone ? ` · ${place.phone}` : ""}` : s.officeLabel}</span>
+              <span>{isOnline ? r.online : place ? `${place.address}${place.phone ? ` · ${place.phone}` : ""}` : s.officeLabel}</span>
             </div>
             {hasPin(place) &&
               (active && mapOpen ? (
-                <span className="brief-onmap">On the map</span>
+                <span className="brief-onmap">{r.onMap}</span>
               ) : (
                 <button type="button" className="ask-glass" onClick={onShowMap}>
-                  <Icon name="map" size={15} /> Show on map
+                  <Icon name="map" size={15} /> {r.showMap}
                 </button>
               ))}
           </div>
           {isBarangay && (
             <div className="brief-brgy">
-              <label htmlFor={`brief-brgy-${s.id}`}>{data.barangay ? "Your barangay" : "Which barangay do you live in?"}</label>
+              <label htmlFor={`brief-brgy-${s.id}`}>{data.barangay ? r.yourBarangay : r.whichBarangay}</label>
               <BarangayPicker
                 id={`brief-brgy-${s.id}`}
                 halls={barangayHalls}
                 districts={districts}
                 value={data.barangay ?? null}
                 onPick={onBarangay}
-                placeholder={`Choose from ${barangayHalls.length} barangays…`}
+                placeholder={fill(r.chooseFrom, { n: barangayHalls.length })}
               />
             </div>
           )}
@@ -143,11 +139,8 @@ export function BriefAnswer({ data, mapOpen, active, onShowMap, barangayHalls, d
 
       {kind === "requirements" && (
         <ul className="brief-reqs">
-          {mandatoryFirst.map((r) => (
-            <li key={r.label}>
-              <span>{r.label}</span>
-              <em className={`tone-${tagTone(r.level)}`}>{r.level}</em>
-            </li>
+          {s.requirements.map((r) => (
+            <li key={r.label}>{r.label}</li>
           ))}
         </ul>
       )}
@@ -167,29 +160,29 @@ export function BriefAnswer({ data, mapOpen, active, onShowMap, barangayHalls, d
       )}
 
       {nextOpen ? (
-        <aside className="brief-next" aria-label="Next step">
+        <aside className="brief-next" aria-label={r.nextStep}>
           <span className="brief-next-ic" aria-hidden="true">
             <Icon name="sparkle" size={17} />
           </span>
           <div className="brief-next-text">
-            <strong>Planning to get your {s.shortTitle}?</strong>
-            <span>See what to bring, where to go, and track it until you're ready.</span>
+            <strong>{fill(r.planning, { name: s.shortTitle })}</strong>
+            <span>{r.planningLead}</span>
           </div>
           <div className="brief-next-acts">
             <button type="button" className="ask-tint" onClick={onGuide}>
-              Guide me step by step
+              {r.guideMe}
             </button>
             <button type="button" className="ask-glass" onClick={onFull}>
-              See everything
+              {r.seeEverything}
             </button>
-            <button type="button" className="brief-next-x" onClick={() => setNextOpen(false)} aria-label="Not now">
+            <button type="button" className="brief-next-x" onClick={() => setNextOpen(false)} aria-label={r.notNow}>
               <Icon name="x" size={16} />
             </button>
           </div>
         </aside>
       ) : (
         <button type="button" className="brief-more" onClick={onFull}>
-          See the full {s.shortTitle} checklist <Icon name="chevron" size={15} />
+          {fill(r.fullChecklist, { name: s.shortTitle })} <Icon name="chevron" size={15} />
         </button>
       )}
     </article>

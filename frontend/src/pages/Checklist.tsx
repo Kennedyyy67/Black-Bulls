@@ -167,7 +167,7 @@ export default function Checklist() {
             <div className={stillNeed ? "is-todo" : "is-ok"}>
               <dt>Still to get</dt>
               <dd>{stillNeed}</dd>
-              <span>{stillNeed === 1 ? "required document" : "required documents"}</span>
+              <span>{stillNeed === 1 ? "document" : "documents"}</span>
             </div>
           </dl>
         )}
