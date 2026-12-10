@@ -90,6 +90,11 @@ const SERVER_ERRORS: Record<string, { fil: string; hil: string }> = {
   "Not found.": { fil: "Hindi nahanap.", hil: "Wala makita." },
   "Unknown service.": { fil: "Hindi kilalang serbisyo.", hil: "Wala nakilala nga serbisyo." },
   "This field can't be empty.": { fil: "Hindi puwedeng walang laman ito.", hil: "Indi puede nga wala sing sulod ini." },
+  "This field must be text.": { fil: "Dapat teksto ang laman nito.", hil: "Dapat teksto ang sulod sini." },
+  "Use a real date (YYYY-MM-DD) that isn't in the future.": {
+    fil: "Gumamit ng totoong petsa (YYYY-MM-DD) na hindi pa darating.",
+    hil: "Gamita ang matuod nga petsa (YYYY-MM-DD) nga indi pa sa palaabuton.",
+  },
   "Sign in as an admin to manage office data.": {
     fil: "Mag-sign in bilang admin para mapamahalaan ang datos ng opisina.",
     hil: "Mag-sign in subong admin para madumalahan ang datos sang opisina.",

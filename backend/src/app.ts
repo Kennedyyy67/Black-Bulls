@@ -11,6 +11,7 @@ import { ask } from "./lib/answer.js";
 import { allOffices, officeById, serviceById, serviceDTO } from "./lib/directory.js";
 import { commuteRoute } from "./lib/commute.js";
 import { JEEPNEY_ROUTES } from "./data/jeepney-routes.js";
+import { isPastOrToday } from "./lib/dates.js";
 import { route, type Mode } from "./lib/routing.js";
 import { currentWeather } from "./lib/weather.js";
 import { audit, ConflictError, db, refresh, save, storageMode } from "./lib/store.js";
@@ -341,11 +342,14 @@ api.patch(
           return void res.status(400).json({ error: `${name} must be between ${lo} and ${hi} (the Iloilo area). Check it isn't swapped or mistyped.`, field: key });
         (patch as Record<string, unknown>)[key] = n;
       } else if (key === "lastVerified") {
-        if (v !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(v)))
-          return void res.status(400).json({ error: "Use a YYYY-MM-DD date.", field: key });
+        // a real day, sent as text, not in the future: anything else would be shown on every visit (an array once blanked this page)
+        if (v !== null && !isPastOrToday(v))
+          return void res.status(400).json({ error: "Use a real date (YYYY-MM-DD) that isn't in the future.", field: key });
         patch.lastVerified = v;
       } else {
-        const s = String(v ?? "").trim();
+        // text only: a number or an object would otherwise be shown on the map as "[object Object]"
+        if (v !== null && typeof v !== "string") return void res.status(400).json({ error: "This field must be text.", field: key });
+        const s = (v ?? "").trim();
         if ((key === "name" || key === "address") && !s)
           return void res.status(400).json({ error: "This field can't be empty.", field: key });
         (patch as Record<string, unknown>)[key] = s.slice(0, 400);

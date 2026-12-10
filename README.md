@@ -95,7 +95,7 @@ Limits and failure behaviour:
 - Per address and minute: 240 questions, 90 route requests, 12 sign-in attempts. Over the limit gets a 429 with a `Retry-After` header. The limits are generous because a venue's Wi-Fi puts many people behind one address.
 - If the routing server fails three times in a row, routes come back as labelled straight-line estimates for a minute instead of making residents wait.
 - If storage (Vercel Blob) is down, asking and browsing keep working from the last known data, and saving returns an error instead of writing stale data.
-- Admin pin edits must fall inside the Iloilo area (latitude 10.4–11.0, longitude 122.3–122.9), which catches swapped or mistyped coordinates.
+- Admin pin edits must fall inside the Iloilo area (latitude 10.4–11.0, longitude 122.3–122.9), which catches swapped or mistyped coordinates. Last-verified dates must be real days that are not in the future, and text fields take text only.
 
 ## Checks and tools
 
