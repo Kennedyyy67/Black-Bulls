@@ -74,7 +74,7 @@ On phones and portrait tablets, the dashboard switches to **Chat | Map** tabs.
 └── package.json             npm workspaces: `npm run dev | build | start | test | typecheck`
 ```
 
-Accounts, checklists and admin edits are stored in `backend/data/db.json` (git-ignored). Delete it to reset.
+Accounts, checklists and admin edits are stored in `backend/data/db.json` (git-ignored). Delete it to reset. A file that can't be read is moved to `db.json.unreadable-<time>` rather than overwritten, and GovPath starts with empty data.
 
 ## API
 

@@ -98,7 +98,15 @@ function loadFile(): void {
     replace(JSON.parse(text));
     committed = JSON.stringify(db);
   } catch {
-    console.warn(`[store] ${FILE} is unreadable — starting fresh (the old file is left untouched).`);
+    // Starting fresh would overwrite the file on the first save (the admin seed saves at once), losing every account.
+    // Move it aside first, so it can be repaired. If even that fails, stop rather than overwrite it.
+    const kept = `${FILE}.unreadable-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+    try {
+      renameSync(FILE, kept);
+    } catch (err) {
+      throw new Error(`[store] ${FILE} is unreadable and could not be moved aside, so it was left as it is: ${(err as Error).message}`);
+    }
+    console.warn(`[store] ${FILE} is unreadable. It was moved to ${kept} and GovPath starts with empty data.`);
   }
 }
 
