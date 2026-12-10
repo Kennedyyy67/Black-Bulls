@@ -22,6 +22,7 @@ export const usePageText = defineText({
     goHome: "Go to the home page", popular: "Popular services", popularLead: "Requirements, fees and the office on the map — one tap away.",
     titleAuth: "Save your progress · GovPath", titleAsk: "Ask GovPath · Iloilo City", titleChecklist: "Your checklist · GovPath",
     titleAdmin: "Office data · GovPath admin", titleLost: "Page not found · GovPath",
+    pageLoading: "Loading the page…", pageFailed: "This page didn't load. Check your connection, then reload.", reload: "Reload",
   },
   fil: {
     home: "GovPath home", app: "App", ask: "Magtanong", checklist: "Checklist", officeData: "Datos ng opisina",
@@ -43,6 +44,7 @@ export const usePageText = defineText({
     goHome: "Pumunta sa home page", popular: "Mga sikat na serbisyo", popularLead: "Mga requirement, bayad at ang opisina sa mapa, isang pindot lang.",
     titleAuth: "I-save ang progreso mo · GovPath", titleAsk: "Magtanong sa GovPath · Iloilo City", titleChecklist: "Ang checklist mo · GovPath",
     titleAdmin: "Datos ng opisina · GovPath admin", titleLost: "Hindi nahanap ang pahina · GovPath",
+    pageLoading: "Nilo-load ang pahina…", pageFailed: "Hindi na-load ang pahina. Tingnan ang koneksyon, saka i-reload.", reload: "I-reload",
   },
   hil: {
     home: "GovPath home", app: "App", ask: "Pamangkot", checklist: "Checklist", officeData: "Datos sang opisina",
@@ -64,5 +66,6 @@ export const usePageText = defineText({
     goHome: "Kadto sa home page", popular: "Mga popular nga serbisyo", popularLead: "Mga requirement, bayad kag ang opisina sa mapa, isa lang ka pindot.",
     titleAuth: "I-save ang imo progreso · GovPath", titleAsk: "Pamangkot sa GovPath · Iloilo City", titleChecklist: "Ang imo checklist · GovPath",
     titleAdmin: "Datos sang opisina · GovPath admin", titleLost: "Wala makita ang pahina · GovPath",
+    pageLoading: "Ginaload ang pahina…", pageFailed: "Wala na-load ang pahina. Tan-awa ang koneksyon, dayon i-reload.", reload: "I-reload",
   },
 });

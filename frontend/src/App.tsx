@@ -1,15 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import LandingPage from "./components/landing/LandingPage";
-import Auth from "./pages/Auth";
-import Dashboard from "./pages/Dashboard";
-import Checklist from "./pages/Checklist";
-import Admin from "./pages/Admin";
-import NotFound from "./pages/NotFound";
+// The other pages are fetched when first visited. The chat's stylesheets stay imported here,
+// in the order they were always bundled, so the cascade doesn't depend on which page loads first.
+import "./styles/brief.css";
+import "./styles/guide.css";
+import "./styles/ask.css";
 import { AskLoader } from "./components/AskLoader";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { Spinner } from "./components/Icon";
 import { motionReduced } from "./lib/chatSettings";
 import { usePageText } from "./components/pageText";
 
+const loadDashboard = () => import("./pages/Dashboard");
+const Auth = lazy(() => import("./pages/Auth"));
+const Dashboard = lazy(loadDashboard);
+const Checklist = lazy(() => import("./pages/Checklist"));
+const Admin = lazy(() => import("./pages/Admin"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 export default function App() {
   const { pathname, hash } = useLocation();
@@ -25,6 +33,13 @@ export default function App() {
     setIntro(prevPath === "/" && pathname === "/ask" && !motionReduced());
   }
   const endIntro = useCallback(() => setIntro(false), []);
+
+  // The chat is the usual next step, so fetch it once the first page has had time to settle.
+  // A failure here is ignored: opening the page tries again and reports it.
+  useEffect(() => {
+    const id = window.setTimeout(() => void loadDashboard().catch(() => {}), 2500);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     if (!hash) window.scrollTo(0, 0);
@@ -44,14 +59,33 @@ export default function App() {
   return (
     <>
       {intro && <AskLoader onDone={endIntro} />}
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/auth" element={<Auth />} />
-        <Route path="/ask" element={<Dashboard />} />
-        <Route path="/checklist" element={<Checklist />} />
-        <Route path="/admin" element={<Admin />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      {/* keyed by path, so leaving a page that failed to load clears the message */}
+      <ErrorBoundary
+        key={pathname}
+        fallback={
+          <div className="page-wait" role="alert">
+            <p>{p.pageFailed}</p>
+            <button type="button" className="btn-ghost" onClick={() => window.location.reload()}>{p.reload}</button>
+          </div>
+        }
+      >
+        <Suspense
+          fallback={
+            <div className="page-wait" role="status" aria-label={p.pageLoading}>
+              <Spinner size={24} />
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/ask" element={<Dashboard />} />
+            <Route path="/checklist" element={<Checklist />} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
     </>
   );
 }
