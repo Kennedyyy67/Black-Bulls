@@ -13,7 +13,7 @@ import { commuteRoute } from "./lib/commute.js";
 import { JEEPNEY_ROUTES } from "./data/jeepney-routes.js";
 import { route, type Mode } from "./lib/routing.js";
 import { currentWeather } from "./lib/weather.js";
-import { audit, ConflictError, db, refresh, save, storageMode } from "./lib/store.js";
+import { audit, ConflictError, db, isAdminAction, refresh, save, storageMode } from "./lib/store.js";
 import {
   clearSession,
   createUser,
@@ -317,7 +317,8 @@ api.get("/admin/overview", requireAdmin, (_req, res) => {
     offices: allOffices(),
     services: SERVICES.map(serviceDTO),
     users: db.users.length,
-    audit: db.audit.slice(0, 25),
+    // the Activity tab shows who changed office data; sign-ups are counted in users, not listed here
+    audit: db.audit.filter(isAdminAction).slice(0, 25),
   });
 });
 

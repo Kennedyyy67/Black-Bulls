@@ -200,9 +200,16 @@ async function write(body: string): Promise<void> {
   renameSync(tmp, FILE);
 }
 
+/** changes to office and service data, the entries the admin Activity tab is for */
+const ADMIN_ACTIONS = new Set(["office.update", "service.verify"]);
+export const isAdminAction = (e: AuditEntry): boolean => ADMIN_ACTIONS.has(e.action);
+
+/** newest first; at most 200 admin changes and 200 other events, so a wave of sign-ups can't push admin changes out */
 export function audit(by: string, action: string, target: string): void {
   db.audit.unshift({ at: new Date().toISOString(), by, action, target });
-  db.audit = db.audit.slice(0, 200);
+  let admin = 0;
+  let other = 0;
+  db.audit = db.audit.filter((e) => (isAdminAction(e) ? ++admin : ++other) <= 200);
 }
 
 /** signing key for session cookies: env override in production, else persisted with the data */
