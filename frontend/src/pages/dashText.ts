@@ -138,6 +138,9 @@ export type DashText = ReturnType<typeof useDashText>;
 
 /** The same question in Filipino and Hiligaynon; each was checked to find the same record as the English. */
 export const QUESTION_TEXT: Record<string, { fil: string; hil: string }> = {
+  // the start-screen cards: in English they show one question per language; once Filipino or Hiligaynon is picked, all follow it
+  "Paano mag-apply ng bagong pasaporte?": { fil: "Paano mag-apply ng bagong pasaporte?", hil: "Paano mag-apply sang bag-o nga pasaporte?" },
+  "Pila ang bayad sa PSA birth certificate?": { fil: "Magkano ang bayad sa PSA birth certificate?", hil: "Pila ang bayad sa PSA birth certificate?" },
   "Can I get a PSA birth certificate online?": { fil: "Puwede bang kumuha ng PSA birth certificate online?", hil: "Pwede bala magkuha sang PSA birth certificate online?" },
   "How do I apply for a new passport?": { fil: "Paano mag-apply ng bagong pasaporte?", hil: "Paano mag-apply sang bag-o nga pasaporte?" },
   "How much is a PSA birth certificate?": { fil: "Magkano ang PSA birth certificate?", hil: "Pila ang PSA birth certificate?" },

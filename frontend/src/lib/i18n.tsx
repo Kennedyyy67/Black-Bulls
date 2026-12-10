@@ -177,9 +177,12 @@ export function useLanguage() {
  * Use: `const useText = defineText({ en: {...}, fil: {...}, hil: {...} });` then `const tx = useText();`
  */
 export function defineText<T extends Record<string, string>>(dict: { en: T } & Record<"fil" | "hil", { [K in keyof T]: string }>) {
-  return function useText(): T {
+  function useText(): T {
     return dict[useLanguage().language] as T;
-  };
+  }
+  /** the words in a given language, outside a component or for another language than the page's */
+  useText.in = (language: UiLanguage): T => dict[language] as T;
+  return useText;
 }
 
 /** "{name}" style placeholders */

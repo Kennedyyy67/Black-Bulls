@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 
 /**
@@ -6,7 +6,12 @@ import { useMediaQuery } from "../../lib/useMediaQuery";
  * and gets routed to the office. One loop runs about 13 seconds.
  */
 
-export const DEMO_QUESTION = "Pila ang PSA birth certificate?";
+/** the question the demo types, in the picked language */
+export const DEMO_QUESTIONS = {
+  en: "How much is a PSA birth certificate?",
+  fil: "Magkano ang PSA birth certificate?",
+  hil: "Pila ang PSA birth certificate?",
+} as const;
 
 const PHASES = ["idle", "typing", "sent", "thinking", "answer", "routing", "routed"] as const;
 export type DemoPhase = (typeof PHASES)[number];
@@ -33,7 +38,10 @@ const FINISHED: DemoState = { phase: "routed", typed: "", ticks: REQUIREMENT_COU
 export const reached = (state: DemoState, phase: DemoPhase) => PHASES.indexOf(state.phase) >= PHASES.indexOf(phase);
 
 /** Runs the demo while the phones are on screen, and restarts it when they come back into view. */
-export function useHeroDemo(root: RefObject<HTMLElement | null>): DemoState {
+export function useHeroDemo(root: RefObject<HTMLElement | null>, question: string): DemoState {
+  // read when the demo types, so a language switch takes effect on the next loop without restarting it
+  const questionRef = useRef(question);
+  questionRef.current = question;
   const reduce = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [state, setState] = useState<DemoState>(reduce ? FINISHED : START);
   const [visible, setVisible] = useState(false);
@@ -62,14 +70,14 @@ export function useHeroDemo(root: RefObject<HTMLElement | null>): DemoState {
     }
     if (!visible) return;
     const abort = new AbortController();
-    void play(setState, abort.signal);
+    void play(setState, abort.signal, () => questionRef.current);
     return () => abort.abort();
   }, [visible, reduce]);
 
   return state;
 }
 
-async function play(set: (fn: (s: DemoState) => DemoState) => void, signal: AbortSignal) {
+async function play(set: (fn: (s: DemoState) => DemoState) => void, signal: AbortSignal, question: () => string) {
   const wait = (ms: number) =>
     new Promise<void>((resolve, reject) => {
       const t = window.setTimeout(resolve, ms);
@@ -97,8 +105,9 @@ async function play(set: (fn: (s: DemoState) => DemoState) => void, signal: Abor
       // ask
       await press("input");
       patch({ phase: "typing" });
-      for (let i = 1; i <= DEMO_QUESTION.length; i++) {
-        patch({ typed: DEMO_QUESTION.slice(0, i) });
+      const q = question();
+      for (let i = 1; i <= q.length; i++) {
+        patch({ typed: q.slice(0, i) });
         await wait(45 + Math.random() * 40);
       }
       await wait(250);

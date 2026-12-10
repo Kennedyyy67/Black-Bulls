@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { LogoMark } from "../Logo";
 import { useLanguage } from "../../lib/i18n";
 import { usePhoneText } from "./text";
-import { DEMO_QUESTION, REQUIREMENT_COUNT, reached, useHeroDemo, type DemoPhase, type DemoState } from "./useHeroDemo";
+import { DEMO_QUESTIONS, REQUIREMENT_COUNT, reached, useHeroDemo, type DemoPhase, type DemoState } from "./useHeroDemo";
 
 /**
  * Two phone mockups for the hero: an answer screen in front, a map screen behind.
@@ -71,6 +71,7 @@ function AnswerScreen({ demo }: { demo: DemoState }) {
   const at = (phase: DemoPhase) => reached(demo, phase);
   const ready = demo.ticks >= REQUIREMENT_COUNT;
   const t = usePhoneText();
+  const { language } = useLanguage();
   const REQUIREMENTS: Array<[string, string]> = [
     [t.r1, t.mandatory],
     [t.r2, t.conditional],
@@ -88,7 +89,7 @@ function AnswerScreen({ demo }: { demo: DemoState }) {
               <span>{t.emptySub}</span>
             </div>
           )}
-          {at("sent") && <div className="phone-q phone-rise">{DEMO_QUESTION}</div>}
+          {at("sent") && <div className="phone-q phone-rise">{DEMO_QUESTIONS[language]}</div>}
           {demo.phase === "thinking" && (
             <div className="phone-dots phone-rise">
               <i />
@@ -210,7 +211,8 @@ function MapScreen({ routed }: { routed: boolean }) {
 
 export function HeroPhones() {
   const box = useRef<HTMLDivElement>(null);
-  const demo = useHeroDemo(box);
+  const { language } = useLanguage();
+  const demo = useHeroDemo(box, DEMO_QUESTIONS[language]);
 
   // Size the phones to the hero: on desktop they fill its height; on phones and tablets,
   // where they sit under the text, they stay well under a screen tall so they read as an illustration.

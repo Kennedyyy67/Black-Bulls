@@ -127,7 +127,18 @@ api.post("/ask", askLimit, (req, res) => {
   const barangayId = typeof req.body?.barangayId === "string" ? req.body.barangayId : null;
   const lang = req.body?.language;
   const language = lang === "en" || lang === "fil" || lang === "hil" ? lang : null;
-  res.json(ask({ question, lastServiceId, barangayId, language }));
+  const reply = ask({ question, lastServiceId, barangayId, language });
+  // The same reply's words in all three languages, so the page can switch an answer already on screen
+  // when the reader changes language. Language only picks the wording, never the matched service.
+  const each = (l: "en" | "fil" | "hil") => (l === reply.language ? reply : ask({ question, lastServiceId, barangayId, language: l }));
+  const all = { en: each("en"), fil: each("fil"), hil: each("hil") };
+  res.json({
+    ...reply,
+    intros: { en: all.en.intro, fil: all.fil.intro, hil: all.hil.intro },
+    ...(reply.type !== "answer" && {
+      suggestionsBy: Object.fromEntries(Object.entries(all).map(([l, r]) => [l, r.type === "answer" ? [] : r.suggestions])),
+    }),
+  });
 });
 
 function parsePoint(v: unknown): [number, number] | null {
