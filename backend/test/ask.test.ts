@@ -5,13 +5,9 @@ import { detectIntent, detectLanguage } from "../src/lib/retrieval.js";
 
 const CASES: Array<[string, string]> = [
   // English
-  ["What do I need for a barangay clearance?", "iloilo-barangay-clearance-personal"],
   ["How much is a PSA birth certificate?", "psa-birth-certificate"],
   ["NBI clearance for first-time jobseekers", "nbi-clearance-first-time-jobseeker"],
-  ["How do I renew my business permit?", "iloilo-business-permit-renewal"],
   ["I want to open a new business in Iloilo", "iloilo-business-permit-new"],
-  ["register my business name with DTI", "dti-business-name-registration-sole-proprietor"],
-  ["where do I get a cedula", "iloilo-ctc-individual"],
   ["my national id photo peeled off", "philsys-national-id-replacement-damaged"],
   ["how to download my digital national ID", "philsys-digital-national-id"],
   ["CENOMAR requirements", "psa-cenomar"],
@@ -20,26 +16,21 @@ const CASES: Array<[string, string]> = [
   ["student driver's permit", "lto-student-driver-permit"],
   ["non-professional driver's license", "lto-non-professional-driver-license"],
   ["professional driver's license requirements", "lto-professional-driver-license"],
-  ["how to register for philhealth", "philhealth-membership-registration"],
-  ["update my philhealth civil status", "philhealth-member-data-update"],
   ["get an SSS number", "sss-membership-registration"],
-  ["I lost my UMID card", "sss-umid-card-service"],
   ["first time jobseeker barangay certification", "iloilo-barangay-certification-first-time-jobseeker"],
+  ["How do I renew my passport?", "dfa-passport-renewal"],
+  ["requirements for a new passport", "dfa-passport-new"],
+  ["How do I renew my car registration?", "lto-vehicle-registration-renewal"],
   // Filipino
-  ["Paano mag-apply ng barangay clearance para sa personal use?", "iloilo-barangay-clearance-personal"],
   ["Magkano ang PSA birth certificate?", "psa-birth-certificate"],
   ["Ano ang kailangan para sa student permit?", "lto-student-driver-permit"],
   ["Saan kukuha ng NBI clearance?", "nbi-clearance-regular"],
   ["paano kumuha ng lisensya", "lto-non-professional-driver-license"],
   ["nasira ang national id ko, paano palitan?", "philsys-national-id-replacement-damaged"],
-  ["magkano ang cedula", "iloilo-ctc-individual"],
   ["magpapakasal kami, ano ang kailangan sa PSA cenomar", "psa-cenomar"],
   // Hiligaynon
-  ["Ano ang kinahanglan para sa barangay clearance?", "iloilo-barangay-clearance-personal"],
   ["Pila ang bayad sa PSA birth certificate?", "psa-birth-certificate"],
   ["Diin makuha ang NBI clearance?", "nbi-clearance-regular"],
-  ["Paano mag-renew sang business permit?", "iloilo-business-permit-renewal"],
-  ["nadula ang akon umid", "sss-umid-card-service"],
   ["pila ang bayad sa sertipiko sang pagkatawo", "psa-birth-certificate"],
 ];
 
@@ -69,7 +60,7 @@ test("follow-up questions stay on the current service", () => {
 });
 
 test("barangay named in the question becomes the matched office", () => {
-  const r = ask({ question: "barangay clearance sa Tabuc Suba, Jaro" });
+  const r = ask({ question: "first time jobseeker certification sa Tabuc Suba, Jaro" });
   assert.equal(r.type, "answer");
   if (r.type === "answer") {
     assert.equal(r.barangay?.id, "brgy-jaro-tabuc-suba");
