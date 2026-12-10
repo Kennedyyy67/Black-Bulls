@@ -21,7 +21,7 @@ import {
   haversine,
 } from "../lib/format";
 import { suggestProviders } from "../lib/providers";
-import { questionIn, useDashText } from "./dashText";
+import { knownQuestion, questionIn, useDashText } from "./dashText";
 import { localizeIntro, recordIn, useRecordText } from "../lib/recordText";
 import { pinNote, useMapText } from "../components/mapText";
 import { useMediaQuery } from "../lib/useMediaQuery";
@@ -35,7 +35,7 @@ import type { ChecklistItem, Language, Office, RouteResult, TravelMode } from ".
 import "../styles/ask.css";
 
 type Msg =
-  /** texts: set when GovPath wrote the question for the reader (e.g. "Open my saved…"), so it follows a language switch */
+  /** texts: set when GovPath wrote or offered the question (a card, a follow-up, "Open my saved…"), so it follows a language switch */
   | { id: string; role: "user"; text: string; texts?: Partial<Record<Language, string>> }
   | {
       id: string;
@@ -498,7 +498,9 @@ export default function Dashboard() {
       if (!q || busy) return;
       setBusy(true);
       setInput("");
-      setMsgs((m) => [...m, { id: uid(), role: "user", text: q }, { id: "typing", role: "bot", kind: "typing" }]);
+      // a question GovPath offered (a card, a follow-up, a suggestion) keeps all three wordings; typed words stay as typed
+      const texts = knownQuestion(q) ?? undefined;
+      setMsgs((m) => [...m, { id: uid(), role: "user", text: q, texts }, { id: "typing", role: "bot", kind: "typing" }]);
       const t0 = performance.now();
       const convo = convoRef.current;
       const stale = () => convo !== convoRef.current;
