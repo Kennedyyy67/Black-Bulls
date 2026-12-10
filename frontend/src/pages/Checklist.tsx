@@ -12,7 +12,7 @@ import { usePageText } from "../components/pageText";
 import type { ChecklistItem, Office } from "../lib/types";
 import { useRecordText } from "../lib/recordText";
 
-/** how long a removed checklist can be brought back before it is deleted for good */
+/** how long Undo is offered after a checklist is removed */
 const UNDO_MS = 6000;
 
 /** Saved checklists: totals at the top, then one card per service that opens into what to bring and how to get it. */
@@ -25,7 +25,8 @@ export default function Checklist() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [removed, setRemoved] = useState<ChecklistItem | null>(null);
   const timer = useRef<number | null>(null);
-  const pendingRef = useRef<ChecklistItem | null>(null);
+  /** the delete in flight, so Undo puts the checklist back only after it has gone */
+  const deleting = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     api
@@ -34,19 +35,11 @@ export default function Checklist() {
       .catch(() => setHalls([]));
   }, []);
 
-  // a removal waiting out its Undo window is sent when the window ends, or when the page closes
-  const commitRemoval = (item: ChecklistItem) => {
-    api
-      .removeFromChecklist(item.serviceId)
-      .then(({ items }) => setChecklist(items))
-      .catch((err) => toast((err as ApiError).message, "error"));
-  };
   useEffect(
     () => () => {
       if (timer.current) window.clearTimeout(timer.current);
-      if (pendingRef.current) commitRemoval(pendingRef.current);
     },
-    [], // eslint-disable-line react-hooks/exhaustive-deps
+    [],
   );
 
   // unfinished first, so what still needs work is on top
@@ -115,25 +108,40 @@ export default function Checklist() {
     }
   };
 
+  // Removed on the server at once, so a reload or a closed tab can't bring it back; Undo saves it again, ticks and hall included.
   const remove = (item: ChecklistItem) => {
-    // a second removal sends the first one now
     if (timer.current) window.clearTimeout(timer.current);
-    if (pendingRef.current) commitRemoval(pendingRef.current);
-    pendingRef.current = item;
     setRemoved(item);
     if (openId === item.serviceId) setOpenId(null);
-    timer.current = window.setTimeout(() => {
-      commitRemoval(item);
-      pendingRef.current = null;
-      setRemoved(null);
-    }, UNDO_MS);
+    timer.current = window.setTimeout(() => setRemoved(null), UNDO_MS);
+    deleting.current = api
+      .removeFromChecklist(item.serviceId)
+      .then(({ items }) => setChecklist(items))
+      .catch((err) => {
+        toast((err as ApiError).message, "error");
+        setRemoved(null); // it is still saved, so it shows again
+        throw err;
+      });
   };
 
-  const undo = () => {
+  const undo = async () => {
+    const item = removed;
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
-    pendingRef.current = null;
     setRemoved(null);
+    if (!item) return;
+    try {
+      await deleting.current;
+    } catch {
+      return; // the delete failed, so it was never gone
+    }
+    try {
+      let { items: next } = await api.saveToChecklist(item.serviceId, item.barangayId ?? null);
+      if (item.checked.length) ({ items: next } = await api.updateChecklist(item.serviceId, { checked: item.checked }));
+      setChecklist(next);
+    } catch (err) {
+      toast((err as ApiError).message, "error");
+    }
   };
 
   const readyCount = items.filter((c) => checklistDone(c.service, c.checked)).length;
@@ -209,7 +217,7 @@ export default function Checklist() {
         {removed && (
           <div className="saved-undo" role="status">
             <span>{fill(p.removed, { name: rt(removed.service.shortTitle) })}</span>
-            <button type="button" onClick={undo}>
+            <button type="button" onClick={() => void undo()}>
               {p.undo}
             </button>
           </div>
