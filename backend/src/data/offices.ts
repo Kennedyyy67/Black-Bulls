@@ -106,7 +106,7 @@ export const OFFICES: Office[] = [
     address: "MacArthur Drive, Brgy. Quintin Salas, Jaro, Iloilo City 5000",
     district: "Jaro",
     phone: "(033) 326-2482 / (033) 487-2627",
-    link: "https://ltms.lto.gov.ph",
+    link: "https://portal.lto.gov.ph",
     note: "Mon–Fri, 8:00 AM–5:00 PM. District office also 0915-596-6515. License renewals also at the Robinsons Place Iloilo DLRO, (033) 503-4278, and the LTO office at Festive Walk Mall.",
     lat: 10.73844, // Google Maps Plus Code PHQ6+9Q (LTO Region VI), confirmed by the team
     lng: 122.56194,

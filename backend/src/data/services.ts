@@ -654,7 +654,7 @@ export const SERVICES: Service[] = [
     category: "lto",
     officeId: "lto-iloilo",
     officeLabel: "LTO Region VI and Iloilo City District Office",
-    link: "https://ltms.lto.gov.ph",
+    link: "https://portal.lto.gov.ph",
     requirements: [
       { label: "APL form", level: "Mandatory" },
       { label: "Electronically transmitted medical certificate from an LTO-accredited clinic (original + 1 photocopy)", level: "Mandatory" },
@@ -721,7 +721,7 @@ export const SERVICES: Service[] = [
     category: "lto",
     officeId: "lto-iloilo",
     officeLabel: "LTO Region VI and Iloilo City District Office",
-    link: "https://ltms.lto.gov.ph",
+    link: "https://portal.lto.gov.ph",
     requirements: [
       { label: "APL form", level: "Mandatory" },
       { label: "Electronically transmitted medical certificate (original + 1 photocopy)", level: "Mandatory" },
@@ -785,7 +785,7 @@ export const SERVICES: Service[] = [
     category: "lto",
     officeId: "lto-iloilo",
     officeLabel: "LTO Region VI and Iloilo City District Office",
-    link: "https://ltms.lto.gov.ph",
+    link: "https://portal.lto.gov.ph",
     requirements: [
       { label: "APL form", level: "Mandatory" },
       { label: "Electronically transmitted medical certificate (original + 1 photocopy)", level: "Mandatory" },
@@ -845,7 +845,7 @@ export const SERVICES: Service[] = [
     category: "lto",
     officeId: "lto-iloilo",
     officeLabel: "LTO Region VI and Iloilo City District Office, or online through LTMS",
-    link: "https://ltms.lto.gov.ph",
+    link: "https://portal.lto.gov.ph",
     requirements: [
       {
         label: "Insurance: an electronically authenticated Certificate of Cover from an Insurance Commission-accredited insurer (a GSIS COC for government vehicles)",
@@ -860,7 +860,7 @@ export const SERVICES: Service[] = [
     ],
     steps: [
       "Check your schedule: the last digit of the plate sets the month (1 = January through 9 = September, 0 = October), and the middle digit sets the week (1–3 first week, 4–6 second, 7–8 third, 9 and 0 fourth).",
-      "Online: log in to the LTMS public portal (ltms.lto.gov.ph). The system checks your requirements.",
+      "Online: log in to the LTMS public portal (portal.lto.gov.ph). The system checks your requirements.",
       "Click Proceed to Payment, choose a payment channel and save the application confirmation.",
       "Pay, then receive the official receipt by email.",
       "Walk-in instead: give your Client ID number. The evaluator validates it and prints the application confirmation, then you pay the fees at an authorized LTO district or extension office.",
