@@ -62,7 +62,7 @@ test("every barangay hall has a pin inside Iloilo City, never the district-centr
 test("key pins say how they were found; LTO keeps its supplied Plus Code", async () => {
   const o = await call("/offices");
   const by = (src: string) =>
-    o.body.offices.filter((x: { coordSource: string }) => x.coordSource === src).map((x: { id: string }) => x.id).sort();
+    o.body.offices.filter((x: { coordSource: string; kind: string }) => x.kind !== "barangay" && x.coordSource === src).map((x: { id: string }) => x.id).sort();
   assert.deepEqual(by("osm"), ["clinic-life-extension", "clinic-medical-city", "dfa-iloilo", "sss-iloilo"]);
   assert.deepEqual(by("overture"), ["ds-imperial"]);
   assert.deepEqual(by("street-address"), ["ds-gjn"]);

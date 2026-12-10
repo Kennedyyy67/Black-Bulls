@@ -58,7 +58,7 @@ export function coordLabel(o: Office): string {
     case "cross-checked":
       return "Cross-checked: map listing matches its street address";
     case "osm":
-      return "Pin from OpenStreetMap";
+      return "Pin from OpenStreetMap, not yet checked on site";
     case "overture":
       return "Pin from a map listing (Overture Maps), not yet cross-checked";
     case "street-address":

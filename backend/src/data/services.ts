@@ -403,7 +403,7 @@ export const SERVICES: Service[] = [
     keywords: [
       "national id", "philid", "phil id", "philsys", "damaged", "damage", "peeled", "peeled-off", "replacement",
       "replace", "sira", "nasira", "guba", "naguba", "palitan", "ilisan", "card", "national id card",
-      "guba nga id", "ilisan ang id",
+      "guba nga id", "ilisan ang id", "nasunog", "nasunug", "napunit", "plantsa", "papalitan", "palit", "bagong card",
     ],
   },
   {
@@ -446,7 +446,7 @@ export const SERVICES: Service[] = [
     ],
     keywords: [
       "digital id", "digital national id", "ephilid", "e-philid", "egov", "egovph", "online id", "download id",
-      "national id online", "national id", "philsys", "app", "phone", "selfie",
+      "national id online", "national id", "philsys", "app", "phone", "selfie", "pending card", "card not yet delivered",
     ],
   },
   {

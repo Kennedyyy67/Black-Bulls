@@ -122,19 +122,55 @@ export async function refresh(): Promise<void> {
   if (res.statusCode === 304) return;
   const text = await new Response(res.stream).text();
   replace(JSON.parse(text));
+  replacements++;
   committed = JSON.stringify(db);
   etag = res.blob.etag;
 }
 
+/** saves run one after another: a save that starts while another is in flight would otherwise write that save's edits even if it then fails */
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Counts the times memory was replaced wholesale (a rollback, or a refresh that found newer data). A save queued before
+ * one lost its own edit in it, so it must fail rather than write the replaced copy and report success.
+ */
+let replacements = 0;
+
 /** write the database; if that fails, undo the in-memory edits so the failed change is not served to later reads */
-export async function save(): Promise<void> {
-  const body = JSON.stringify(db, null, 2);
+export function save(): Promise<void> {
+  const queuedAt = replacements;
+  const run = queue.then(async () => {
+    if (replacements !== queuedAt) throw new ConflictError();
+    const body = JSON.stringify(db, null, 2);
+    const startedAt = replacements;
+    try {
+      await write(body);
+    } catch (err) {
+      replace(JSON.parse(committed));
+      replacements++;
+      throw err;
+    }
+    // A refresh replaced memory while the write was in flight. The put only lands on the copy we held (ifMatch), and that
+    // refresh saw a new etag, so it read this write or a later one built on it: the edit is saved, not a conflict.
+    // Memory and `committed` already hold what the refresh read, so leave them. If storage has moved past this write,
+    // the etag from our put is stale and the next save gets a 412, which retries safely.
+    if (replacements !== startedAt) return;
+    committed = JSON.stringify(JSON.parse(body));
+  });
+  queue = run.catch(() => {});
+  return run;
+}
+
+/** after a write failed without a clear answer: is our copy in storage anyway? If the read-back also fails, treat it as not saved. */
+async function landed(body: string): Promise<boolean> {
   try {
-    await write(body);
-    committed = JSON.stringify(JSON.parse(body)); // what was written, not edits other requests made while waiting
-  } catch (err) {
-    replace(JSON.parse(committed));
-    throw err;
+    const res = await get(BLOB_PATH, { access: "private", useCache: false, abortSignal: AbortSignal.timeout(READ_LIMIT_MS) });
+    if (!res || res.statusCode === 304) return false;
+    if ((await new Response(res.stream).text()) !== body) return false;
+    etag = res.blob.etag;
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -153,6 +189,7 @@ async function write(body: string): Promise<void> {
       etag = res.etag;
     } catch (err) {
       if (err instanceof BlobPreconditionFailedError) throw new ConflictError();
+      if (await landed(body)) return; // the answer was lost (e.g. a timeout) but the write went through
       throw err;
     }
     return;

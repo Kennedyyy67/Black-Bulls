@@ -29,11 +29,13 @@ export const OFFICES: Office[] = [
     district: "Iloilo City Proper",
     phone: "0909 760 7108",
     link: "https://iloilocity.gov.ph/business-permit/",
-    note: "Mon–Fri, 8:00 AM–5:00 PM.",
-    lat: 10.69318,
-    lng: 122.57205,
+    // The city's own page puts the Business Center inside Iloilo City Hall, Plaza Libertad. The pin is the City Hall building
+    // (Wikipedia and an Overture Maps listing agree within 6 m, 3 Dec 2026); the old pin was 125 m west of it with no source. The room inside is unknown
+    lat: 10.69331,
+    lng: 122.57319,
     coordSource: "approximate",
-    lastVerified: "2026-11-27",
+    note: "Mon–Fri, 8:00 AM–5:00 PM. Pin marks Iloilo City Hall; the Business Center is inside. Confirm the entrance.",
+    lastVerified: "2026-12-03",
   },
   {
     id: "dti-iloilo",
@@ -58,7 +60,7 @@ export const OFFICES: Office[] = [
     district: "Iloilo City Proper",
     phone: "(034) 335-0316 / 335-0907",
     link: "https://www.psaserbilis.com.ph/",
-    note: "PSA Serbilis: Mon–Fri, 7:00 AM–5:00 PM (PSA, 2023); walk-ins need an appointment from appointment.psa.gov.ph. PhilSys: Mon–Fri, 8:00 AM–5:00 PM. Pin is approximate.",
+    note: "PSA Serbilis: Mon–Fri, 7:00 AM–5:00 PM (PSA, 2023); walk-ins need an appointment from appointment.psa.gov.ph. PhilSys: Mon–Fri, 8:00 AM–5:00 PM, (033) 327-9219 (PSA Iloilo Provincial Statistical Office). Pin is approximate.",
     lat: 10.69745,
     lng: 122.5652,
     coordSource: "approximate",
@@ -86,12 +88,15 @@ export const OFFICES: Office[] = [
     district: "Iloilo City Proper",
     phone: "(033) 503-6693",
     link: "https://clearance.nbi.gov.ph/",
-    // decoded from the supplied Plus Code MHX5+R6G (Iloilo City)
-    lat: 10.69956,
-    lng: 122.55806,
-    coordSource: "supplied-plus-code",
-    note: "8:00 AM–5:00 PM. Pin decoded from the supplied Plus Code MHX5+R6G; confirm the entrance.",
-    lastVerified: "2026-12-07",
+    // The Plus Code first supplied, MHX5+R6G, decodes to 10.69956,122.55806: 2.5 km north-west of this pin, among shops on
+    // Gen. Luna St, with no NBI listing within 200 m. This pin is where NBI's own regional-offices page ("NBI, Fort San
+    // Pedro"), this record's address (Fort San Pedro Drive) and two Overture listings agree; Wikipedia's Fort San Pedro is
+    // 10.68806,122.58. The two listings are both Facebook-page records (Overture "meta"), 17 m apart, so they count as one kind of source.
+    lat: 10.6890,
+    lng: 122.57869,
+    coordSource: "approximate",
+    note: "8:00 AM–5:00 PM. At NBI's Fort San Pedro office per NBI's own page; not yet checked on site. Confirm the entrance.",
+    lastVerified: "2026-12-04",
   },
   {
     id: "lto-iloilo",
@@ -102,7 +107,7 @@ export const OFFICES: Office[] = [
     district: "Jaro",
     phone: "(033) 326-2482 / (033) 487-2627",
     link: "https://ltms.lto.gov.ph",
-    note: "Mon–Fri, 8:00 AM–5:00 PM. License renewals also at the Robinsons Place Iloilo DLRO and the LTO office at Festive Walk Mall.",
+    note: "Mon–Fri, 8:00 AM–5:00 PM. District office also 0915-596-6515. License renewals also at the Robinsons Place Iloilo DLRO, (033) 503-4278, and the LTO office at Festive Walk Mall.",
     lat: 10.73844, // Google Maps Plus Code PHQ6+9Q (LTO Region VI), confirmed by the team
     lng: 122.56194,
     coordSource: "supplied-plus-code",

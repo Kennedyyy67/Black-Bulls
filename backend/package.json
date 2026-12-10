@@ -8,7 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts",
+    "test": "node --experimental-test-module-mocks --import tsx --test test/*.test.ts",
     "geocode": "tsx scripts/geocode-barangays.ts",
     "ask-eval": "tsx scripts/ask-eval.ts",
     "boundary-pins": "tsx scripts/boundary-pins.ts",
