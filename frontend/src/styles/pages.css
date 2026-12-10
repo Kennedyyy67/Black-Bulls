@@ -551,6 +551,9 @@
   box-shadow: var(--shadow-lg);
   animation: rise 0.22s var(--ease);
 }
+.modal:focus {
+  outline: none;
+}
 .modal-head {
   display: flex;
   justify-content: space-between;

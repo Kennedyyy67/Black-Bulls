@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { AppHeader } from "../components/AppHeader";
 import { Icon, Spinner } from "../components/Icon";
@@ -373,6 +373,31 @@ function EditOffice({ office, onClose, onSaved }: { office: Office; onClose: () 
     };
   }, [onClose]);
 
+  // keyboard focus moves into the dialog, stays there while it is open, and goes back afterwards.
+  // The dialog itself takes it, not a field, so a phone doesn't raise its keyboard straight away.
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const box = dialog.current!;
+    box.focus();
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const stops = box.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)");
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const at = document.activeElement;
+      const leaving = !box.contains(at) || (e.shiftKey ? at === first || at === box : at === last);
+      if (!leaving) return;
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    };
+    document.addEventListener("keydown", onTab);
+    return () => {
+      document.removeEventListener("keydown", onTab);
+      opener?.focus();
+    };
+  }, []);
+
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const submit = async (e: FormEvent) => {
@@ -402,7 +427,7 @@ function EditOffice({ office, onClose, onSaved }: { office: Office; onClose: () 
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="edit-title" ref={dialog} tabIndex={-1}>
         <div className="modal-head">
           <div>
             <span className="eyebrow">{KIND_LABEL[office.kind]}</span>
