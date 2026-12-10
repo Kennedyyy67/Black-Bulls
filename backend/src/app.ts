@@ -125,7 +125,9 @@ api.post("/ask", askLimit, (req, res) => {
   if (!question.trim()) return void res.status(400).json({ error: "Type a question first." });
   const lastServiceId = typeof req.body?.lastServiceId === "string" ? req.body.lastServiceId : null;
   const barangayId = typeof req.body?.barangayId === "string" ? req.body.barangayId : null;
-  res.json(ask({ question, lastServiceId, barangayId }));
+  const lang = req.body?.language;
+  const language = lang === "en" || lang === "fil" || lang === "hil" ? lang : null;
+  res.json(ask({ question, lastServiceId, barangayId, language }));
 });
 
 function parsePoint(v: unknown): [number, number] | null {

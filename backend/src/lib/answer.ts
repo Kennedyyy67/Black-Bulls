@@ -26,6 +26,8 @@ export interface AskRequest {
   lastServiceId?: string | null;
   /** the resident's previously chosen barangay hall */
   barangayId?: string | null;
+  /** the language the resident picked in Settings; when set, it wins over the language detected in the question */
+  language?: Language | null;
 }
 
 export type AskResponse =
@@ -166,7 +168,7 @@ export function findBarangay(question: string): Office | null {
 
 export function ask(req: AskRequest): AskResponse {
   const question = req.question.trim();
-  const language = detectLanguage(question);
+  const language = req.language ?? detectLanguage(question);
   const intent = detectIntent(question);
 
   if (GREETING_RE.test(question)) {
