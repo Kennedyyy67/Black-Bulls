@@ -414,6 +414,26 @@
   .secnav-tab:hover { background: var(--nav-hover); }
   .secnav-panel a:hover { background: var(--nav-hover); }
 }
+/* shown only when reached with the keyboard */
+.landing-skip {
+  position: fixed;
+  left: 12px;
+  top: -60px;
+  z-index: 700;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 14px var(--supporting);
+  text-decoration: none;
+}
+.landing-skip:focus {
+  top: 12px;
+  color: #fff;
+}
+.landing main:focus {
+  outline: none;
+}
 .secondary-nav {
   position: relative;
   z-index: 400;

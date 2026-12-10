@@ -20,21 +20,24 @@ import "./liquid.css";
 import "./landing-theme.css";
 import "./about.css";
 import "./tour.css";
+import { useTopBarText } from "./text";
 
 export default function LandingPage() {
   const { user } = useSession();
   const signedIn = Boolean(user);
   const main = useRef<HTMLElement>(null);
   useScrollReveal(main);
+  const tb = useTopBarText();
 
   return (
     <>
       <div className="landing" id="top">
+        <a className="landing-skip" href="#main">{tb.skip}</a>
         <div className="scroll-progress" aria-hidden="true" />
         <TopBar />
         <LandingHeader signedIn={signedIn} />
         <SecondaryNav />
-        <main ref={main}>
+        <main ref={main} id="main" tabIndex={-1}>
           <HeroSection />
           <WeatherStrip />
           <div className="landing-sections">

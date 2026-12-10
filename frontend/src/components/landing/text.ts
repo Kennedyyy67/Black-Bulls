@@ -277,17 +277,17 @@ export const useHeroText = defineText({
 export const useTopBarText = defineText({
   en: {
     hotlines: "Hotlines", panel: "Iloilo City hotlines", note: "For emergencies, call immediately.",
-    contact: "Contact", about: "About", language: "Site language", sections: "Site sections",
+    contact: "Contact", about: "About", language: "Site language", sections: "Site sections", skip: "Skip to content",
     disaster: "Disaster & Emergency", police: "Police", fire: "Fire", medical: "Medical", cswdo: "CSWDO Services", utilities: "Utilities",
   },
   fil: {
     hotlines: "Mga hotline", panel: "Mga hotline ng Iloilo City", note: "Kung emergency, tumawag agad.",
-    contact: "Makipag-ugnayan", about: "Tungkol", language: "Wika ng site", sections: "Mga seksiyon ng site",
+    contact: "Makipag-ugnayan", about: "Tungkol", language: "Wika ng site", sections: "Mga seksiyon ng site", skip: "Lumaktaw sa nilalaman",
     disaster: "Sakuna at Emergency", police: "Pulis", fire: "Bumbero", medical: "Medikal", cswdo: "Serbisyo ng CSWDO", utilities: "Kuryente, tubig at gas",
   },
   hil: {
     hotlines: "Mga hotline", panel: "Mga hotline sang Iloilo City", note: "Para sa emergency, tawga dayon.",
-    contact: "Kontaka kami", about: "Parte", language: "Lenguahe sang site", sections: "Mga seksyon sang site",
+    contact: "Kontaka kami", about: "Parte", language: "Lenguahe sang site", sections: "Mga seksyon sang site", skip: "Laktaw sa sulod",
     disaster: "Kalamidad kag Emergency", police: "Pulis", fire: "Bombero", medical: "Medikal", cswdo: "Serbisyo sang CSWDO", utilities: "Kuryente, tubig kag gas",
   },
 });
