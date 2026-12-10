@@ -12,7 +12,6 @@ import { AboutSection } from "./AboutSection";
 import { TourSection } from "./TourSection";
 import { WalkthroughSection } from "./WalkthroughSection";
 import { ServiceDirectory } from "./ServiceDirectory";
-import { ClosingSection } from "./ClosingSection";
 import { LandingFooter } from "./LandingFooter";
 import "./landing-sections.css";
 import "./landing-motion.css";
@@ -44,7 +43,6 @@ export default function LandingPage() {
             <TourSection />
             <WalkthroughSection />
             <ServiceDirectory />
-            <ClosingSection />
           </div>
         </main>
         <LandingFooter signedIn={signedIn} />

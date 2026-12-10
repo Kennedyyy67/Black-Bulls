@@ -35,8 +35,7 @@
 
 .chapter-heading > p,
 .problem-main > p,
-.journey-intro > p,
-.closing-panel > p {
+.journey-intro > p {
   margin: 0;
   max-width: 34ch;
   font: 400 clamp(1.15rem, 1.55vw, 1.4rem) / 1.4 var(--supporting);
@@ -821,107 +820,6 @@
   margin: 0 0 12px;
 }
 
-.closing-chapter {
-  padding-top: 0;
-  padding-bottom: clamp(54px, 7vw, 100px);
-  background: var(--surface);
-}
-
-.closing-panel {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(42px, 8vw, 112px);
-  border-radius: 22px;
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.closing-art {
-  position: absolute;
-  z-index: -1;
-  inset: auto 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: min(48%, 480px);
-  height: min(100%, 320px);
-  color: color-mix(in srgb, var(--terracotta), var(--terracotta-soft) 45%);
-  pointer-events: none;
-}
-
-.closing-art::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: url("/images/hero-route-background.webp") left top / max(650px, 100%) auto no-repeat;
-  opacity: 0.22;
-  mask-image: radial-gradient(ellipse at bottom right, #000 12%, transparent 72%);
-}
-
-.closing-panel h2 {
-  font-weight: 600;
-}
-
-.closing-panel h2 strong {
-  font-weight: 800;
-}
-
-.closing-panel > p {
-  margin-top: 24px;
-  color: var(--accent-ink);
-}
-
-.closing-trust {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  margin: 34px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.closing-trust li {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 12%);
-  color: var(--accent-ink);
-  font: 650 0.98rem / 1.2 var(--supporting);
-  white-space: nowrap;
-}
-
-.closing-trust svg {
-  flex: none;
-  opacity: 0.92;
-}
-
-.closing-ask {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-  margin-top: 32px;
-  min-height: 56px;
-  padding: 16px 28px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--accent);
-  font-size: 1.08rem;
-  font-weight: 750;
-}
-
-.closing-ask:hover {
-  background: var(--panel);
-  color: var(--accent-hover);
-}
-
-.closing-ask:focus-visible {
-  outline-color: var(--surface);
-}
-
 @media (max-width: 999px), (max-height: 739px), (prefers-reduced-motion: reduce) {
   .journey-intro {
     position: static;
@@ -960,10 +858,6 @@
 @media (max-width: 520px) {
   .landing-chapter {
     padding-block: 64px;
-  }
-
-  .closing-chapter {
-    padding-top: 0;
   }
 
   .problem-list li {
@@ -1029,21 +923,5 @@
   .directory-entry svg {
     grid-column: 2;
     grid-row: 1 / span 2;
-  }
-
-  .closing-panel {
-    padding-inline: 24px;
-  }
-
-  .closing-art {
-    place-items: end;
-    width: 42%;
-    height: 125px;
-    padding: 0 14px 16px;
-  }
-
-  .closing-art svg {
-    width: 42px;
-    height: 42px;
   }
 }

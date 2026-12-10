@@ -106,17 +106,6 @@ const STRINGS = {
     hil: "Ang kada serbisyo may listahan sang source document kag ang petsa sang katapusan nga pag-verify. Ang bisan ano nga wala pa ma-confirm gina-flag sa answer card tubtob ma-re-verify ini sang admin.",
   },
 
-  "closing.heading1": { en: "Start with a question.", fil: "Magsimula sa isang tanong.", hil: "Sugod sa isa ka pamangkot." },
-  "closing.heading2": { en: "Leave with a plan.", fil: "Umalis na may plano.", hil: "Halin nga may plano." },
-  "closing.text": {
-    en: "Get the requirements and directions for your next visit to a government office in Iloilo City.",
-    fil: "Kunin ang mga requirement at direksyon para sa iyong susunod na pagbisita sa isang government office sa Iloilo City.",
-    hil: "Kuhaa ang mga requirement kag direksyon para sa imo masunod nga pagkadto sa isa ka government office sa Iloilo City.",
-  },
-  "closing.cta": { en: "Ask GovPath", fil: "Itanong sa GovPath", hil: "Pamangkot sa GovPath" },
-  "closing.trust1": { en: "Free, no account needed", fil: "Libre, walang account na kailangan", hil: "Wala bayad, wala kinahanglan account" },
-  "closing.trust2": { en: "Cited, never guessed", fil: "May sanggunian, hindi hinuhulaan", hil: "May ginhalinan, wala ginapasobra" },
-  "closing.trust3": { en: "English, Filipino & Hiligaynon", fil: "Ingles, Filipino at Hiligaynon", hil: "Ingles, Filipino kag Hiligaynon" },
 
   "weather.coverage": {
     en: "Currently GovPath covers Iloilo City, and soon to be Western Visayas.",

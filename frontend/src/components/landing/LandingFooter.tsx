@@ -10,7 +10,7 @@ import type { Category } from "../../lib/types";
 const SERVICE_CATEGORIES: ReadonlyArray<Category> = ["barangay", "civil", "business", "nbi", "lto", "social"];
 
 export function LandingFooter({ signedIn }: { signedIn: boolean }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const f = useFooterText();
   const footerRef = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
@@ -20,17 +20,32 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
     if (!canAnimate || visible || !footerRef.current) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) setVisible(true);
-    }, { threshold: 0.15 });
+    }, { rootMargin: "0px 0px -12% 0px" }); // the footer is tall: start once its top is a little way into view
     observer.observe(footerRef.current);
     return () => observer.disconnect();
   }, [canAnimate, visible]);
 
   return (
     <footer className="landing-footer" ref={footerRef} data-visible={visible || !canAnimate || undefined}>
-      <div className="landing-footer-bg" aria-hidden="true">
-        <img src="/images/hero-photo-capitol.webp" alt="" width="2800" height="2100" loading="lazy" />
-      </div>
+      <div className="landing-footer-glow" aria-hidden="true" />
       <div className="chapter-inner">
+        <div className="footer-band">
+          <h2>{f.bandTitle1}<br />{f.bandTitle2}</h2>
+          <p>{f.bandText}</p>
+          <div className="footer-band-actions">
+            <Link className="footer-band-ask" to="/ask">{f.ask}</Link>
+            <a className="footer-band-browse" href="#services">{f.browse}</a>
+          </div>
+          {/* GovPath itself on a phone and a laptop, in the visitor's language; decoration, the copy above says it */}
+          <div className="footer-band-screens" aria-hidden="true">
+            <img className="footer-band-phone is-left" src={`/images/footer/${language}-map.webp`} alt="" width="480" height="1039" loading="lazy" decoding="async" />
+            <span className="footer-band-desk">
+              <span className="footer-band-desk-bar"><i /><i /><i /></span>
+              <img src={`/images/footer/${language}-desktop.webp`} alt="" width="1440" height="900" loading="lazy" decoding="async" />
+            </span>
+            <img className="footer-band-phone is-right" src={`/images/footer/${language}-checklist.webp`} alt="" width="480" height="1039" loading="lazy" decoding="async" />
+          </div>
+        </div>
         <ul className="landing-footer-promise">
           <li><Icon name="check" size={18} /> {t("footer.promise1")}</li>
           <li><Icon name="shield" size={18} /> {t("footer.promise2")}</li>

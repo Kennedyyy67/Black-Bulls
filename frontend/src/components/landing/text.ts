@@ -225,6 +225,8 @@ export const useFooterText = defineText({
     use: "Use GovPath", ask: "Ask a question", checklist: "My checklist", signIn: "Sign in",
     independent: "GovPath is an independent, resident-built project, not an official Iloilo City Government platform.",
     builtFor: "for Code 99: CSS Hackathon 2027", builtBy: "Built by", back: "Back to top",
+    bandTitle1: "Plan at home.", bandTitle2: "Check it off at the counter.", browse: "Browse services",
+    bandText: "Every answer cites its source, and the route takes you to the right office.",
   },
   fil: {
     toTop: "GovPath, bumalik sa itaas", credit: "Ginawa ng Black Bulls at ng komunidad ng Code 99.", oss: "Open source",
@@ -233,6 +235,8 @@ export const useFooterText = defineText({
     use: "Gamitin ang GovPath", ask: "Magtanong", checklist: "Aking checklist", signIn: "Mag-sign in",
     independent: "Ang GovPath ay malayang proyektong gawa ng mga residente, hindi opisyal na plataporma ng Pamahalaang Lungsod ng Iloilo.",
     builtFor: "para sa Code 99: CSS Hackathon 2027", builtBy: "Ginawa ng", back: "Bumalik sa itaas",
+    bandTitle1: "Magplano sa bahay.", bandTitle2: "I-tsek sa mismong counter.", browse: "Tingnan ang mga serbisyo",
+    bandText: "May sanggunian ang bawat sagot, at dadalhin ka ng ruta sa tamang opisina.",
   },
   hil: {
     toTop: "GovPath, balik sa ibabaw", credit: "Ginhimo sang Black Bulls kag sang komunidad sang Code 99.", oss: "Open source",
@@ -241,6 +245,8 @@ export const useFooterText = defineText({
     use: "Gamita ang GovPath", ask: "Magpamangkot", checklist: "Akon checklist", signIn: "Mag-sign in",
     independent: "Ang GovPath isa ka independente nga proyekto nga ginhimo sang mga residente, indi opisyal nga plataporma sang Gobyerno sang Siyudad sang Iloilo.",
     builtFor: "para sa Code 99: CSS Hackathon 2027", builtBy: "Ginhimo sang", back: "Balik sa ibabaw",
+    bandTitle1: "Magplano sa balay.", bandTitle2: "Tsekan sa mismo nga counter.", browse: "Tan-awa ang mga serbisyo",
+    bandText: "Ang kada sabat may ginhalinan, kag ang ruta magadala sa imo sa husto nga opisina.",
   },
 });
 
