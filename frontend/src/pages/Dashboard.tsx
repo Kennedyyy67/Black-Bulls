@@ -1539,32 +1539,6 @@ export default function Dashboard() {
             </button>
           </div>
         )}
-        <div className="ask-layers" role="group" aria-labelledby="ask-layers-label">
-          <span id="ask-layers-label" className="ask-layers-label">
-            {d.alsoShow}
-          </span>
-          {(
-            [
-              ["barangay", d.halls],
-              ["providers", d.providers],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="checkbox"
-              aria-checked={layers[key]}
-              className={`ask-layer is-${key}`}
-              onClick={() => setLayers((l) => ({ ...l, [key]: !l[key] }))}
-            >
-              <span className="ask-layer-box" aria-hidden="true">
-                <Icon name="check" size={11} strokeWidth={3.4} />
-              </span>
-              {label}
-            </button>
-          ))}
-        </div>
-
         <div className="map-wrap">
           <ErrorBoundary
             fallback={
