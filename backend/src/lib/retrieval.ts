@@ -186,7 +186,7 @@ const LANG_MARKERS: Record<Exclude<Language, "en">, string[]> = {
 };
 
 /** documents GovPath does cover; naming one means a passport or a job is only the reason for the question */
-const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|sss|philsys|national id|phil[\s-]?id|passport|pasaporte|student'?s? permit|driver'?s? licen[cs]e|business permit|mayor'?s permit|barangay certification)\b/;
+const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|sss|philsys|national id|phil[\s-]?id|passport|pasaporte|student'?s? permit|studentpermit|haspermit|driver'?s? licen[cs]e|ephilid|business permit|mayor'?s permit|barangay certification)\b/;
 
 /**
  * Services GovPath has no record for. Without this, the nearest covered service (TIN ID → PhilSys ID, police
@@ -196,12 +196,27 @@ const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|sss|philsys|national i
 const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp | ((t: string) => boolean) }> = [
   { topic: /\b(tin|bir)\b/, unless: COVERED_DOC },
   { topic: /\b(voter|voters|comelec|botante)\b/ },
-  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: /\b(cenomar|no marriage|single|passport|pasaporte)\b/ },
-  { topic: /\b(senior citizens?|senior id|pwd|solo parent)\b/ },
+  // "CENOMAR for a marriage license" is about the CENOMAR; "need a CENOMAR for a marriage license, how do I get the license?" is not
+  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: (t) => /\b(cenomar|no marriage|single|passport|pasaporte)\b/.test(t) && (t.match(/\blicen[cs]e\b/g) ?? []).length < 2 },
+  // other PSA civil records; a birth certificate or another covered document named beside them is the question ("his death cert is done, how do I get his PSA birth certificate?")
+  { topic: /\b(death|kamatayan|annulment|adoption|divorce|legitimation)\b/, unless: /\b(birth cert\w*|cenomar|nbi|sss|philsys|barangay certification|business permit|student'?s? permit|driver'?s? licen[cs]e|passport|pasaporte)\b/ },
+  // things that are not services of the city, LTO or the agencies GovPath covers
+  { topic: /\b(franchise|ltfrb|toda)\b|\b(building|construction|occupancy|zoning|electrical|fencing|demolition) permit\b|\bbarangay id\b|\b(traffic violation|violation ticket|traffic ticket|apprehension|confiscat\w*|gin-?confiscate)\b|\b(transfer of ownership|ownership transfer|deed of sale|second[\s-]?hand)\b/, unless: COVERED_DOC },
+  // clearances from other bodies stay uncovered even when compared with the NBI clearance
+  { topic: /\b(court|rtc|mtc|prosecutor|ombudsman|sandiganbayan) clearance\b/ },
+  { topic: /\b(visa|immigration|alien|acr)\b|\b(scholarship|iskolar)\b|\b(oec|owwa)\b/, unless: COVERED_DOC },
+  { topic: /\b(senior citizens?|senior id|pwd|solo parent)\b/, unless: COVERED_DOC },
+  // PhilHealth and SSS benefits are not the registration service; a hospital bill or a claim needs no SSS in the same clause
+  { topic: /\bhospital bill\b|\bfile (a |my |the )?claims?\b|\bconfinement\b/ },
+  { topic: /\b(sss|philhealth)\b[^.?!]*\b(claims?|benefits?|sickness|funeral|retirement|calamity|hospital bill|confinement)\b|\b(claims?|benefits?|sickness|funeral|retirement|calamity)\b[^.?!]*\b(sss|philhealth)\b/ },
+  // registering a brand-new vehicle is not covered (transfer of ownership is refused above); renewing a registration is
+  { topic: /^(?=.*\b(new|bago|bagong|bag-?o|brand[\s-]?new)\b)(?=.*\b(?:regist\w*|\w*rehistro\w*)\b)(?=.*\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b)/, unless: /\b(renew\w*|renewal)\b/ },
   { topic: /\b(prc|nurse|nursing|board exam|bar exam)\b/, unless: COVERED_DOC },
   { topic: /\b(real property|property tax|land tax|tax declaration|amilyar)\b/ },
   { topic: /\b(indigency|indigent|residency certificate|certificate of residency|good moral)\b/ },
   { topic: /\b(police|pnp)\b/, unless: /\b(passport|pasaporte|business|negosyo)\b/ },
+  // other agencies; a covered document named alongside is the question ("CHED scholarship, need a barangay certification?")
+  { topic: /\b(owwa|dole|tesda|ched|dswd|4ps|bfp)\b/, unless: COVERED_DOC },
   { topic: /\b(pag-?ibig|hdmf|gsis|postal id)\b/, unless: COVERED_DOC },
   // records held back for now (data/services-held.ts): refused until their fees and sources are confirmed
   { topic: /\b(cedula|sedula|ctc|community tax|residence certificate)\b/ },
@@ -217,7 +232,8 @@ const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp | ((t: string)
     topic: /\b(document|proof|papel)\b.*\b(live|living|stay|staying|residing|nagaestar|nagapuyo)\b|\b(live|living|stay|staying|residing|nagaestar|nagapuyo)\b.*\b(neighborhood|barangay|lugar)\b/,
     unless: /\b(first[\s-]?time|jobseeker|job seeker|unang trabaho|una nga obra)\b/,
   },
-  { topic: /\b(loan|pension|maternity|reimburse\w*)\b/ },
+  // "sss salary loan" is uncovered; "the bank wants an NBI clearance for my loan" is about the clearance
+  { topic: /\b(loan|pension|maternity|reimburse\w*)\b/, unless: (t) => COVERED_DOC.test(t) && !/\b(sss|salary|housing|pag-?ibig|gsis|calamity|emergency|educational)\s+(loan|pension)\b|\b(pension|maternity|reimburse\w*)\b/.test(t) },
 ];
 
 /**
@@ -227,7 +243,7 @@ const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp | ((t: string)
 const CONTEXT_CLAUSE = new RegExp(
   [
     String.raw`\b(i|we)(?:'ve|\s+have|\s+had|\s+never|\s+don'?t|\s+do not|\s+haven'?t|\s+already|\s+finally|\s+just|\s+got|\s+hold|\s+own|\s+submitted|\s+received|\s+applied|\s*'?m applying|\s+am applying)\b`,
-    String.raw`\b(?:already|pending|approved|instead)\b|\bafter (?:i|we|getting|receiving|my)\b`,
+    String.raw`\b(?:already|pending|approved|instead)\b|\b(?:is|are|was|were) (?:all )?(?:done|finished|ready)\b|\bdone na\b|\bafter (?:i|we|getting|receiving|my)\b`,
     String.raw`\bi\s+(?:currently|still|only)\s+(?:have|hold|own)\b`,
     String.raw`\b(?:may|meron|naay)\b(?:\s+\S+){1,4}\s+na\s+(?:ako|ko|kami|akong)\b|\b(?:may|meron|naay)\b(?:\s+\S+){1,4}\s+na\s*$|\bnag-?a(?:pply|play)\b`,
     String.raw`\b(?:nakuha|nakakuha|imbes|natapos)\b|\b(?:kumuha|nagkuha|nakuha) na (?:ako|ko|kami)\b|\b(?:got|have|had) my\b|\bwala pa(?:ng)?\s+(?:gid\s+)?(?:ang|ng|sang)\s+(?:akon|akong|aking|ko)\b|\bkahit wala\b|\b(?:same as|similar to|different from|unlike|parang|kapareho|pareho sang|pareho ng)\b`,
@@ -237,7 +253,7 @@ const CONTEXT_CLAUSE = new RegExp(
 const QUESTION_WORD = /\b(how|paano|pano|where|saan|diin|what|ano|anong|magkano|pila|when|kailan|pwede|puwede)\b/;
 
 /** a short clause after "I already have my NBI," is one more held document when it names a covered one and says nothing else */
-const LIST_ITEM = COVERED_DOC;
+const LIST_ITEM = new RegExp(`${COVERED_DOC.source}|\\b(cedula|sedula|ctc|umid|philhealth|dti)\\b`); // held documents too: "I have my NBI, PSA and cedula"
 const NOT_LIST_ITEM = /\b(how|paano|pano|where|saan|diin|what|ano|anong|magkano|pila|when|kailan|pwede|puwede|ngayon|now|naman|next|then|need|want|kailangan|gusto|ako|ko|i|we)\b/;
 
 /** the question split into what is asked and what is only background; asked is empty when every clause is background */
