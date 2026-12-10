@@ -464,11 +464,11 @@ function EditOffice({ office, onClose, onSaved }: { office: Office; onClose: () 
             <div className="field-row">
               <div className="field">
                 <label htmlFor="f-lat">Latitude</label>
-                <input id="f-lat" value={form.lat} onChange={set("lat")} inputMode="decimal" aria-invalid={error?.field === "lat"} />
+                <input id="f-lat" required value={form.lat} onChange={set("lat")} inputMode="decimal" aria-invalid={error?.field === "lat"} />
               </div>
               <div className="field">
                 <label htmlFor="f-lng">Longitude</label>
-                <input id="f-lng" value={form.lng} onChange={set("lng")} inputMode="decimal" aria-invalid={error?.field === "lng"} />
+                <input id="f-lng" required value={form.lng} onChange={set("lng")} inputMode="decimal" aria-invalid={error?.field === "lng"} />
               </div>
             </div>
           )}
