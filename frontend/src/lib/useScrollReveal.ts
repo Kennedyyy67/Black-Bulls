@@ -14,7 +14,6 @@ const TARGETS = [
   ".journey-intro",
   ".directory-popular",
   ".directory",
-  ".closing-panel",
 ].join(",");
 
 const MAX_STEPS = 3;

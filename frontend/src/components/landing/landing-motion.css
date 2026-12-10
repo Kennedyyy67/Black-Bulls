@@ -41,16 +41,16 @@
   .landing :is(a, button):not(:disabled) {
     -webkit-tap-highlight-color: transparent;
   }
-  .landing :is(.btn-primary, .btn-ghost, .btn-outline, .closing-ask, .hero-search button, .directory-popular-tile, .directory-popular-all, .chapter-link, .question-toggle):active {
+  .landing :is(.btn-primary, .btn-ghost, .btn-outline, .hero-search button, .directory-popular-tile, .directory-popular-all, .chapter-link, .question-toggle):active {
     transform: scale(0.97);
     transition: transform 0.1s ease-out;
   }
 
   /* arrows in links and calls to action nudge forward as you reach for them */
-  .landing :is(.closing-ask, .chapter-link) svg {
+  .landing .chapter-link svg {
     transition: transform 0.2s var(--ease, ease-out);
   }
-  .landing :is(.closing-ask, .chapter-link):focus-visible svg {
+  .landing .chapter-link:focus-visible svg {
     transform: translateX(4px);
   }
 }
@@ -75,19 +75,7 @@
   .trust-card:hover .chapter-icon {
     transform: scale(1.1) rotate(-4deg);
   }
-  .landing :is(.closing-ask, .chapter-link):hover svg {
+  .landing .chapter-link:hover svg {
     transform: translateX(4px);
-  }
-}
-
-/*
- * Improvement to the existing footer: its 16s zoom over a full-bleed blurred photo dropped frames when
- * measured on a throttled phone (p95 frame 33 ms, ~15% of frames lost). The still image looks the same
- * and the footer fade-ins are kept, so phones and touch screens skip only the zoom.
- */
-@media (max-width: 760px), (pointer: coarse) {
-  /* extra `.landing` so this wins regardless of which stylesheet the bundler emits first */
-  .landing .landing-footer[data-visible] .landing-footer-bg img {
-    animation: none;
   }
 }
