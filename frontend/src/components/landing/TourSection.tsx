@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../Icon";
 import { fill } from "../../lib/i18n";
@@ -22,8 +22,6 @@ interface Screen {
   title: string;
   text: string;
   rings: Ring[];
-  /** where to centre the capture (in %) when the phone window is shorter than the screen */
-  focus: number;
 }
 
 /*
@@ -40,7 +38,6 @@ const screensFor = (t: TourText): Screen[] => [
       { label: t.r11, x: 3.1, y: 27.7, w: 93.8, h: 12.3 },
       { label: t.r12, x: 4.1, y: 41.9, w: 91.8, h: 33.9, right: true },
     ],
-    focus: 45,
   },
   {
     img: "/images/tour/2-answer.webp",
@@ -52,7 +49,6 @@ const screensFor = (t: TourText): Screen[] => [
       { label: t.r22, x: 5.1, y: 47.4, w: 89.7, h: 12.9 },
       { label: t.r23, x: 5.1, y: 65.8, w: 89.7, h: 6.9, right: true },
     ],
-    focus: 48,
   },
   {
     img: "/images/tour/3-map.webp",
@@ -64,7 +60,6 @@ const screensFor = (t: TourText): Screen[] => [
       { label: t.r32, x: 5.9, y: 65.3, w: 62.6, h: 5.9 },
       { label: t.r33, x: 5.9, y: 72.6, w: 88.2, h: 4.5, right: true },
     ],
-    focus: 60,
   },
   {
     img: "/images/tour/4-saved.webp",
@@ -75,11 +70,30 @@ const screensFor = (t: TourText): Screen[] => [
       { label: t.r41, x: 4.1, y: 30.9, w: 91.8, h: 9, right: true },
       { label: t.r42, x: 7.9, y: 55.4, w: 84.1, h: 32 },
     ],
-    focus: 52,
   },
 ];
 
 const WIDE = "(min-width: 900px)";
+
+/** the band of the capture the rings cover, as fractions of its height, for the inline window to show */
+const ringSpan = (rings: Ring[]) =>
+  ({
+    "--top": Math.min(...rings.map((r) => r.y)) / 100,
+    "--bottom": Math.max(...rings.map((r) => r.y + r.h)) / 100,
+  }) as CSSProperties;
+
+/** the numbered rings over one capture */
+function Rings({ rings }: { rings: Ring[] }) {
+  return (
+    <>
+      {rings.map((r, k) => (
+        <span key={k} className={`tour-ring ${r.right ? "is-right" : ""}`} style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}>
+          <b>{k + 1}</b>
+        </span>
+      ))}
+    </>
+  );
+}
 
 /**
  * "See it work": a phone stays pinned while four steps scroll past it. The step crossing a reading line
@@ -90,31 +104,10 @@ export function TourSection() {
   const [active, setActive] = useState(0);
   const t = useTourText();
   const screens = screensFor(t);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const screenRef = useRef<HTMLDivElement>(null);
   const stepRefs = useRef<Array<HTMLLIElement | null>>([]);
-  const shotRefs = useRef<Array<HTMLDivElement | null>>([]);
 
-  // the reading line: a third of the way down on wide screens, just under the pinned phone on narrow ones
-  const readingLine = () => {
-    const stage = stageRef.current;
-    if (window.matchMedia(WIDE).matches || !stage) return Math.round(window.innerHeight * 0.36);
-    return Math.round(stage.offsetHeight + parseFloat(getComputedStyle(stage).top) + 12);
-  };
-
-  // on narrow screens the phone window is shorter than the capture, so pan each capture to its focus
-  const placeShots = () => {
-    const view = screenRef.current?.clientHeight ?? 0;
-    const wide = window.matchMedia(WIDE).matches;
-    shotRefs.current.forEach((el, i) => {
-      if (!el) return;
-      const h = el.offsetHeight;
-      const shift = wide || h <= view ? 0 : Math.max(view - h, Math.min(0, view / 2 - (screens[i].focus / 100) * h));
-      el.style.setProperty("--shift", `${Math.round(shift)}px`);
-    });
-  };
-
-  useLayoutEffect(placeShots, []);
+  // the reading line: a third of the way down on wide screens; halfway on narrow ones, where nothing is pinned
+  const readingLine = () => Math.round(window.innerHeight * (window.matchMedia(WIDE).matches ? 0.36 : 0.5));
 
   useEffect(() => {
     let io: IntersectionObserver | null = null;
@@ -132,7 +125,6 @@ export function TourSection() {
         { rootMargin: `-${y}px 0px -${window.innerHeight - y - 1}px 0px` },
       );
       stepRefs.current.forEach((el) => el && io!.observe(el));
-      placeShots();
     };
     watch();
     let t = 0;
@@ -167,34 +159,13 @@ export function TourSection() {
         </div>
 
         <div className="tour">
-          <div className="tour-stage" ref={stageRef} aria-hidden="true">
-            <div className="tour-now">
-              <div className="tour-now-bar">
-                {screens.map((s, i) => (
-                  <i key={s.img} data-on={i <= active || undefined} />
-                ))}
-              </div>
-              <p>
-                <b>
-                  {active + 1}/{screens.length} · {screens[active].kicker}
-                </b>{" "}
-                {screens[active].title}
-              </p>
-            </div>
+          <div className="tour-stage" aria-hidden="true">
             <div className="tour-phone">
-              <div className="tour-screen" ref={screenRef}>
+              <div className="tour-screen">
                 {screens.map((s, i) => (
-                  <div key={s.img} className="tour-shot" data-on={i === active || undefined} ref={(el) => void (shotRefs.current[i] = el)}>
-                    <img src={s.img} alt="" width={390} height={844} loading={i ? "lazy" : "eager"} decoding="async" onLoad={placeShots} />
-                    {s.rings.map((r, k) => (
-                      <span
-                        key={k}
-                        className={`tour-ring ${r.right ? "is-right" : ""}`}
-                        style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
-                      >
-                        <b>{k + 1}</b>
-                      </span>
-                    ))}
+                  <div key={s.img} className="tour-shot" data-on={i === active || undefined}>
+                    <img src={s.img} alt="" width={390} height={844} loading={i ? "lazy" : "eager"} decoding="async" />
+                    <Rings rings={s.rings} />
                   </div>
                 ))}
               </div>
@@ -219,6 +190,15 @@ export function TourSection() {
                   </span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
+                  {/* narrow screens: the capture sits under its own step, cropped around the part it explains */}
+                  <div className="tour-inline" aria-hidden="true" style={ringSpan(s.rings)}>
+                    <div className="tour-inline-screen">
+                      <div className="tour-inline-shot">
+                        <img src={s.img} alt="" width={390} height={844} loading="lazy" decoding="async" />
+                        <Rings rings={s.rings} />
+                      </div>
+                    </div>
+                  </div>
                   <ul className="tour-notice" aria-label={t.notice}>
                     <li className="tour-notice-title" aria-hidden="true">
                       {t.onScreen}
