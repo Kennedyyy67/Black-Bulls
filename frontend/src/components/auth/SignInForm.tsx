@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Icon, Spinner } from "../Icon";
 import { ApiError } from "../../lib/api";
 import { useSession } from "../../lib/session";
+import { fill } from "../../lib/i18n";
+import { useAuthText } from "./text";
 
 export type SignInMode = "signup" | "login";
 
@@ -27,6 +29,7 @@ const MIN_PW = 8;
  */
 export function SignInForm({ initialMode, submitLabel, title, lead, onSuccess, autoFocus }: Props) {
   const { login, signup } = useSession();
+  const a = useAuthText();
   const [mode, setMode] = useState<SignInMode>(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,17 +56,17 @@ export function SignInForm({ initialMode, submitLabel, title, lead, onSuccess, a
     e.preventDefault();
     if (busy) return;
     if (!EMAIL.test(email.trim())) {
-      setError({ text: "Enter an email like name@gmail.com", field: "email" });
+      setError({ text: a.badEmail, field: "email" });
       emailRef.current?.focus();
       return;
     }
     if (!password) {
-      setError({ text: "Enter your password", field: "password" });
+      setError({ text: a.noPw, field: "password" });
       pwRef.current?.focus();
       return;
     }
     if (signingUp && !pwLong) {
-      setError({ text: `Your password needs at least ${MIN_PW} characters`, field: "password" });
+      setError({ text: fill(a.shortPw, { n: MIN_PW }), field: "password" });
       pwRef.current?.focus();
       return;
     }
@@ -75,14 +78,14 @@ export function SignInForm({ initialMode, submitLabel, title, lead, onSuccess, a
     } catch (err) {
       const e2 = err as ApiError;
       const field = e2.field === "email" || e2.field === "password" ? e2.field : undefined;
-      setError({ text: e2.message || "Something went wrong. Try again.", field });
+      setError({ text: e2.message || a.wrong, field });
       setBusy(false);
     }
   }
 
   const errFor = (f: "email" | "password") => (error?.field === f ? error.text : null);
   const general = error && !error.field ? error.text : null;
-  const label = submitLabel?.[mode] ?? (signingUp ? "Create account" : "Log in");
+  const label = submitLabel?.[mode] ?? (signingUp ? a.create : a.login);
 
   return (
     <form className="signin-form" onSubmit={onSubmit} noValidate>
@@ -90,7 +93,7 @@ export function SignInForm({ initialMode, submitLabel, title, lead, onSuccess, a
       {lead?.[mode] && <p className="signin-lead">{lead[mode]}</p>}
 
       <div className="signin-field">
-        <label htmlFor={`${id}-email`}>Email</label>
+        <label htmlFor={`${id}-email`}>{a.email}</label>
         <input
           ref={emailRef}
           id={`${id}-email`}
@@ -110,14 +113,14 @@ export function SignInForm({ initialMode, submitLabel, title, lead, onSuccess, a
         ) : (
           signingUp && (
             <p id={`${id}-email-help`} className="signin-help">
-              We only use it to log you in.
+              {a.emailHelp}
             </p>
           )
         )}
       </div>
 
       <div className="signin-field">
-        <label htmlFor={`${id}-pw`}>{signingUp ? "Make a password" : "Password"}</label>
+        <label htmlFor={`${id}-pw`}>{signingUp ? a.makePw : a.password}</label>
         <div className="signin-pw">
           <input
             ref={pwRef}
@@ -130,7 +133,7 @@ export function SignInForm({ initialMode, submitLabel, title, lead, onSuccess, a
             aria-describedby={errFor("password") ? `${id}-pw-err` : signingUp ? `${id}-pw-rule` : undefined}
           />
           <button type="button" onClick={() => setShowPw((s) => !s)} aria-pressed={showPw}>
-            {showPw ? "Hide" : "Show"}
+            {showPw ? a.hide : a.show}
           </button>
         </div>
         {errFor("password") ? (
@@ -143,7 +146,7 @@ export function SignInForm({ initialMode, submitLabel, title, lead, onSuccess, a
               <span aria-hidden="true">
                 <Icon name="check" size={13} strokeWidth={3.4} />
               </span>
-              At least {MIN_PW} characters
+              {fill(a.rule, { n: MIN_PW })}
             </p>
           )
         )}
@@ -157,13 +160,13 @@ export function SignInForm({ initialMode, submitLabel, title, lead, onSuccess, a
 
       <button type="submit" className="signin-submit" disabled={busy}>
         {busy && <Spinner />}
-        {busy ? (signingUp ? "Creating your account…" : "Logging in…") : label}
+        {busy ? (signingUp ? a.creating : a.loggingIn) : label}
       </button>
 
       <p className="signin-switch">
-        {signingUp ? "Already have an account? " : "New here? "}
+        {signingUp ? a.haveAccount : a.newHere}
         <button type="button" onClick={switchMode}>
-          {signingUp ? "Log in" : "Create an account"}
+          {signingUp ? a.login : a.createAn}
         </button>
       </p>
     </form>

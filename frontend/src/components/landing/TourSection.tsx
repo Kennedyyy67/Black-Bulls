@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../Icon";
+import { fill } from "../../lib/i18n";
+import { useTourText } from "./text";
+
+type TourText = ReturnType<typeof useTourText>;
 
 /** a highlighted part of a screen, in % of the 390×844 capture; right puts the number on the right corner */
 interface Ring {
@@ -26,50 +30,50 @@ interface Screen {
  * Every screen is a capture of the running app at 390×844 (PSA birth certificate question).
  * Ring positions are the measured boxes of the real elements, as % of the capture.
  */
-const SCREENS: Screen[] = [
+const screensFor = (t: TourText): Screen[] => [
   {
     img: "/images/tour/1-ask.webp",
-    kicker: "Ask",
-    title: "Ask the way you'd ask a neighbour",
-    text: "Type what you need in your own words, or tap one of the example questions.",
+    kicker: t.k1,
+    title: t.t1,
+    text: t.p1,
     rings: [
-      { label: "Type your question in your own words", x: 3.1, y: 27.7, w: 93.8, h: 12.3 },
-      { label: "Or tap an example. English, Filipino or Hiligaynon all work", x: 4.1, y: 41.9, w: 91.8, h: 33.9, right: true },
+      { label: t.r11, x: 3.1, y: 27.7, w: 93.8, h: 12.3 },
+      { label: t.r12, x: 4.1, y: 41.9, w: 91.8, h: 33.9, right: true },
     ],
     focus: 45,
   },
   {
     img: "/images/tour/2-answer.webp",
-    kicker: "Check",
-    title: "Get a straight answer, with its source",
-    text: "GovPath replies in the language you asked in, and shows what to bring, the fee and how long it takes.",
+    kicker: t.k2,
+    title: t.t2,
+    text: t.p2,
     rings: [
-      { label: "Cited: it comes from a checked source", x: 14, y: 18.5, w: 58, h: 4.2 },
-      { label: "The fee and processing time, up front", x: 5.1, y: 47.4, w: 89.7, h: 12.9 },
-      { label: "What to bring, with the required items marked", x: 5.1, y: 65.8, w: 89.7, h: 6.9, right: true },
+      { label: t.r21, x: 14, y: 18.5, w: 58, h: 4.2 },
+      { label: t.r22, x: 5.1, y: 47.4, w: 89.7, h: 12.9 },
+      { label: t.r23, x: 5.1, y: 65.8, w: 89.7, h: 6.9, right: true },
     ],
     focus: 48,
   },
   {
     img: "/images/tour/3-map.webp",
-    kicker: "Go",
-    title: "Find the office and how to get there",
-    text: "Tap Show on map to see the office that handles your request. Pick how you're travelling, then route there once your required documents are ticked.",
+    kicker: t.k3,
+    title: t.t3,
+    text: t.p3,
     rings: [
-      { label: "The office that handles your request", x: 43.6, y: 48.4, w: 12.8, h: 6 },
-      { label: "Choose car, walk or jeepney", x: 5.9, y: 65.3, w: 62.6, h: 5.9 },
-      { label: "Route there from where you are", x: 5.9, y: 72.6, w: 88.2, h: 4.5, right: true },
+      { label: t.r31, x: 43.6, y: 48.4, w: 12.8, h: 6 },
+      { label: t.r32, x: 5.9, y: 65.3, w: 62.6, h: 5.9 },
+      { label: t.r33, x: 5.9, y: 72.6, w: 88.2, h: 4.5, right: true },
     ],
     focus: 60,
   },
   {
     img: "/images/tour/4-saved.webp",
-    kicker: "Bring",
-    title: "Tick things off before you leave",
-    text: "Sign in and tap Save on any answer. Your checklists keep your ticks, so one trip is enough.",
+    kicker: t.k4,
+    title: t.t4,
+    text: t.p4,
     rings: [
-      { label: "See what's ready and what's still to get", x: 4.1, y: 30.9, w: 91.8, h: 9, right: true },
-      { label: "Tick each document as you get it", x: 7.9, y: 55.4, w: 84.1, h: 32 },
+      { label: t.r41, x: 4.1, y: 30.9, w: 91.8, h: 9, right: true },
+      { label: t.r42, x: 7.9, y: 55.4, w: 84.1, h: 32 },
     ],
     focus: 52,
   },
@@ -84,6 +88,8 @@ const WIDE = "(min-width: 900px)";
  */
 export function TourSection() {
   const [active, setActive] = useState(0);
+  const t = useTourText();
+  const screens = screensFor(t);
   const stageRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const stepRefs = useRef<Array<HTMLLIElement | null>>([]);
@@ -103,7 +109,7 @@ export function TourSection() {
     shotRefs.current.forEach((el, i) => {
       if (!el) return;
       const h = el.offsetHeight;
-      const shift = wide || h <= view ? 0 : Math.max(view - h, Math.min(0, view / 2 - (SCREENS[i].focus / 100) * h));
+      const shift = wide || h <= view ? 0 : Math.max(view - h, Math.min(0, view / 2 - (screens[i].focus / 100) * h));
       el.style.setProperty("--shift", `${Math.round(shift)}px`);
     });
   };
@@ -156,33 +162,33 @@ export function TourSection() {
     <section id="tour" className="landing-chapter tour-chapter" aria-labelledby="tour-heading">
       <div className="chapter-inner">
         <div className="tour-heading">
-          <h2 id="tour-heading">See it work.</h2>
-          <p>One real question, start to finish. Scroll to follow it through GovPath, on the same screens you'll see on your phone.</p>
+          <h2 id="tour-heading">{t.heading}</h2>
+          <p>{t.lead}</p>
         </div>
 
         <div className="tour">
           <div className="tour-stage" ref={stageRef} aria-hidden="true">
             <div className="tour-now">
               <div className="tour-now-bar">
-                {SCREENS.map((s, i) => (
-                  <i key={s.kicker} data-on={i <= active || undefined} />
+                {screens.map((s, i) => (
+                  <i key={s.img} data-on={i <= active || undefined} />
                 ))}
               </div>
               <p>
                 <b>
-                  {active + 1}/{SCREENS.length} · {SCREENS[active].kicker}
+                  {active + 1}/{screens.length} · {screens[active].kicker}
                 </b>{" "}
-                {SCREENS[active].title}
+                {screens[active].title}
               </p>
             </div>
             <div className="tour-phone">
               <div className="tour-screen" ref={screenRef}>
-                {SCREENS.map((s, i) => (
+                {screens.map((s, i) => (
                   <div key={s.img} className="tour-shot" data-on={i === active || undefined} ref={(el) => void (shotRefs.current[i] = el)}>
                     <img src={s.img} alt="" width={390} height={844} loading={i ? "lazy" : "eager"} decoding="async" onLoad={placeShots} />
                     {s.rings.map((r, k) => (
                       <span
-                        key={r.label}
+                        key={k}
                         className={`tour-ring ${r.right ? "is-right" : ""}`}
                         style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
                       >
@@ -196,37 +202,37 @@ export function TourSection() {
           </div>
 
           <ol className="tour-steps">
-            {SCREENS.map((s, i) => (
+            {screens.map((s, i) => (
               <li
-                key={s.kicker}
+                key={s.img}
                 className="tour-step"
                 ref={(el) => void (stepRefs.current[i] = el)}
                 data-active={i === active || undefined}
                 data-done={i < active || undefined}
               >
-                <button type="button" className="tour-node" aria-label={`Go to step ${i + 1}: ${s.kicker}`} onClick={() => goTo(i)}>
+                <button type="button" className="tour-node" aria-label={fill(t.goToStep, { n: i + 1, name: s.kicker })} onClick={() => goTo(i)}>
                   {i < active ? <Icon name="check" size={16} strokeWidth={3} /> : i + 1}
                 </button>
                 <div className="tour-body">
                   <span className="tour-kicker">
-                    Step {i + 1} · {s.kicker}
+                    {fill(t.step, { n: i + 1, name: s.kicker })}
                   </span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
-                  <ul className="tour-notice" aria-label="What to notice on this screen">
+                  <ul className="tour-notice" aria-label={t.notice}>
                     <li className="tour-notice-title" aria-hidden="true">
-                      On this screen
+                      {t.onScreen}
                     </li>
                     {s.rings.map((r, k) => (
-                      <li key={r.label}>
+                      <li key={k}>
                         <b>{k + 1}</b>
                         <span>{r.label}</span>
                       </li>
                     ))}
                   </ul>
-                  {i === SCREENS.length - 1 && (
+                  {i === screens.length - 1 && (
                     <Link to="/ask" className="tour-cta">
-                      Ask your own question <Icon name="arrow" size={18} />
+                      {t.cta} <Icon name="arrow" size={18} />
                     </Link>
                   )}
                 </div>

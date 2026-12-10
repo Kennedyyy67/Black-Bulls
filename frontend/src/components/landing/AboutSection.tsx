@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../Icon";
 import { api } from "../../lib/api";
-import { useLanguage } from "../../lib/i18n";
+import { fill, useLanguage } from "../../lib/i18n";
+import { useAboutText } from "./text";
 
 const PRINCIPLES: ReadonlyArray<{ icon: string; titleKey: "trust.1.title" | "trust.2.title" | "trust.3.title"; textKey: "trust.1.text" | "trust.2.text" | "trust.3.text" }> = [
   { icon: "shield", titleKey: "trust.1.title", textKey: "trust.1.text" },
@@ -19,6 +20,7 @@ const FALLBACK = { services: 19, halls: 180, districts: 7 };
  */
 export function AboutSection() {
   const { t } = useLanguage();
+  const a = useAboutText();
   const [counts, setCounts] = useState(FALLBACK);
 
   useEffect(() => {
@@ -39,23 +41,20 @@ export function AboutSection() {
   }, []);
 
   const stats = [
-    { value: String(counts.services), label: "Services covered", text: "Barangay papers, civil registry, business, NBI, LTO, PhilHealth and SSS." },
-    { value: String(counts.halls), label: "Barangay halls", text: `Every barangay in Iloilo City's ${counts.districts} districts, on one map.` },
-    { value: "3", label: "Languages", text: "Ask in English, Filipino or Hiligaynon." },
-    { value: "₱0", label: "To use", text: "No account needed to ask, see the map or get directions." },
+    { value: String(counts.services), label: a.s1, text: a.s1t },
+    { value: String(counts.halls), label: a.s2, text: fill(a.s2t, { n: counts.districts }) },
+    { value: "3", label: a.s3, text: a.s3t },
+    { value: "₱0", label: a.s4, text: a.s4t },
   ];
 
   return (
     <section id="about" className="about-chapter" aria-labelledby="about-heading">
       <div className="about-band">
         <div className="chapter-inner">
-          <h2 id="about-heading">About GovPath</h2>
-          <p>
-            An independent, resident-built guide to Iloilo City government services: what to bring, what it costs, and how
-            to get to the right office.
-          </p>
+          <h2 id="about-heading">{a.heading}</h2>
+          <p>{a.lead}</p>
           <span className="about-badge">
-            <Icon name="info" size={16} /> Not an official government website
+            <Icon name="info" size={16} /> {a.badge}
           </span>
         </div>
       </div>
@@ -63,7 +62,7 @@ export function AboutSection() {
       <div className="chapter-inner">
         <ul className="about-stats">
           {stats.map((s) => (
-            <li key={s.label}>
+            <li key={s.value + s.label}>
               <strong>{s.value}</strong>
               <span>{s.label}</span>
               <p>{s.text}</p>
@@ -73,30 +72,17 @@ export function AboutSection() {
 
         <div className="about-what">
           <div className="about-what-head">
-            <h3>What is GovPath</h3>
-            <span>Purpose · Sources · Independence</span>
+            <h3>{a.what}</h3>
+            <span>{a.whatSub}</span>
           </div>
           <div className="about-prose">
             <div>
-              <p className="about-lede">
-                GovPath is a free guide to the paperwork of daily life in Iloilo City. Ask a question in your own words, and it
-                answers with what to bring, the fee, how long it takes and which office to go to. Then it shows the office on a
-                map and routes you there by car, on foot or by jeepney.
-              </p>
-              <p>
-                It was made by Iloilo residents to cut down wasted trips: the second visit because one document was missing, or
-                the long wait in the wrong line.
-              </p>
+              <p className="about-lede">{a.p1}</p>
+              <p>{a.p2}</p>
             </div>
             <div>
-              <p>
-                Answers come from the Iloilo City service reference and the agencies' own published requirements. GovPath
-                repeats what they say and does not guess. If it can't find something, it says so.
-              </p>
-              <p>
-                GovPath is not run by, or connected to, the City Government of Iloilo or any national agency. Fees and
-                requirements can change, so check with the office before you go.
-              </p>
+              <p>{a.p3}</p>
+              <p>{a.p4}</p>
             </div>
           </div>
         </div>
@@ -116,7 +102,7 @@ export function AboutSection() {
             ))}
           </ul>
           <Link to="/ask" className="about-cta">
-            Ask your first question <Icon name="arrow" size={17} />
+            {a.cta} <Icon name="arrow" size={17} />
           </Link>
         </div>
       </div>

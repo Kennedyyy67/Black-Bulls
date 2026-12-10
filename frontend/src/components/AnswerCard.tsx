@@ -2,7 +2,9 @@ import { useMemo } from "react";
 import { Icon, Spinner } from "./Icon";
 import { BarangayPicker } from "./BarangayPicker";
 import { formatDate, formatDistance, hasPin, ILOILO_CENTER, tagTone } from "../lib/format";
-import { NEED_LABEL, suggestProviders } from "../lib/providers";
+import { suggestProviders } from "../lib/providers";
+import { fill } from "../lib/i18n";
+import { useAnswerText, useTagText } from "./answerText";
 import { useToast } from "../lib/toast";
 import type { Intent, Office, Service } from "../lib/types";
 
@@ -61,12 +63,6 @@ interface Props {
   onGuide?: () => void;
 }
 
-const SOURCE_STATUS: Record<string, string> = {
-  verified: "Listed as verified",
-  "to-check": "Source to check",
-  related: "Related service only",
-  "office-only": "Office existence only",
-};
 
 /** One answer: the facts first, then a tickable list of what to bring, details on demand, and the sources last. */
 export function AnswerCard({
@@ -95,6 +91,10 @@ export function AnswerCard({
   onGuide,
 }: Props) {
   const toast = useToast();
+  const a = useAnswerText();
+  const tag = useTagText();
+  const SOURCE_STATUS: Record<string, string> = { verified: a.verified, "to-check": a.toCheck, related: a.related, "office-only": a.officeOnly };
+  const NEED: Record<string, string> = { "driving-school": a.schools, clinic: a.clinics };
   const { service: s, office, intent, alternatives } = data;
   const isBarangay = s.officeId === "barangay";
   const isOnline = office?.kind === "online";
@@ -104,7 +104,7 @@ export function AnswerCard({
   const req = requiredProgress(s, readyList);
 
   const origin: [number, number] = providerFrom?.point ?? (hasPin(office) ? [office.lat, office.lng] : ILOILO_CENTER);
-  const originLabel = providerFrom?.label ?? office?.shortName ?? "the LTO office";
+  const originLabel = providerFrom?.label ?? office?.shortName ?? a.theLto;
   const nearby = useMemo(
     () => suggestProviders(s.id, providers, origin),
     [s.id, providers, origin[0], origin[1]], // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,26 +119,26 @@ export function AnswerCard({
   const copy = async () => {
     const text = [
       s.title,
-      `Fee: ${s.headline.fee} · Processing: ${s.headline.time}`,
-      `Where: ${officeName}${office?.address ? `, ${office.address}` : ""}`,
+      `${a.copyFee}: ${s.headline.fee} · ${a.copyProcessing}: ${s.headline.time}`,
+      `${a.copyWhere}: ${officeName}${office?.address ? `, ${office.address}` : ""}`,
       "",
-      "What to bring:",
+      `${a.bring}:`,
       ...mandatoryFirst.map((r) => `• ${r.label}`),
       "",
-      `Source: ${s.sources[0]?.title ?? "GovPath reference"}`,
+      `${a.copySource}: ${s.sources[0]?.title ?? "GovPath reference"}`,
     ].join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      toast("Answer copied.", "ok");
+      toast(a.copied, "ok");
     } catch {
-      toast("Couldn't copy. Select the text instead.", "error");
+      toast(a.copyFailed, "error");
     }
   };
 
   return (
     <article
       className={`ans ${active ? "is-active" : ""}`}
-      aria-label={`Answer: ${s.title}`}
+      aria-label={fill(a.answer, { title: s.title })}
       onClick={(e) => {
         if (!(e.target as HTMLElement).closest("button, a, select, summary, input, label")) onFocus();
       }}
@@ -147,10 +147,10 @@ export function AnswerCard({
         <h3>{s.title}</h3>
         {hasPin(data.barangay ?? office) &&
           (active && mapOpen ? (
-            <span className="ans-onmap">On the map</span>
+            <span className="ans-onmap">{a.onMap}</span>
           ) : (
             <button type="button" className="ans-onmap is-link" onClick={onShowMap}>
-              Show on map
+              {a.showMap}
             </button>
           ))}
       </header>
@@ -159,47 +159,47 @@ export function AnswerCard({
         <Icon name={isOnline ? "globe" : "pin"} size={16} />
         <div>
           <strong>{officeName}</strong>
-          <span>{isOnline ? "Online service. No office visit needed." : office ? `${office.address}${office.phone ? ` · ${office.phone}` : ""}` : s.officeLabel}</span>
+          <span>{isOnline ? a.online : office ? `${office.address}${office.phone ? ` · ${office.phone}` : ""}` : s.officeLabel}</span>
         </div>
       </div>
 
       {isBarangay && (
         <div className={`ans-brgy ${needsBarangay ? "is-needed" : ""}`}>
-          <label htmlFor={`brgy-${s.id}`}>{needsBarangay ? "Which barangay do you live in?" : "Your barangay"}</label>
+          <label htmlFor={`brgy-${s.id}`}>{needsBarangay ? a.whichBarangay : a.yourBarangay}</label>
           <BarangayPicker
             id={`brgy-${s.id}`}
             halls={barangayHalls}
             districts={districts}
             value={data.barangay ?? null}
             onPick={onBarangay}
-            placeholder={`Choose from ${barangayHalls.length} barangays…`}
+            placeholder={fill(a.chooseFrom, { n: barangayHalls.length })}
           />
         </div>
       )}
 
       <div className="ans-facts">
         <div>
-          <small>Fee</small>
+          <small>{a.fee}</small>
           <b>{s.headline.fee}</b>
         </div>
         <div>
-          <small>Processing time</small>
+          <small>{a.time}</small>
           <b>{s.headline.time}</b>
           <em>
             {s.processing.kind === "published"
-              ? "Published service standard"
+              ? a.published
               : s.processing.kind === "supplied"
-                ? "Supplied estimate"
-                : "Time not published"}
+                ? a.supplied
+                : a.unpublished}
           </em>
         </div>
       </div>
 
-      <section className="ans-bring" aria-label="What to bring">
+      <section className="ans-bring" aria-label={a.bring}>
         <p className="ans-sub">
-          What to bring
+          {a.bring}
           <small className={done ? "is-done" : ""}>
-            {req.total === 0 ? "Nothing listed" : done ? "Everything ready" : `${req.have} of ${req.total} ready`}
+            {req.total === 0 ? a.nothingListed : done ? a.allReady : fill(a.someReady, { have: req.have, total: req.total })}
           </small>
         </p>
         <ul key={nudge} className={nudge > 0 ? "is-nudged" : ""}>
@@ -215,7 +215,7 @@ export function AnswerCard({
                 </button>
                 {r.related && (
                   <button type="button" className="ans-related" onClick={() => onAsk(r.related!)}>
-                    How to get this
+                    {a.howToGet}
                   </button>
                 )}
               </li>
@@ -228,7 +228,7 @@ export function AnswerCard({
         {feeDetail && (
           <details open={intent === "fee"}>
             <summary>
-              Fee breakdown <span className="ans-count">{s.fees.length}</span>
+              {a.feeBreakdown} <span className="ans-count">{s.fees.length}</span>
               <Icon name="chevron-down" size={16} />
             </summary>
             <ul className="ans-fees">
@@ -237,21 +237,21 @@ export function AnswerCard({
                   <div>
                     <span>{f.label}</span>
                     <span className={`ans-fee tone-${tagTone(f.tag)}`}>
-                      {f.amount ?? f.tag}
-                      {f.amount && <em> · {f.tag}</em>}
+                      {f.amount ?? tag[f.tag]}
+                      {f.amount && <em> · {tag[f.tag]}</em>}
                     </span>
                   </div>
                   {f.note && <p>{f.note}</p>}
                 </li>
               ))}
             </ul>
-            {s.feesNeedConfirmation && <p className="ans-foot-note">Supplied amounts need confirmation at the office.</p>}
+            {s.feesNeedConfirmation && <p className="ans-foot-note">{a.confirmFees}</p>}
           </details>
         )}
 
         <details open={intent === "steps"}>
           <summary>
-            How to apply <span className="ans-count">{s.steps.length} steps</span>
+            {a.howToApply} <span className="ans-count">{fill(a.nSteps, { n: s.steps.length })}</span>
             <Icon name="chevron-down" size={16} />
           </summary>
           <ol className="ans-steps">
@@ -264,25 +264,25 @@ export function AnswerCard({
         {(s.processing.counter || s.processing.release || s.processing.note) && (
           <details open={intent === "time"}>
             <summary>
-              Processing details
+              {a.processingDetails}
               <Icon name="chevron-down" size={16} />
             </summary>
             <dl className="ans-proc">
               {s.processing.counter && (
                 <>
-                  <dt>{s.processing.kind === "published" ? "Service standard" : "Counter / online"}</dt>
+                  <dt>{s.processing.kind === "published" ? a.serviceStandard : a.counterOnline}</dt>
                   <dd>{s.processing.counter}</dd>
                 </>
               )}
               {s.processing.release && (
                 <>
-                  <dt>End-to-end release</dt>
+                  <dt>{a.release}</dt>
                   <dd>{s.processing.release}</dd>
                 </>
               )}
               {s.processing.note && (
                 <>
-                  <dt>{s.processing.kind === "published" ? "Exception" : "Note"}</dt>
+                  <dt>{s.processing.kind === "published" ? a.exception : a.note}</dt>
                   <dd>{s.processing.note}</dd>
                 </>
               )}
@@ -293,7 +293,7 @@ export function AnswerCard({
         {s.toVerify.length > 0 && (
           <details className="is-warn">
             <summary>
-              Still to verify <span className="ans-count">{s.toVerify.length}</span>
+              {a.toVerify} <span className="ans-count">{s.toVerify.length}</span>
               <Icon name="chevron-down" size={16} />
             </summary>
             <ul className="ans-verify">
@@ -306,27 +306,27 @@ export function AnswerCard({
       </div>
 
       <div className="ans-actions">
-        <button type="button" className="ask-icon" onClick={() => void copy()} aria-label="Copy answer" title="Copy answer">
+        <button type="button" className="ask-icon" onClick={() => void copy()} aria-label={a.copy} title={a.copy}>
           <Icon name="copy" size={16} />
         </button>
         {s.link && !isOnline && (
-          <a className="ask-icon" href={s.link} target="_blank" rel="noreferrer" aria-label="Official page" title="Official page">
+          <a className="ask-icon" href={s.link} target="_blank" rel="noreferrer" aria-label={a.officialPage} title={a.officialPage}>
             <Icon name="external" size={16} />
           </a>
         )}
         <span className="ans-spacer" />
         {onGuide && (
           <button type="button" className="ask-glass" onClick={onGuide}>
-            <Icon name="list" size={16} /> Step by step
+            <Icon name="list" size={16} /> {a.stepByStep}
           </button>
         )}
         <button type="button" className={`ask-glass ${saved ? "is-on" : ""}`} onClick={onSave} disabled={saving}>
           {saving ? <Spinner /> : <Icon name={saved ? "bookmark-check" : "bookmark"} size={16} />}
-          {saved ? "Saved" : "Save"}
+          {saved ? a.saved : a.save}
         </button>
         {isOnline ? (
           <a className="ask-tint" href={s.link ?? office?.link ?? "#"} target="_blank" rel="noreferrer">
-            Open official portal <Icon name="external" size={15} />
+            {a.openPortal} <Icon name="external" size={15} />
           </a>
         ) : (
           <button
@@ -335,21 +335,21 @@ export function AnswerCard({
             onClick={done ? onRoute : onLocked}
             disabled={needsBarangay || routing}
             aria-disabled={!done || undefined}
-            title={done ? undefined : "Tick every item first"}
+            title={done ? undefined : a.tickFirst}
           >
             {routing ? <Spinner /> : <Icon name={done || needsBarangay ? "navigate" : "lock"} size={15} />}
-            {needsBarangay ? "Pick your barangay first" : routing ? "Finding route…" : "Route me there"}
+            {needsBarangay ? a.pickBarangay : routing ? a.finding : a.routeMe}
           </button>
         )}
       </div>
 
       {nearby.length > 0 && (
-        <section className="ans-providers" aria-label="Suggested providers">
-          <p className="ans-sub">Get these first <small>nearest to {originLabel}</small></p>
+        <section className="ans-providers" aria-label={a.providers}>
+          <p className="ans-sub">{a.getFirst} <small>{fill(a.nearestTo, { place: originLabel })}</small></p>
           {nearby.map((g) =>
             g.items.length === 0 ? null : (
               <div key={g.kind}>
-                <div className="ans-provider-kind">{NEED_LABEL[g.kind]}</div>
+                <div className="ans-provider-kind">{NEED[g.kind]}</div>
                 <ul>
                   {g.items.map(({ o, d }) => (
                     <li key={o.id}>
@@ -366,15 +366,15 @@ export function AnswerCard({
               </div>
             ),
           )}
-          <p className="ans-foot-note">Pins are approximate. Confirm accreditation and fees with the provider or LTO first.</p>
+          <p className="ans-foot-note">{a.pinsApprox}</p>
         </section>
       )}
 
       {s.providers && (
         <button type="button" className="ans-provider-cta" onClick={onShowProviders}>
           <span>
-            <strong>Need a TDC, PDC or medical certificate first?</strong>
-            Show driving schools and clinics on the map
+            <strong>{a.needFirst}</strong>
+            {a.showProviders}
           </span>
           <Icon name="chevron" size={16} />
         </button>
@@ -382,31 +382,31 @@ export function AnswerCard({
 
       {alternatives.length > 0 && (
         <div className="ans-alts">
-          <span>Did you mean</span>
-          {alternatives.map((a) => (
-            <button key={a.id} type="button" className="ask-glass" onClick={() => onAsk(a.id)}>
-              {a.title}
+          <span>{a.didYouMean}</span>
+          {alternatives.map((alt) => (
+            <button key={alt.id} type="button" className="ask-glass" onClick={() => onAsk(alt.id)}>
+              {alt.title}
             </button>
           ))}
         </div>
       )}
 
       <footer className="ans-cites">
-        <h4>Sources</h4>
+        <h4>{a.sources}</h4>
         <ol>
           {s.sources.map((src) => (
             <li key={src.title}>
               <span>{src.title}</span>
               <span className="ans-cite-meta">
-                <span className={`ans-cite-status is-${src.status}`}>{SOURCE_STATUS[src.status] ?? "Listed"}</span>
-                {src.checked ? ` · checked ${formatDate(src.checked)}` : ""}
+                <span className={`ans-cite-status is-${src.status}`}>{SOURCE_STATUS[src.status] ?? a.listed}</span>
+                {src.checked ? ` · ${fill(a.checked, { date: formatDate(src.checked) })}` : ""}
               </span>
             </li>
           ))}
         </ol>
         {s.verifiedByAdmin && (
           <p className="ans-admin">
-            <Icon name="shield" size={14} /> Re-verified by a GovPath admin on {formatDate(s.verifiedByAdmin.date)}
+            <Icon name="shield" size={14} /> {fill(a.reverified, { date: formatDate(s.verifiedByAdmin.date) })}
           </p>
         )}
       </footer>

@@ -1,3 +1,4 @@
+import { useTopBarText } from "./text";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../Icon";
@@ -62,8 +63,9 @@ function Dropdown({ label, children }: { label: string; children: ReactNode }) {
 
 export function SecondaryNav() {
   const { t } = useLanguage();
+  const tb = useTopBarText();
   return (
-    <nav className="secondary-nav" aria-label="Site sections">
+    <nav className="secondary-nav" aria-label={tb.sections}>
       <div className="secondary-nav-inner">
         <a href="#top" className="secnav-tab secnav-tab-active">{t("secnav.home")}</a>
 

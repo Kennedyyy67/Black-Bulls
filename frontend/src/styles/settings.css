@@ -624,6 +624,9 @@ html[data-chat-theme="dark"] .ask .ask-card.tone-nbi {
 html[data-chat-theme="dark"] .ask .ask-card.tone-lto {
   --cat: #e8b872;
 }
+html[data-chat-theme="dark"] .ask .ask-card.tone-social {
+  --cat: #7fd0e6;
+}
 html[data-chat-theme="dark"] .ask .ask-more button {
   text-decoration-color: rgb(179 186 214 / 35%);
 }

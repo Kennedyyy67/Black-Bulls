@@ -34,7 +34,7 @@ after(() => {
 });
 
 test("asking and browsing still work while storage is down", async () => {
-  const ask = await fetch(base + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: "how much is a cedula?" }) });
+  const ask = await fetch(base + "/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: "how much is a PSA birth certificate?" }) });
   assert.equal(ask.status, 200);
   assert.equal(((await ask.json()) as { type: string }).type, "answer");
   assert.equal((await fetch(base + "/offices")).status, 200);

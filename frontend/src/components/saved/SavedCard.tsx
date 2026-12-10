@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { Icon } from "../Icon";
 import { checklistDone, requiredProgress } from "../AnswerCard";
 import type { ChecklistItem, Office } from "../../lib/types";
+import { fill } from "../../lib/i18n";
+import { usePageText } from "../pageText";
 
 interface Props {
   item: ChecklistItem;
@@ -19,11 +21,12 @@ const RING = 2 * Math.PI * 22;
 /** One saved checklist: a summary row with a progress ring that opens into what to bring and how to get it. */
 export function SavedCard({ item, hall, open, onOpen, onToggle, onRemove }: Props) {
   const s = item.service;
+  const p = usePageText();
   const { have, total } = requiredProgress(s, item.checked);
   const done = checklistDone(s, item.checked);
   // a barangay service saved before a barangay was picked has no hall yet
-  const place = hall?.shortName ?? (s.officeId === "barangay" ? "Your barangay hall" : item.office?.shortName ?? s.officeLabel);
-  const status = !total ? "Nothing to bring" : done ? "Ready to go" : `${have} of ${total} ready`;
+  const place = hall?.shortName ?? (s.officeId === "barangay" ? p.yourHall : item.office?.shortName ?? s.officeLabel);
+  const status = !total ? p.nothingToBring : done ? p.readyToGo : fill(p.someReady, { have, total });
   const bodyId = useId();
   const reqs = s.requirements;
 
@@ -49,7 +52,7 @@ export function SavedCard({ item, hall, open, onOpen, onToggle, onRemove }: Prop
       <div className="saved-body" id={bodyId} inert={!open}>
         <div>
           <div className="saved-inner">
-            <h3>What to bring</h3>
+            <h3>{p.bring}</h3>
             <ul className="saved-reqs">
               {reqs.map((r) => {
                 const on = item.checked.includes(r.label);
@@ -70,7 +73,7 @@ export function SavedCard({ item, hall, open, onOpen, onToggle, onRemove }: Prop
 
             {s.steps.length > 0 && (
               <>
-                <h3>How to get it</h3>
+                <h3>{p.howToGet}</h3>
                 <ol className="saved-steps">
                   {s.steps.map((step) => (
                     <li key={step}>{step}</li>
@@ -81,21 +84,21 @@ export function SavedCard({ item, hall, open, onOpen, onToggle, onRemove }: Prop
 
             <div className="saved-facts">
               <div>
-                <small>Fee</small>
+                <small>{p.fee}</small>
                 <b>{s.headline.fee}</b>
               </div>
               <div>
-                <small>Processing time</small>
+                <small>{p.time}</small>
                 <b>{s.headline.time}</b>
               </div>
             </div>
 
             <div className="saved-acts">
               <Link to={`/ask?service=${encodeURIComponent(s.id)}`} className="saved-btn saved-btn-primary">
-                <Icon name={done ? "navigate" : "chat"} size={17} /> {done ? "Open and route" : "Open in chat"}
+                <Icon name={done ? "navigate" : "chat"} size={17} /> {done ? p.openRoute : p.openChat}
               </Link>
               <button type="button" className="saved-btn saved-btn-ghost saved-remove" onClick={onRemove}>
-                <Icon name="trash" size={17} /> Remove
+                <Icon name="trash" size={17} /> {p.remove}
               </button>
             </div>
           </div>

@@ -81,9 +81,6 @@ const PHRASES: Array<[RegExp, string]> = [
 const CONCEPTS: Array<[RegExp, string]> = [
   // "a background check for a job" — no shared words with the NBI clearance record
   [/\bbackground check\b/g, " nbi clearance "],
-  // living somewhere vs. a birth record — the barangay clearance covers residency, not PSA
-  [/\b(document|proof|papel)\b.*\b(live|living|stay|residing|nagaestar|nagapuyo)\b/g, " barangay clearance residency "],
-  [/\b(live|living|stay|residing|nagaestar|nagapuyo)\b.*\b(neighborhood|barangay|lugar)\b/g, " barangay clearance residency "],
   // a card that "stopped working" never says "damaged" or "peeled" — only philsys replacement does
   [/\b(id|card)\b.*\b(stopped working|not working|wala na ga?work|dili na ?gaobra)\b/g, " philid damaged replace "],
 ];
@@ -163,7 +160,7 @@ const LANG_MARKERS: Record<Exclude<Language, "en">, string[]> = {
 };
 
 /** documents GovPath does cover; naming one means a passport or a job is only the reason for the question */
-const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|cedula|sedula|ctc|sss|umid|philhealth|philsys|national id|phil[\s-]?id|student'?s? permit|driver'?s? licen[cs]e|business permit|barangay (clearance|certification))\b/;
+const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|sss|philsys|national id|phil[\s-]?id|passport|pasaporte|student'?s? permit|driver'?s? licen[cs]e|business permit|mayor'?s permit|barangay certification)\b/;
 
 /**
  * Services GovPath has no record for. Without this, the nearest covered service (TIN ID → PhilSys ID, police
@@ -171,17 +168,29 @@ const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|cedula|sedula|ctc|sss|
  * name a covered service ("CENOMAR for a marriage license") out of this list.
  */
 const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp }> = [
-  { topic: /\b(passport|pasaporte)\b/, unless: COVERED_DOC },
-  { topic: /\b(tin|bir)\b/ },
+  { topic: /\b(tin|bir)\b/, unless: COVERED_DOC },
   { topic: /\b(voter|voters|comelec|botante)\b/ },
-  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: /\b(cenomar|no marriage|single)\b/ },
+  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: /\b(cenomar|no marriage|single|passport|pasaporte)\b/ },
   { topic: /\b(senior citizens?|senior id|pwd|solo parent)\b/ },
-  { topic: /\bregist\w*\b.*\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b|\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b.*\bregist\w*\b|\bor[\s/-]?cr\b|\b(plate number|plate no|number plate|plaka)\b/ },
   { topic: /\b(prc|nurse|nursing|board exam|bar exam)\b/, unless: COVERED_DOC },
   { topic: /\b(real property|property tax|land tax|tax declaration|amilyar)\b/ },
   { topic: /\b(indigency|indigent|residency certificate|certificate of residency|good moral)\b/ },
-  { topic: /\b(police|pnp)\b/ },
-  { topic: /\b(pag-?ibig|hdmf|gsis|postal id)\b/ },
+  { topic: /\b(police|pnp)\b/, unless: /\b(passport|pasaporte|business|negosyo)\b/ },
+  { topic: /\b(pag-?ibig|hdmf|gsis|postal id)\b/, unless: COVERED_DOC },
+  // records held back for now (data/services-held.ts): refused until their fees and sources are confirmed
+  { topic: /\b(cedula|sedula|ctc|community tax|residence certificate)\b/ },
+  { topic: /\b(dti|business name|pangalan ng negosyo|ngalan sang negosyo)\b/, unless: /\b(business permit|mayor'?s permit|new business)\b/ },
+  { topic: /\bphil[\s-]?health\b/ },
+  { topic: /\bumid\b/, unless: /\b(nbi|passport|pasaporte|sss number|ss number|register|registration)\b/ },
+  {
+    topic: /\b(i-?|mag-?|pag-?)?(renew|renw|rnw)\w*\b.*\b(business|mayor'?s|negosyo)\b|\b(business|mayor'?s) permit\b.*\b(i-?|mag-?|pag-?)?(renew|renw|rnw)\w*\b/,
+  },
+  { topic: /\b(barangay|brgy|bgy) clear[ae]n[cs]e\b/, unless: /\b(business|negosyo|first[\s-]?time|jobseeker|job seeker)\b/ },
+  // proof of where someone lives was the barangay clearance's job; the first-time-jobseeker certification is not it
+  {
+    topic: /\b(document|proof|papel)\b.*\b(live|living|stay|staying|residing|nagaestar|nagapuyo)\b|\b(live|living|stay|staying|residing|nagaestar|nagapuyo)\b.*\b(neighborhood|barangay|lugar)\b/,
+    unless: /\b(first[\s-]?time|jobseeker|job seeker|unang trabaho|una nga obra)\b/,
+  },
   { topic: /\b(loan|pension|maternity|reimburse\w*)\b/ },
 ];
 

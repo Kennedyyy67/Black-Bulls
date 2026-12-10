@@ -7,6 +7,8 @@ import { SavedCard } from "../components/saved/SavedCard";
 import { api, ApiError } from "../lib/api";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
+import { fill } from "../lib/i18n";
+import { usePageText } from "../components/pageText";
 import type { ChecklistItem, Office } from "../lib/types";
 
 /** how long a removed checklist can be brought back before it is deleted for good */
@@ -16,6 +18,7 @@ const UNDO_MS = 6000;
 export default function Checklist() {
   const { user, ready, checklist, setChecklist } = useSession();
   const toast = useToast();
+  const p = usePageText();
   const [halls, setHalls] = useState<Office[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [removed, setRemoved] = useState<ChecklistItem | null>(null);
@@ -64,7 +67,7 @@ export default function Checklist() {
         <AppHeader />
         <main className="saved-main">
           <p className="saved-loading">
-            <Spinner size={22} /> Loading your checklists…
+            <Spinner size={22} /> {p.loading}
           </p>
         </main>
       </div>
@@ -80,14 +83,14 @@ export default function Checklist() {
             <span className="saved-empty-icon" aria-hidden="true">
               <Icon name="bookmark" size={26} />
             </span>
-            <h1>Your saved checklists</h1>
-            <p>Log in to see the documents you saved and tick them off as you get them.</p>
+            <h1>{p.yourSaved}</h1>
+            <p>{p.logInLead}</p>
             <div className="saved-empty-acts">
               <Link to="/auth?next=%2Fchecklist" className="saved-btn saved-btn-primary">
-                Log in
+                {p.logIn}
               </Link>
               <Link to="/ask" className="saved-btn saved-btn-ghost">
-                <Icon name="arrow-left" size={17} /> Back to chat
+                <Icon name="arrow-left" size={17} /> {p.backToChat}
               </Link>
             </div>
           </div>
@@ -144,30 +147,30 @@ export default function Checklist() {
       <main className="saved-main">
         <div className="saved-head">
           <div>
-            <h1>Saved checklists</h1>
-            <p>Open one to tick documents off and see how to get it.</p>
+            <h1>{p.savedChecklists}</h1>
+            <p>{p.savedLead}</p>
           </div>
           <Link to="/ask" className="saved-btn saved-btn-ghost saved-back">
-            <Icon name="arrow-left" size={17} /> Back to chat
+            <Icon name="arrow-left" size={17} /> {p.backToChat}
           </Link>
         </div>
 
         {items.length > 0 && (
           <dl className="saved-stats">
             <div>
-              <dt>Saved</dt>
+              <dt>{p.saved}</dt>
               <dd>{items.length}</dd>
-              <span>{items.length === 1 ? "checklist" : "checklists"}</span>
+              <span>{items.length === 1 ? p.checklistOne : p.checklistMany}</span>
             </div>
             <div className="is-ok">
-              <dt>Ready to go</dt>
+              <dt>{p.readyToGo}</dt>
               <dd>{readyCount}</dd>
-              <span>of {items.length}</span>
+              <span>{fill(p.ofN, { n: items.length })}</span>
             </div>
             <div className={stillNeed ? "is-todo" : "is-ok"}>
-              <dt>Still to get</dt>
+              <dt>{p.stillToGet}</dt>
               <dd>{stillNeed}</dd>
-              <span>{stillNeed === 1 ? "document" : "documents"}</span>
+              <span>{stillNeed === 1 ? p.docOne : p.docMany}</span>
             </div>
           </dl>
         )}
@@ -177,11 +180,11 @@ export default function Checklist() {
             <span className="saved-empty-icon" aria-hidden="true">
               <Icon name="bookmark" size={26} />
             </span>
-            <h2>Nothing saved yet</h2>
-            <p>Ask about a service and tap Save on the answer. It shows up here with everything to bring.</p>
+            <h2>{p.nothingSaved}</h2>
+            <p>{p.nothingLead}</p>
             <div className="saved-empty-acts">
               <Link to="/ask" className="saved-btn saved-btn-primary">
-                <Icon name="chat" size={17} /> Ask a question
+                <Icon name="chat" size={17} /> {p.askQuestion}
               </Link>
             </div>
           </div>
@@ -203,9 +206,9 @@ export default function Checklist() {
 
         {removed && (
           <div className="saved-undo" role="status">
-            <span>Removed {removed.service.shortTitle}</span>
+            <span>{fill(p.removed, { name: removed.service.shortTitle })}</span>
             <button type="button" onClick={undo}>
-              Undo
+              {p.undo}
             </button>
           </div>
         )}

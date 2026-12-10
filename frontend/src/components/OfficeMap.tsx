@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Office } from "../lib/types";
-import { coordLabel, hasPin } from "../lib/format";
+import { hasPin } from "../lib/format";
+import { pinNote, useMapText } from "./mapText";
 
 export interface MapLayers {
   barangay: boolean;
@@ -55,12 +56,6 @@ function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-const KIND_LABEL: Record<string, string> = {
-  government: "Government office",
-  barangay: "Barangay hall",
-  "driving-school": "Driving school · LTO prerequisite",
-  clinic: "Clinic · LTO medical certificate",
-};
 
 export function OfficeMap({ offices, focus, layers, route, start, activeStep, picking, onPick, onRouteHere, fitKey }: Props) {
   const el = useRef<HTMLDivElement>(null);
@@ -89,6 +84,10 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
   };
   const cb = useRef({ onPick, onRouteHere, picking });
   cb.current = { onPick, onRouteHere, picking };
+  // popups are built when opened, so they read the current language from here
+  const mt = useMapText();
+  const text = useRef(mt);
+  text.current = mt;
 
   // ── create the map once ──
   useEffect(() => {
@@ -139,14 +138,16 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
   const popupFor = (o: Office) => {
     const div = document.createElement("div");
     div.className = "map-popup";
+    const t = text.current;
+    const kind: Record<string, string> = { government: t.government, barangay: t.barangay, "driving-school": t.school, clinic: t.clinic };
     div.innerHTML = `
-      <div class="map-popup-kind">${escapeHtml(KIND_LABEL[o.kind] ?? "Office")}</div>
+      <div class="map-popup-kind">${escapeHtml(kind[o.kind] ?? t.office)}</div>
       <div class="map-popup-name">${escapeHtml(o.name)}</div>
       <div class="map-popup-addr">${escapeHtml(o.address)}</div>
       ${o.phone ? `<div class="map-popup-addr">${escapeHtml(o.phone)}</div>` : ""}
       ${o.note && o.kind !== "barangay" ? `<div class="map-popup-note">${escapeHtml(o.note)}</div>` : ""}
-      <div class="map-popup-note">${escapeHtml(coordLabel(o))}</div>
-      <button type="button" class="map-popup-btn">Route here</button>`;
+      <div class="map-popup-note">${escapeHtml(pinNote(o, t))}</div>
+      <button type="button" class="map-popup-btn">${escapeHtml(t.routeHere)}</button>`;
     div.querySelector("button")!.addEventListener("click", () => cb.current.onRouteHere(o));
     return div;
   };
@@ -260,5 +261,5 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
 
-  return <div ref={el} className={`map-canvas ${picking ? "is-picking" : ""}`} role="application" aria-label="Map of Iloilo City government offices" />;
+  return <div ref={el} className={`map-canvas ${picking ? "is-picking" : ""}`} role="application" aria-label={mt.mapLabel} />;
 }

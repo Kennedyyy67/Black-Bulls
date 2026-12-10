@@ -4,18 +4,20 @@ import { AppHeader } from "../components/AppHeader";
 import { Icon } from "../components/Icon";
 import { api } from "../lib/api";
 import type { Service } from "../lib/types";
+import { usePageText } from "../components/pageText";
 
 const POPULAR = [
-  "iloilo-barangay-clearance-personal",
   "psa-birth-certificate",
   "nbi-clearance-regular",
-  "iloilo-ctc-individual",
+  "dfa-passport-new",
   "lto-non-professional-driver-license",
-  "philhealth-membership-registration",
+  "lto-vehicle-registration-renewal",
+  "iloilo-business-permit-new",
 ];
 
 export default function NotFound() {
   const [services, setServices] = useState<Service[]>([]);
+  const p = usePageText();
 
   useEffect(() => {
     api
@@ -33,22 +35,22 @@ export default function NotFound() {
             <div className="icon-circle">
               <Icon name="map" size={22} />
             </div>
-            <span className="eyebrow">404 · Page not found</span>
-            <h1>This page took a wrong turn</h1>
-            <p>The link may be old or mistyped. Ask GovPath what you need, or jump straight to one of the services residents look up most.</p>
+            <span className="eyebrow">{p.lostEyebrow}</span>
+            <h1>{p.lostTitle}</h1>
+            <p>{p.lostLead}</p>
             <div className="cta-actions">
               <Link to="/ask" className="btn-primary">
-                <Icon name="chat" size={16} /> Ask a question
+                <Icon name="chat" size={16} /> {p.askQuestion}
               </Link>
               <Link to="/" className="btn-ghost">
-                Go to the home page
+                {p.goHome}
               </Link>
             </div>
           </div>
-          <section className="add-card" aria-label="Popular services">
+          <section className="add-card" aria-label={p.popular}>
             <div>
-              <h2>Popular services</h2>
-              <p>Requirements, fees and the office on the map — one tap away.</p>
+              <h2>{p.popular}</h2>
+              <p>{p.popularLead}</p>
             </div>
             <ul className="add-list">
               {(services.length ? services : POPULAR.map(() => null)).map((s, i) =>

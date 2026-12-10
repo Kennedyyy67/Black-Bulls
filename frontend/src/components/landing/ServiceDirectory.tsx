@@ -3,19 +3,25 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Icon } from "../Icon";
 import { api } from "../../lib/api";
 import type { Category } from "../../lib/types";
+import { fill, useLanguage, type UiStringKey } from "../../lib/i18n";
+import { useDirectoryText } from "./text";
 
 const VALID_CATEGORIES: ReadonlyArray<Category> = ["barangay", "civil", "business", "nbi", "lto", "social"];
 
-const AGENCIES: ReadonlyArray<{ id: Category; icon: string; label: string; tint: string }> = [
-  { id: "barangay", icon: "flag", label: "Barangay documents", tint: "tint-a" },
-  { id: "civil", icon: "doc", label: "ID & civil records", tint: "tint-b" },
-  { id: "business", icon: "cited", label: "Business & tax", tint: "tint-c" },
-  { id: "nbi", icon: "shield", label: "NBI Clearance", tint: "tint-d" },
-  { id: "lto", icon: "car", label: "LTO & Driving", tint: "tint-e" },
-  { id: "social", icon: "user", label: "PhilHealth & SSS", tint: "tint-f" },
+const AGENCY_LIST: ReadonlyArray<{ id: Category; icon: string; tint: string }> = [
+  { id: "barangay", icon: "flag", tint: "tint-a" },
+  { id: "civil", icon: "doc", tint: "tint-b" },
+  { id: "business", icon: "cited", tint: "tint-c" },
+  { id: "nbi", icon: "shield", tint: "tint-d" },
+  { id: "lto", icon: "car", tint: "tint-e" },
+  { id: "social", icon: "user", tint: "tint-f" },
 ];
 
 export function ServiceDirectory() {
+  const tx = useDirectoryText();
+  const { t } = useLanguage();
+  const AGENCIES = AGENCY_LIST.map((a) => ({ ...a, label: t(`cat.${a.id}` as UiStringKey) }));
+  const catName = (id: Category) => t(`cat.${id}` as UiStringKey);
   const [searchParams, setSearchParams] = useSearchParams();
   const urlCategory = searchParams.get("category");
   const initialCategory = VALID_CATEGORIES.find((id) => id === urlCategory) ?? null;
@@ -52,7 +58,7 @@ export function ServiceDirectory() {
     ),
   );
 
-  const categoryCount = catalog ? Object.keys(catalog.categories).length : AGENCIES.length;
+  const categoryCount = catalog ? Object.keys(catalog.categories).length : AGENCY_LIST.length;
 
   function goToCategory(id: Category) {
     setCategory(id);
@@ -63,11 +69,11 @@ export function ServiceDirectory() {
     <section id="services" className="landing-chapter services-directory" aria-labelledby="directory-heading">
       <div className="chapter-inner">
         <div className="chapter-heading">
-          <h2 id="directory-heading">Find the service<br />you need.</h2>
-          <p>Browse {catalog ? `${services.length} services` : "services"} in the Iloilo City guide. Pick one to see what to bring, what it costs, and where to go.</p>
+          <h2 id="directory-heading">{tx.h1}<br />{tx.h2}</h2>
+          <p>{fill(tx.lead, { what: catalog ? fill(tx.nServices, { n: services.length }) : tx.services })}</p>
         </div>
 
-        <div className="directory-popular" role="group" aria-label="Popular service categories">
+        <div className="directory-popular" role="group" aria-label={tx.popular}>
           {AGENCIES.map(({ id, icon, label, tint }) => (
             <button key={id} type="button" className={`directory-popular-tile ${tint}`} onClick={() => goToCategory(id)}>
               <span className="directory-popular-icon"><Icon name={icon} size={22} /></span>
@@ -75,29 +81,29 @@ export function ServiceDirectory() {
             </button>
           ))}
           <a className="directory-popular-all liquid" href="#directory-results" onClick={() => setCategory(null)}>
-            View all services <Icon name="arrow" size={18} />
+            {tx.viewAll} <Icon name="arrow" size={18} />
           </a>
         </div>
 
         <div className="directory">
           <div className="directory-toolbar">
             <div>
-              <label htmlFor="directory-search">Services by category</label>
+              <label htmlFor="directory-search">{tx.byCategory}</label>
               <p className="directory-toolbar-meta">
-                {catalog ? `${services.length} services · across ${categoryCount} categories` : "Loading the directory…"}
+                {catalog ? fill(tx.meta, { n: services.length, c: categoryCount }) : tx.loadingDir}
               </p>
             </div>
             <div className="directory-search">
               <Icon name="search" size={20} />
               <input id="directory-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-                placeholder="Try birth certificate or business permit" disabled={!catalog} />
+                placeholder={tx.placeholder} disabled={!catalog} />
             </div>
           </div>
           {catalog && (
-            <div className="directory-filters" role="group" aria-label="Filter by agency">
+            <div className="directory-filters" role="group" aria-label={tx.filter}>
               <button type="button" aria-pressed={category === null} aria-controls="directory-results"
                 onClick={() => setCategory(null)}>
-                <Icon name="layers" size={18} /> All services
+                <Icon name="layers" size={18} /> {tx.all}
               </button>
               {AGENCIES.map(({ id, icon, label }) => (
                 <button key={id} type="button" aria-pressed={category === id} aria-controls="directory-results"
@@ -110,24 +116,24 @@ export function ServiceDirectory() {
           <div className="directory-results" id="directory-results" aria-busy={!catalog && !catalogError}>
             {catalogError ? (
               <div className="directory-empty">
-                <p role="status">The service directory couldn’t load.</p>
+                <p role="status">{tx.loadFailed}</p>
                 <button className="btn-ghost liquid" type="button" onClick={() => { setCatalogError(false); setAttempt(attempt + 1); }}>
-                  Try again
+                  {tx.retry}
                 </button>
               </div>
             ) : !catalog ? (
-              <p className="directory-empty" role="status">Loading services…</p>
+              <p className="directory-empty" role="status">{tx.loading}</p>
             ) : (
               <>
                 <p className="directory-count" role="status">
-                  {matches.length} {matches.length === 1 ? "service" : "services"}
-                  {category && ` in ${catalog.categories[category]}`}
+                  {matches.length} {matches.length === 1 ? tx.service : tx.services}
+                  {category && fill(tx.inCat, { cat: catName(category) })}
                 </p>
                 {matches.length === 0 ? (
                   <div className="directory-empty">
-                    <p>No services match your search.</p>
+                    <p>{tx.noMatch}</p>
                     <button className="btn-ghost liquid" type="button" onClick={() => { setQuery(""); setCategory(null); }}>
-                      Clear filters
+                      {tx.clear}
                     </button>
                   </div>
                 ) : AGENCIES.map(({ id }) => {
@@ -135,7 +141,7 @@ export function ServiceDirectory() {
                   if (!group.length) return null;
                   return (
                     <div className="directory-group" key={id}>
-                      <h3>{catalog.categories[id]}</h3>
+                      <h3>{catName(id)}</h3>
                       <ul>
                         {group.map((service) => (
                           <li key={service.id}>

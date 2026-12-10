@@ -1,21 +1,23 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useLanguage } from "../../lib/i18n";
+import { fill, useLanguage } from "../../lib/i18n";
+import { useHeroText } from "./text";
 import { api } from "../../lib/api";
 import { Icon } from "../Icon";
 import type { Service } from "../../lib/types";
 import { HeroPhones } from "./HeroPhones";
 import "./hero.css";
 
-const QUICK_LINKS: ReadonlyArray<{ label: string; service: string }> = [
-  { label: "Barangay Clearance", service: "iloilo-barangay-clearance-personal" },
-  { label: "Birth Certificate", service: "psa-birth-certificate" },
-  { label: "Business Permit", service: "iloilo-business-permit-new" },
-  { label: "NBI Clearance", service: "nbi-clearance-regular" },
-];
+const QUICK_LINKS = [
+  { key: "birth", service: "psa-birth-certificate" },
+  { key: "passport", service: "dfa-passport-new" },
+  { key: "business", service: "iloilo-business-permit-new" },
+  { key: "nbi", service: "nbi-clearance-regular" },
+] as const;
 
 export function HeroSection() {
   const { t } = useLanguage();
+  const h = useHeroText();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
@@ -96,8 +98,8 @@ export function HeroSection() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onFocus={() => setFocused(true)}
-                placeholder="Ask about a document, e.g. pila ang cedula?"
-                aria-label="Search GovPath"
+                placeholder={h.placeholder}
+                aria-label={h.search}
                 autoComplete="off"
               />
               <button type="submit" className="liquid liquid-tint" aria-label={t("hero.cta")}>
@@ -109,10 +111,10 @@ export function HeroSection() {
               <div className="hero-search-results" role="listbox">
                 <p className="hero-search-meta">
                   {showingSuggestions
-                    ? "Common services"
+                    ? h.common
                     : catalog
-                      ? `${results.length} ${results.length === 1 ? "result" : "results"} found in ${elapsedMs < 1 ? "<1" : Math.round(elapsedMs)}ms`
-                      : "Loading…"}
+                      ? fill(h.found, { n: results.length, results: results.length === 1 ? h.result : h.results, ms: elapsedMs < 1 ? "<1" : Math.round(elapsedMs) })
+                      : h.loading}
                 </p>
                 {(showingSuggestions ? suggestions : results).slice(0, 6).map((service) => (
                   <Link
@@ -126,15 +128,15 @@ export function HeroSection() {
                   </Link>
                 ))}
                 {!showingSuggestions && catalog && results.length === 0 && (
-                  <p className="hero-search-empty">No services match that search.</p>
+                  <p className="hero-search-empty">{h.noMatch}</p>
                 )}
               </div>
             )}
           </div>
           <div className="hero-quick-links">
-            {QUICK_LINKS.map(({ label, service }) => (
+            {QUICK_LINKS.map(({ key, service }) => (
               <Link key={service} className="liquid" to={`/ask?service=${encodeURIComponent(service)}`}>
-                {label}
+                {h[key]}
               </Link>
             ))}
           </div>

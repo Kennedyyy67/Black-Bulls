@@ -4,11 +4,14 @@ import { LogoMark } from "./Logo";
 import { Icon } from "./Icon";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
+import { fill } from "../lib/i18n";
+import { usePageText } from "./pageText";
 
 /** Top bar for the app pages (checklist, admin, 404), styled like the Ask page's bar. */
 export function AppHeader() {
   const { user, checklist, logout, ready } = useSession();
   const toast = useToast();
+  const p = usePageText();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const [open, setOpen] = useState(false);
@@ -41,7 +44,7 @@ export function AppHeader() {
 
   return (
     <header className="gp-bar">
-      <Link to="/" className="gp-bar-brand" aria-label="GovPath home">
+      <Link to="/" className="gp-bar-brand" aria-label={p.home}>
         <LogoMark size={32} />
         <span>GovPath</span>
       </Link>
@@ -49,20 +52,20 @@ export function AppHeader() {
 
       {!ready ? null : user ? (
         <>
-          <nav className="gp-bar-nav" aria-label="App">
+          <nav className="gp-bar-nav" aria-label={p.app}>
             <NavLink to="/ask" className={navClass}>
               <Icon name="chat" size={16} />
-              <span>Ask</span>
+              <span>{p.ask}</span>
             </NavLink>
             <NavLink to="/checklist" className={navClass}>
               <Icon name="list" size={16} />
-              <span>Checklist</span>
+              <span>{p.checklist}</span>
               {checklist.length > 0 && <span className="gp-bar-count">{checklist.length}</span>}
             </NavLink>
             {user.role === "admin" && (
               <NavLink to="/admin" className={navClass}>
                 <Icon name="shield" size={16} />
-                <span>Office data</span>
+                <span>{p.officeData}</span>
               </NavLink>
             )}
           </nav>
@@ -74,7 +77,7 @@ export function AppHeader() {
               className="gp-account-btn"
               aria-haspopup="menu"
               aria-expanded={open}
-              aria-label={`Account: ${user.email}`}
+              aria-label={fill(p.account, { email: user.email })}
               onClick={() => setOpen((o) => !o)}
             >
               <span className="gp-avatar" aria-hidden="true">
@@ -89,22 +92,22 @@ export function AppHeader() {
                     {initial}
                   </span>
                   <span>
-                    <small>Signed in as</small>
+                    <small>{p.signedInAs}</small>
                     <strong>{user.email}</strong>
-                    {user.role === "admin" && <em>Admin</em>}
+                    {user.role === "admin" && <em>{p.admin}</em>}
                   </span>
                 </div>
                 {/* on phones the bar keeps only the avatar, so the pages live here */}
                 <Link role="menuitem" to="/ask" className="gp-menu-item gp-menu-phone">
-                  <Icon name="chat" size={17} /> Ask a question
+                  <Icon name="chat" size={17} /> {p.askQuestion}
                 </Link>
                 <Link role="menuitem" to="/checklist" className="gp-menu-item gp-menu-phone">
-                  <Icon name="list" size={17} /> Saved checklists
+                  <Icon name="list" size={17} /> {p.savedChecklists}
                   {checklist.length > 0 && <span className="gp-bar-count">{checklist.length}</span>}
                 </Link>
                 {user.role === "admin" && (
                   <Link role="menuitem" to="/admin" className="gp-menu-item gp-menu-phone">
-                    <Icon name="shield" size={17} /> Office data
+                    <Icon name="shield" size={17} /> {p.officeData}
                   </Link>
                 )}
                 <button
@@ -113,11 +116,11 @@ export function AppHeader() {
                   className="gp-menu-item"
                   onClick={async () => {
                     await logout();
-                    toast("You're signed out. GovPath still works without an account.", "info");
+                    toast(p.signedOut, "info");
                     navigate("/ask");
                   }}
                 >
-                  <Icon name="logout" size={17} /> Sign out
+                  <Icon name="logout" size={17} /> {p.signOut}
                 </button>
               </div>
             )}
@@ -125,12 +128,12 @@ export function AppHeader() {
         </>
       ) : (
         <>
-          <NavLink to="/ask" className={navClass} aria-label="Ask a question">
+          <NavLink to="/ask" className={navClass} aria-label={p.askQuestion}>
             <Icon name="chat" size={16} />
-            <span>Ask</span>
+            <span>{p.ask}</span>
           </NavLink>
           <Link to={`/auth?next=${next}`} className="gp-bar-signin">
-            Sign in
+            {p.signIn}
           </Link>
         </>
       )}

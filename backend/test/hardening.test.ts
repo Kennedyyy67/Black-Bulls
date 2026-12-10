@@ -59,11 +59,11 @@ test("a checklist only stores a barangay hall that exists", async () => {
   const su = await post("/auth/signup", { email: "list@test.local", password: "correct-horse-battery" });
   const offices = (await call("/offices")).body.offices as Array<{ id: string; kind: string }>;
   const hall = offices.find((o) => o.kind === "barangay")!.id;
-  const bogus = await post("/checklist", { serviceId: "iloilo-barangay-clearance-personal", barangayId: "x".repeat(5000) }, su.cookie);
+  const bogus = await post("/checklist", { serviceId: "iloilo-barangay-certification-first-time-jobseeker", barangayId: "x".repeat(5000) }, su.cookie);
   assert.equal(bogus.body.items[0].barangayId, null);
-  const real = await call("/checklist/iloilo-barangay-clearance-personal", { method: "PATCH", cookie: su.cookie, body: JSON.stringify({ barangayId: hall }) });
+  const real = await call("/checklist/iloilo-barangay-certification-first-time-jobseeker", { method: "PATCH", cookie: su.cookie, body: JSON.stringify({ barangayId: hall }) });
   assert.equal(real.body.items[0].barangayId, hall);
-  const notAHall = await call("/checklist/iloilo-barangay-clearance-personal", { method: "PATCH", cookie: su.cookie, body: JSON.stringify({ barangayId: "dti-iloilo" }) });
+  const notAHall = await call("/checklist/iloilo-barangay-certification-first-time-jobseeker", { method: "PATCH", cookie: su.cookie, body: JSON.stringify({ barangayId: "dti-iloilo" }) });
   assert.equal(notAHall.body.items[0].barangayId, null);
 });
 

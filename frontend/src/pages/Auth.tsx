@@ -6,6 +6,8 @@ import { SignInForm, type SignInMode } from "../components/auth/SignInForm";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
+import { fill } from "../lib/i18n";
+import { useAuthText } from "../components/auth/text";
 
 /** only allow same-site relative redirects */
 function safeNext(raw: string | null): string {
@@ -18,6 +20,7 @@ export default function Auth() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const a = useAuthText();
   const { user, ready, setChecklist } = useSession();
   const [saveTitle, setSaveTitle] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -50,12 +53,12 @@ export default function Auth() {
       try {
         const { items } = await api.saveToChecklist(saveId, barangayId);
         setChecklist(items);
-        toast(`Saved to your checklist${saveTitle ? `: ${saveTitle}` : ""}.`, "ok");
+        toast(saveTitle ? fill(a.savedToNamed, { name: saveTitle }) : a.savedTo, "ok");
       } catch {
-        toast("You're logged in, but the checklist didn't save. Tap Save again.", "error");
+        toast(a.savedFailed, "error");
       }
     } else {
-      toast(m === "signup" ? "Account made. Your checklist will be here next time." : `Welcome back, ${email}.`, "ok");
+      toast(m === "signup" ? a.accountMade : fill(a.welcomeBackName, { email }), "ok");
     }
     navigate(next, { replace: true });
   }
@@ -63,12 +66,12 @@ export default function Auth() {
   return (
     <div className="signin-page">
       <header className="signin-top">
-        <Link to="/" className="signin-brand" aria-label="GovPath home">
+        <Link to="/" className="signin-brand" aria-label={a.home}>
           <LogoMark size={34} />
           GovPath
         </Link>
         <Link to={browse} className="signin-back">
-          <Icon name="arrow-left" size={17} /> Back
+          <Icon name="arrow-left" size={17} /> {a.back}
         </Link>
       </header>
 
@@ -78,18 +81,18 @@ export default function Auth() {
             initialMode={mode}
             autoFocus={window.matchMedia("(hover: hover) and (pointer: fine)").matches}
             title={{
-              signup: saveTitle ? `Save ${saveTitle}` : "Save your checklist",
-              login: "Welcome back",
+              signup: saveTitle ? fill(a.saveNamed, { name: saveTitle }) : a.saveList,
+              login: a.welcome,
             }}
             lead={{
-              signup: "Keep your ticked documents for your next visit, on any phone or computer.",
-              login: "Log in to see your saved checklist.",
+              signup: a.leadSignup,
+              login: a.leadLogin,
             }}
-            submitLabel={saveId ? { signup: "Create account and save", login: "Log in and save" } : undefined}
+            submitLabel={saveId ? { signup: a.createSave, login: a.loginSave } : undefined}
             onSuccess={onSuccess}
           />
           <Link to={browse} className="signin-later">
-            Not now, keep browsing
+            {a.later}
           </Link>
         </div>
       </main>

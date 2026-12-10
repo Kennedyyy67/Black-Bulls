@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import type { Office } from "../lib/types";
+import { fill } from "../lib/i18n";
+import { useMapText } from "./mapText";
 
 interface Props {
   halls: Office[];
@@ -18,7 +20,8 @@ const name = (h: Office) => h.shortName.replace(/^Brgy\. /, "");
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** A searchable barangay list in GovPath's own style (the native menu follows the OS theme and can't be styled). */
-export function BarangayPicker({ halls, districts, value, onPick, id, placeholder = "Choose your barangay…", defaultOpen = false }: Props) {
+export function BarangayPicker({ halls, districts, value, onPick, id, placeholder, defaultOpen = false }: Props) {
+  const mt = useMapText();
   const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -91,7 +94,7 @@ export function BarangayPicker({ halls, districts, value, onPick, id, placeholde
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <span className={value ? "" : "is-empty"}>{value ? name(value) : placeholder}</span>
+        <span className={value ? "" : "is-empty"}>{value ? name(value) : placeholder ?? mt.choose}</span>
         <Icon name="chevron-down" size={16} />
       </button>
 
@@ -103,19 +106,19 @@ export function BarangayPicker({ halls, districts, value, onPick, id, placeholde
               ref={searchRef}
               type="text"
               value={query}
-              placeholder="Search a barangay or district"
+              placeholder={mt.search}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onKey}
               role="combobox"
               aria-expanded="true"
               aria-controls={listId}
               aria-activedescendant={flat[active] ? `${listId}-${flat[active].id}` : undefined}
-              aria-label="Search barangays"
+              aria-label={mt.searchLabel}
               autoComplete="off"
             />
           </div>
           <div className="brgy-list" id={listId} role="listbox" ref={listRef}>
-            {groups.length === 0 && <p className="brgy-empty">No barangay matches “{query}”.</p>}
+            {groups.length === 0 && <p className="brgy-empty">{fill(mt.noMatch, { q: query })}</p>}
             {groups.map((g) => (
               <div key={g.district} role="group" aria-label={g.district}>
                 <div className="brgy-group" aria-hidden="true">{g.district}</div>

@@ -2,9 +2,12 @@ import { Icon } from "../../Icon";
 import { formatDate } from "../../../lib/format";
 import type { AnswerData } from "../../AnswerCard";
 import { guideOffice, isOnline } from "../types";
+import { useGuideText } from "../text";
+import { fill } from "../../../lib/i18n";
 
 /** Step 1: what the document is, what it costs, how long it takes, and where to get it. */
 export function AboutStep({ data }: { data: AnswerData }) {
+  const g = useGuideText();
   const s = data.service;
   const office = guideOffice(data);
   const online = isOnline(data);
@@ -14,27 +17,27 @@ export function AboutStep({ data }: { data: AnswerData }) {
     <>
       <div className="guide-facts">
         <div>
-          <small>Fee</small>
+          <small>{g.fee}</small>
           <b>{s.headline.fee}</b>
         </div>
         <div>
-          <small>Processing time</small>
+          <small>{g.time}</small>
           <b>{s.headline.time}</b>
         </div>
         <div className="is-wide">
-          <small>Where</small>
-          <b>{online ? "Online" : office?.name ?? s.officeLabel}</b>
+          <small>{g.where}</small>
+          <b>{online ? g.online : office?.name ?? s.officeLabel}</b>
           {!online && office?.address && <span>{office.address}</span>}
         </div>
       </div>
       <p className="guide-plain">
         <Icon name="info" size={16} />
-        Next, GovPath goes through what to bring, the fee to prepare, getting there, and what happens at the office. One thing at a time.
+        {g.aboutNext}
       </p>
       {source && (
         <p className="guide-source">
-          From {source.title}
-          {source.checked ? ` · checked ${formatDate(source.checked)}` : ""}
+          {fill(g.from, { source: source.title })}
+          {source.checked ? ` · ${fill(g.checked, { date: formatDate(source.checked) })}` : ""}
         </p>
       )}
     </>

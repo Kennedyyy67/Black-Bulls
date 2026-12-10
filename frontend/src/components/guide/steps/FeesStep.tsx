@@ -1,5 +1,7 @@
 import { tagTone } from "../../../lib/format";
 import type { AnswerData } from "../../AnswerCard";
+import { useGuideText } from "../text";
+import { useTagText } from "../../answerText";
 
 interface Props {
   data: AnswerData;
@@ -10,14 +12,16 @@ interface Props {
 
 /** Step 3: pick how you'll get it, and see the amount to set aside. */
 export function FeesStep({ data, fee, onFee }: Props) {
+  const g = useGuideText();
+  const tag = useTagText();
   const s = data.service;
-  if (s.fees.length === 0) return <p className="guide-plain">No fee is listed for this service. Ask the office if there are any charges.</p>;
+  if (s.fees.length === 0) return <p className="guide-plain">{g.noFee}</p>;
 
   const chosen = s.fees.find((f) => f.label === fee) ?? s.fees[0];
 
   return (
     <>
-      <div className="guide-fees" role="radiogroup" aria-label="Fee options">
+      <div className="guide-fees" role="radiogroup" aria-label={g.feeOptions}>
         {s.fees.map((f) => (
           <button key={f.label} type="button" role="radio" aria-checked={f === chosen} className="guide-fee" onClick={() => onFee(f.label)}>
             <span className="guide-radio" aria-hidden="true" />
@@ -25,15 +29,15 @@ export function FeesStep({ data, fee, onFee }: Props) {
               <strong>{f.label}</strong>
               {f.note && <span>{f.note}</span>}
             </span>
-            <span className={`guide-fee-amt tone-${tagTone(f.tag)}`}>{f.amount ?? f.tag}</span>
+            <span className={`guide-fee-amt tone-${tagTone(f.tag)}`}>{f.amount ?? tag[f.tag]}</span>
           </button>
         ))}
       </div>
       <div className="guide-total" aria-live="polite">
-        <span>Prepare</span>
-        <b key={chosen.label}>{chosen.amount ?? chosen.tag}</b>
+        <span>{g.prepare}</span>
+        <b key={chosen.label}>{chosen.amount ?? tag[chosen.tag]}</b>
       </div>
-      {s.feesNeedConfirmation && <p className="guide-source">These amounts still need confirmation at the office. Bring a little extra.</p>}
+      {s.feesNeedConfirmation && <p className="guide-source">{g.feesConfirm}</p>}
     </>
   );
 }

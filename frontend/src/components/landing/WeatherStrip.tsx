@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { api } from "../../lib/api";
-import { useLanguage } from "../../lib/i18n";
+import { fill, useLanguage } from "../../lib/i18n";
+import { useHeroText } from "./text";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 
 function CountUp({ to }: { to: number }) {
@@ -34,6 +35,7 @@ function CountUp({ to }: { to: number }) {
 
 export function WeatherStrip() {
   const { t } = useLanguage();
+  const h = useHeroText();
   const [weather, setWeather] = useState<Awaited<ReturnType<typeof api.weather>> | null>(null);
 
   useEffect(() => {
@@ -49,13 +51,13 @@ export function WeatherStrip() {
           <div className="weather-strip-info">
             <span className="weather-strip-badge">
               <Icon name="target" size={16} />
-              {weather.temperatureC}°C <em>(feels {weather.heatIndexC}°C)</em>
+              {weather.temperatureC}°C <em>({fill(h.feels, { t: weather.heatIndexC })})</em>
             </span>
-            <span className="weather-strip-meta">Iloilo City weather · humidity {weather.humidityPct}%</span>
+            <span className="weather-strip-meta">{fill(h.weather, { h: weather.humidityPct })}</span>
           </div>
         )}
-        <dl className="hero-stats weather-strip-stats" aria-label="GovPath at a glance">
-          <div><dt style={{ color: "var(--iloilo-sunset)" }}><CountUp to={19} /></dt><dd>{t("hero.stats1")}</dd></div>
+        <dl className="hero-stats weather-strip-stats" aria-label={h.glance}>
+          <div><dt style={{ color: "var(--iloilo-sunset)" }}><CountUp to={15} /></dt><dd>{t("hero.stats1")}</dd></div>
           <div><dt style={{ color: "var(--iloilo-sky)" }}><CountUp to={180} /></dt><dd>{t("hero.stats2")}</dd></div>
           <div><dt style={{ color: "var(--iloilo-green)" }}><CountUp to={3} /></dt><dd>{t("hero.stats3")}</dd></div>
           <div><dt style={{ color: "var(--iloilo-gold)" }}><CountUp to={7} /></dt><dd>{t("hero.stats4")}</dd></div>

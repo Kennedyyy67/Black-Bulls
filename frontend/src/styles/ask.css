@@ -347,6 +347,9 @@ html:has(.ask) .toasts {
 .ask-card.tone-lto {
   --cat: #8a5a1c;
 }
+.ask-card.tone-social {
+  --cat: #1f6f86;
+}
 .ask-card-cat {
   color: var(--cat);
   font: 700 11.5px/1 var(--display);

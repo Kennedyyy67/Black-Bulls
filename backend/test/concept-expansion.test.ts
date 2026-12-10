@@ -11,7 +11,6 @@ import { ask } from "../src/lib/answer.js";
 test("concept expansion finds services with no shared keywords", () => {
   const cases: Array<[string, string]> = [
     ["I need a background check for a new job", "nbi-clearance-regular"],
-    ["I need a document showing I live in my neighborhood", "iloilo-barangay-clearance-personal"],
     ["My government ID stopped working and I need a new one", "philsys-national-id-replacement-damaged"],
   ];
   for (const [question, expected] of cases) {

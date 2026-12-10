@@ -14,14 +14,15 @@ import {
   ILOILO_CENTER,
   LANGUAGE_NAME,
   SAMPLE_START,
-  coordLabel,
   formatDate,
   formatDistance,
   formatDuration,
   hasPin,
   haversine,
 } from "../lib/format";
-import { NEED_LABEL, suggestProviders } from "../lib/providers";
+import { suggestProviders } from "../lib/providers";
+import { questionIn, useDashText } from "./dashText";
+import { pinNote, useMapText } from "../components/mapText";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
@@ -75,41 +76,37 @@ interface RouteState {
 }
 
 /** Starter questions in all three languages residents use; the label carries the category colour instead of an icon. */
-const STARTERS: Array<{ q: string; cat: string; tone: string; lang: string }> = [
-  { q: "Paano mag-apply ng barangay clearance para sa personal use?", cat: "Barangay", tone: "barangay", lang: "Filipino" },
-  { q: "Pila ang bayad sa PSA birth certificate?", cat: "Civil records", tone: "civil", lang: "Hiligaynon" },
-  { q: "NBI clearance for first-time jobseekers", cat: "NBI", tone: "nbi", lang: "English" },
-  { q: "Ano ang kailangan para sa student permit?", cat: "LTO", tone: "lto", lang: "Filipino" },
+const STARTERS: Array<{ q: string; cat: "catPassport" | "catCivil" | "catNbi" | "catLto"; tone: string; lang: string }> = [
+  { q: "Paano mag-apply ng bagong pasaporte?", cat: "catPassport", tone: "social", lang: "Filipino" },
+  { q: "Pila ang bayad sa PSA birth certificate?", cat: "catCivil", tone: "civil", lang: "Hiligaynon" },
+  { q: "NBI clearance for first-time jobseekers", cat: "catNbi", tone: "nbi", lang: "English" },
+  { q: "Ano ang kailangan para sa student permit?", cat: "catLto", tone: "lto", lang: "Filipino" },
 ];
-const MORE: Array<[string, string]> = [
-  ["Cedula", "Diin makuha ang cedula?"],
-  ["Business permit", "How do I renew my business permit?"],
-  ["CENOMAR", "What do I need for a CENOMAR?"],
-  ["PhilHealth", "How do I register for PhilHealth?"],
-  ["SSS number", "How do I get an SSS number?"],
-];
+const MORE = [
+  ["moreBusiness", "What do I need for a new business permit?"],
+  ["moreCenomar", "What do I need for a CENOMAR?"],
+  ["moreVehicle", "How do I renew my car registration?"],
+  ["morePassport", "How do I renew my passport?"],
+  ["moreSss", "How do I get an SSS number?"],
+] as const;
 
 /** Next questions offered under an answer. Each names its service, so it resolves without the previous turn. */
 const FOLLOW: Record<string, string[]> = {
-  "psa-birth-certificate": ["Can I get a PSA birth certificate online?", "How much is a CENOMAR?"],
+  "psa-birth-certificate": ["Can I get a PSA birth certificate online?", "How do I apply for a new passport?"],
   "psa-cenomar": ["How much is a PSA birth certificate?", "How do I get a digital national ID?"],
-  "iloilo-barangay-clearance-personal": ["Barangay certification for first-time jobseekers", "NBI clearance for first-time jobseekers"],
   "iloilo-barangay-certification-first-time-jobseeker": ["NBI clearance for first-time jobseekers", "How do I register for SSS?"],
   "nbi-clearance-first-time-jobseeker": ["Barangay certification for first-time jobseekers", "How much is a PSA birth certificate?"],
-  "nbi-clearance-regular": ["NBI clearance for first-time jobseekers", "Barangay clearance requirements"],
-  "lto-student-driver-permit": ["How do I get a non-professional driver's license?", "Diin makuha ang cedula?"],
-  "lto-non-professional-driver-license": ["Professional driver's license requirements", "Ano ang kailangan para sa student permit?"],
+  "nbi-clearance-regular": ["NBI clearance for first-time jobseekers", "How do I apply for a new passport?"],
+  "lto-student-driver-permit": ["How do I get a non-professional driver's license?", "How do I renew my car registration?"],
+  "lto-non-professional-driver-license": ["Professional driver's license requirements", "How do I renew my car registration?"],
   "lto-professional-driver-license": ["How do I get a non-professional driver's license?", "Regular NBI clearance requirements"],
-  "iloilo-ctc-individual": ["How do I renew my business permit?", "Barangay clearance requirements"],
-  "iloilo-business-permit-new": ["Register a business name with DTI", "Diin makuha ang cedula?"],
-  "iloilo-business-permit-renewal": ["New business permit requirements", "Diin makuha ang cedula?"],
-  "dti-business-name-registration-sole-proprietor": ["New business permit requirements", "How do I register for SSS?"],
-  "philsys-digital-national-id": ["Replace a damaged national ID", "How do I register for PhilHealth?"],
+  "lto-vehicle-registration-renewal": ["How do I get a non-professional driver's license?", "Ano ang kailangan para sa student permit?"],
+  "iloilo-business-permit-new": ["How do I get an SSS number?", "Regular NBI clearance requirements"],
+  "philsys-digital-national-id": ["Replace a damaged national ID", "How much is a PSA birth certificate?"],
   "philsys-national-id-replacement-damaged": ["How do I get a digital national ID?", "How much is a PSA birth certificate?"],
-  "philhealth-membership-registration": ["How do I update my PhilHealth records?", "How do I register for SSS?"],
-  "philhealth-member-data-update": ["How do I register for PhilHealth?", "How do I get a UMID card?"],
-  "sss-membership-registration": ["How do I get a UMID card?", "How do I register for PhilHealth?"],
-  "sss-umid-card-service": ["How do I register for SSS?", "How do I update my PhilHealth records?"],
+  "sss-membership-registration": ["How much is a PSA birth certificate?", "NBI clearance for first-time jobseekers"],
+  "dfa-passport-new": ["How much is a PSA birth certificate?", "How do I renew my passport?"],
+  "dfa-passport-renewal": ["How do I apply for a new passport?", "How much is a PSA birth certificate?"],
 };
 
 /**
@@ -179,11 +176,11 @@ function useGreeting() {
 
 /** Real questions the placeholder cycles through on the start screen, to show what can be asked. */
 const PLACEHOLDERS = [
-  "Ask about a requirement, fee, or office",
-  "e.g. Pila ang cedula?",
+  "", // the first is the reader's own language: tx.placeholder
+  "e.g. Pila ang PSA birth certificate?",
   "e.g. What do I need for an NBI clearance?",
-  "e.g. Paano kumuha ng barangay clearance?",
-  "e.g. Where do I renew my business permit?",
+  "e.g. Paano mag-renew ng pasaporte?",
+  "e.g. When do I renew my car registration?",
 ];
 const PLACEHOLDER_MS = 3200;
 
@@ -226,6 +223,7 @@ function RouteMark() {
 }
 
 function Thinking({ lines }: { lines: string[] }) {
+  const d = useDashText();
   const [i, setI] = useState(0);
   const last = useRef(lines.length - 1);
   last.current = lines.length - 1;
@@ -237,7 +235,7 @@ function Thinking({ lines }: { lines: string[] }) {
   const at = Math.min(i, lines.length - 1);
   return (
     <div className="ask-who is-thinking" role="status">
-      <span className="sr-only">GovPath is thinking</span>
+      <span className="sr-only">{d.thinking}</span>
       <span className="ask-ic">
         <RouteMark />
       </span>
@@ -289,6 +287,8 @@ export default function Dashboard() {
   const { user, ready, checklist, setChecklist, logout } = useSession();
   const toast = useToast();
   const tx = useChatText();
+  const d = useDashText();
+  const mt = useMapText();
   const { language: uiLang } = useLanguage();
   // read inside the ask callbacks, so switching language never re-creates them mid-question
   const uiLangRef = useRef(uiLang);
@@ -314,9 +314,11 @@ export default function Dashboard() {
   const [override, setOverride] = useState<Office | null>(null);
 
   const [start, setStart] = useState<Start | null>(null);
+  // shown in the reader's language, whatever it was when the start was set
+  const startName = !start ? "" : start.kind === "gps" ? d.yourLocation : start.kind === "picked" ? d.chosenStart : d.sampleStart;
   const [mode, setMode] = useState<TravelMode>("car");
   const [routeState, setRouteState] = useState<RouteState>({ status: "idle" });
-  const [routeNotice, setRouteNotice] = useState<string | null>(null);
+  const [routeNotice, setRouteNotice] = useState<"outside" | "locationOff" | null>(null);
   const [navigating, setNavigating] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [livePos, setLivePos] = useState<[number, number] | null>(null);
@@ -596,9 +598,9 @@ export default function Dashboard() {
         setRouteNotice(null);
         return s;
       }
-      setRouteNotice("You're outside Iloilo City, so this route starts from a sample point. Tap “Set start” to choose another.");
+      setRouteNotice("outside");
     } catch {
-      setRouteNotice("Location is off, so this route starts from a sample point. Allow location or tap “Set start” on the map.");
+      setRouteNotice("locationOff");
     }
     const s: Start = { point: SAMPLE_START.point, label: SAMPLE_START.name, kind: "sample" };
     setStart(s);
@@ -608,7 +610,7 @@ export default function Dashboard() {
   const routeTo = useCallback(
     async (target: Office | null, opts: { mode?: TravelMode; from?: Start; panel?: boolean } = {}) => {
       if (!hasPin(target)) {
-        toast("This office has no map pin yet.", "error");
+        toast(d.noPin, "error");
         return;
       }
       setNavigating(false);
@@ -638,7 +640,7 @@ export default function Dashboard() {
     try {
       const p = await locate();
       if (haversine(p, ILOILO_CENTER) >= 40000) {
-        toast("You're outside Iloilo City — tap “Set start” to pick a starting point on the map.", "info");
+        toast(d.outsideToast, "info");
         return;
       }
       const s: Start = { point: p, label: "Your location", kind: "gps" };
@@ -646,7 +648,7 @@ export default function Dashboard() {
       setRouteNotice(null);
       if (routeState.status === "ready" && focus && !lockedFor(focus)) void routeTo(focus, { from: s });
     } catch {
-      toast("Couldn't get your location. Allow location access, or tap “Set start” on the map.", "error");
+      toast(d.noLocation, "error");
     } finally {
       setLocating(false);
     }
@@ -705,7 +707,7 @@ export default function Dashboard() {
       // keep what was already ticked in the chat
       if (ready.length) ({ items } = await api.updateChecklist(id, { checked: ready }));
       setChecklist(items);
-      toast(`Saved to your history: ${data.service.shortTitle}. Your ticks are kept there.`, "ok");
+      toast(fill(d.savedHistory, { name: data.service.shortTitle }), "ok");
     } catch (err) {
       toast((err as ApiError).message, "error");
     } finally {
@@ -746,7 +748,7 @@ export default function Dashboard() {
       api
         .updateChecklist(serviceId, { checked: ready })
         .then(({ items }) => setChecklist(items))
-        .catch(() => toast("Couldn't save that tick to your history. It will stay ticked here.", "error"));
+        .catch(() => toast(d.tickFailed, "error"));
     }
   };
 
@@ -770,12 +772,12 @@ export default function Dashboard() {
     const id = uid();
     setMsgs((m) => [
       ...m.filter((x) => !("kind" in x && x.kind === "typing")),
-      { id: uid(), role: "user", text: `Open my saved ${s.shortTitle}` },
+      { id: uid(), role: "user", text: fill(d.openSaved, { name: s.shortTitle }) },
       {
         id,
         role: "bot",
         kind: "answer",
-        intro: `Here's your saved ${s.title}. Your ticks are where you left them.`,
+        intro: fill(d.hereSaved, { name: s.title }),
         language: "en",
         data: { service: s, office: brgy ?? item.office, barangay: brgy, intent: "general", alternatives: [] },
         ready: item.checked,
@@ -792,7 +794,7 @@ export default function Dashboard() {
     try {
       const { items } = await api.removeFromChecklist(item.serviceId);
       setChecklist(items);
-      toast(`Removed ${item.service.shortTitle} from your history.`, "info");
+      toast(fill(d.removedHistory, { name: item.service.shortTitle }), "info");
     } catch (err) {
       toast((err as ApiError).message, "error");
     }
@@ -849,7 +851,7 @@ export default function Dashboard() {
   const [nudge, setNudge] = useState<{ id: string | null; n: number }>({ id: null, n: 0 });
   /** A locked route was tapped: say why, and bring the list into view with its open boxes pulsing. */
   const nudgeChecklist = (msgId: string) => {
-    toast("Please complete the checklist first. Tick every item under “What to bring”, then GovPath will route you there.", "info");
+    toast(d.completeFirst, "info");
     setNudge((x) => ({ id: msgId, n: x.n + 1 }));
     if (!wide) setMapOpen(false);
     requestAnimationFrame(() =>
@@ -1039,7 +1041,7 @@ export default function Dashboard() {
   return (
     <div className={`ask ${fresh ? "is-fresh" : "is-chat"} ${mapOpen ? "is-split" : ""}`}>
       <a href="#ask-input" className="ask-skip">
-        Skip to the question box
+        {d.skip}
       </a>
 
       <header className={`ask-bar ${scrolled ? "is-scrolled" : ""}`} inert={overlay || settingsOpen}>
@@ -1047,14 +1049,14 @@ export default function Dashboard() {
           ref={menuBtnRef}
           type="button"
           className="ask-icon"
-          aria-label="Open menu and conversation"
+          aria-label={d.openMenu}
           aria-expanded={drawerOpen}
           aria-controls="ask-drawer"
           onClick={() => setDrawerOpen(true)}
         >
           <Icon name="menu" size={20} />
         </button>
-        <Link to="/" className="ask-logo" aria-label="GovPath home">
+        <Link to="/" className="ask-logo" aria-label={d.home}>
           <LogoMark size={32} />
           <span>GovPath</span>
         </Link>
@@ -1069,7 +1071,7 @@ export default function Dashboard() {
           {focus && !mapOpen && (
             <>
               <span className="ask-dot" aria-hidden="true" />
-              <span className="sr-only">, office matched</span>
+              <span className="sr-only">{d.matched}</span>
             </>
           )}
         </button>
@@ -1115,7 +1117,7 @@ export default function Dashboard() {
                   disabled={busy || !fresh}
                   onClick={() => void ask(s.q)}
                 >
-                  <span className="ask-card-cat">{s.cat}</span>
+                  <span className="ask-card-cat">{d[s.cat]}</span>
                   <span className="ask-card-q">{s.q}</span>
                   <span className="ask-card-lang">{s.lang}</span>
                 </button>
@@ -1124,8 +1126,8 @@ export default function Dashboard() {
             <p className="ask-more">
               <span>{tx.alsoAsk}</span>
               {MORE.map(([label, q]) => (
-                <button key={label} type="button" disabled={busy || !fresh} onClick={() => void ask(q)}>
-                  {label}
+                <button key={label} type="button" disabled={busy || !fresh} onClick={() => void ask(questionIn(q, uiLang))}>
+                  {d[label]}
                 </button>
               ))}
             </p>
@@ -1133,7 +1135,7 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <section className="ask-thread" aria-label="Conversation" ref={threadRef}>
+        <section className="ask-thread" aria-label={d.conversation} ref={threadRef}>
           {msgs.map((m) => {
             if (m.role === "user")
               return (
@@ -1147,7 +1149,7 @@ export default function Dashboard() {
                 <div key={m.id} className={`ask-bot ${m.fresh ? "is-fresh" : ""}`}>
                   <BotHead
                     fresh={m.fresh}
-                    note={`${m.tone === "error" ? "couldn't answer" : m.tone === "warn" ? "no match, so no guess" : "reply"}${m.took ? ` · ${m.took}s` : ""}`}
+                    note={`${m.tone === "error" ? d.noteError : m.tone === "warn" ? d.noteWarn : d.noteReply}${m.took ? ` · ${m.took}s` : ""}`}
                   />
                   <p className={`ask-prose ${m.tone ? `tone-${m.tone}` : ""}`}>
                     {m.tone && <Icon name={m.tone === "error" ? "alert" : "info"} size={16} />}
@@ -1159,7 +1161,7 @@ export default function Dashboard() {
                     <div className="ask-follow ask-rv">
                       {m.retry && (
                         <button type="button" className="ask-tint" onClick={() => void ask(m.retry!)}>
-                          Try again
+                          {d.retry}
                         </button>
                       )}
                       {m.suggestions?.map((s) => (
@@ -1237,10 +1239,10 @@ export default function Dashboard() {
                     onBarangay={(hall) => chooseBarangay(m.id, hall)}
                     onAsk={(id) => {
                       const title = id === m.data.service.id ? m.data.service.title : undefined;
-                      void askService(id, { echo: title ?? m.data.alternatives.find((a) => a.id === id)?.title ?? "Show the related service" });
+                      void askService(id, { echo: title ?? m.data.alternatives.find((a) => a.id === id)?.title ?? d.related });
                     }}
                     providers={providerOffices}
-                    providerFrom={start && start.kind !== "sample" ? { point: start.point, label: start.label.toLowerCase() } : null}
+                    providerFrom={start && start.kind !== "sample" ? { point: start.point, label: startName.toLowerCase() } : null}
                     onProvider={(o) => {
                       setLayers((l) => ({ ...l, providers: true }));
                       showOnMap(m.id, o);
@@ -1248,13 +1250,13 @@ export default function Dashboard() {
                     onShowProviders={() => {
                       setLayers((l) => ({ ...l, providers: true }));
                       showOnMap(m.id);
-                      toast("Driving schools and clinics are now on the map. Tap a pin for details.", "info");
+                      toast(d.providersOn, "info");
                     }}
                   />
                 )}
                 {m.id === lastBotId && FOLLOW[m.data.service.id] && (
-                  <div className="ask-follow ask-rv" aria-label="Ask a follow-up">
-                    {FOLLOW[m.data.service.id].map((q) => (
+                  <div className="ask-follow ask-rv" aria-label={d.followUps}>
+                    {FOLLOW[m.data.service.id].map((q) => questionIn(q, uiLang)).map((q) => (
                       <button key={q} type="button" className="ask-glass" disabled={busy} onClick={() => void ask(q)}>
                         {q}
                       </button>
@@ -1305,7 +1307,7 @@ export default function Dashboard() {
                 {tx.enterToSend}
               </span>
             )}
-            <button type="submit" className="ask-send" aria-label="Send" disabled={busy || !input.trim()}>
+            <button type="submit" className="ask-send" aria-label={d.send} disabled={busy || !input.trim()}>
               {busy ? <Spinner /> : <Icon name="arrow-up" size={18} strokeWidth={2.4} />}
             </button>
           </div>
@@ -1322,13 +1324,13 @@ export default function Dashboard() {
         }}
         aria-hidden="true"
       />
-      <aside id="ask-drawer" className={`ask-drawer ${drawerOpen ? "is-open" : ""}`} aria-label="Menu and conversation" aria-hidden={!drawerOpen}>
+      <aside id="ask-drawer" className={`ask-drawer ${drawerOpen ? "is-open" : ""}`} aria-label={d.menu} aria-hidden={!drawerOpen}>
         <div className="ask-drawer-top">
           <Link to="/" className="ask-logo" tabIndex={drawerOpen ? 0 : -1}>
             <LogoMark size={32} />
             <span>GovPath</span>
           </Link>
-          <button type="button" className="ask-icon" aria-label="Close menu" onClick={() => setDrawerOpen(false)} tabIndex={drawerOpen ? 0 : -1}>
+          <button type="button" className="ask-icon" aria-label={d.closeMenu} onClick={() => setDrawerOpen(false)} tabIndex={drawerOpen ? 0 : -1}>
             <Icon name="x" size={18} />
           </button>
         </div>
@@ -1355,8 +1357,8 @@ export default function Dashboard() {
           <Link to={`/auth?next=${next}`} className="ask-drawer-link ask-drawer-history is-locked" tabIndex={drawerOpen ? 0 : -1}>
             <Icon name="lock" size={16} />
             <span>
-              History
-              <small>Sign in to keep your saved documents and progress</small>
+              {d.history}
+              <small>{d.historyLocked}</small>
             </span>
           </Link>
         )}
@@ -1377,7 +1379,7 @@ export default function Dashboard() {
             <>
               {user.role === "admin" && (
                 <Link to="/admin" className="ask-drawer-link" tabIndex={drawerOpen ? 0 : -1}>
-                  <Icon name="shield" size={16} /> Office data
+                  <Icon name="shield" size={16} /> {d.officeData}
                 </Link>
               )}
               <button
@@ -1387,7 +1389,7 @@ export default function Dashboard() {
                 onClick={async () => {
                   await logout();
                   setDrawerOpen(false);
-                  toast("You're signed out. GovPath still works without an account.", "info");
+                  toast(d.signedOut, "info");
                 }}
               >
                 <Icon name="logout" size={15} /> {tx.signOut}
@@ -1399,12 +1401,12 @@ export default function Dashboard() {
             </Link>
           )}
           <p className="ask-drawer-note">
-            Independent guide · answers come from {serviceCount ? `${serviceCount} services in ` : ""}the GovPath reference
+            {serviceCount ? fill(d.drawerNoteN, { n: serviceCount }) : d.drawerNote}
           </p>
         </div>
       </aside>
 
-      <aside id="ask-history" className={`ask-drawer ask-history ${historyOpen ? "is-open" : ""}`} aria-label="History" aria-hidden={!historyOpen} inert={!historyOpen}>
+      <aside id="ask-history" className={`ask-drawer ask-history ${historyOpen ? "is-open" : ""}`} aria-label={d.history} aria-hidden={!historyOpen} inert={!historyOpen}>
         <div className="ask-drawer-top">
           <button
             ref={historyFirstRef}
@@ -1415,14 +1417,14 @@ export default function Dashboard() {
               setDrawerOpen(true);
             }}
           >
-            <Icon name="arrow-left" size={16} /> Menu
+            <Icon name="arrow-left" size={16} /> {d.menuBack}
           </button>
-          <button type="button" className="ask-icon" aria-label="Close history" onClick={() => setHistoryOpen(false)}>
+          <button type="button" className="ask-icon" aria-label={d.closeHistory} onClick={() => setHistoryOpen(false)}>
             <Icon name="x" size={18} />
           </button>
         </div>
-        <h2 className="ask-history-title">History</h2>
-        <p className="ask-history-sub">Documents you saved, and how ready you are for each.</p>
+        <h2 className="ask-history-title">{d.history}</h2>
+        <p className="ask-history-sub">{d.historySub}</p>
         {checklist.length ? (
           <ul className="ask-history-list">
             {[...checklist]
@@ -1440,15 +1442,15 @@ export default function Dashboard() {
                         <span style={{ width: `${total ? (n / total) * 100 : 100}%` }} className={done ? "is-done" : ""} />
                       </span>
                       <span className="ask-history-meta">
-                        <b className={done ? "is-done" : ""}>{done ? "Everything ready" : `${n} of ${total} ready`}</b> · Saved{" "}
-                        {formatDate(item.addedAt)}
+                        <b className={done ? "is-done" : ""}>{done ? d.allReady : fill(d.someReady, { have: n, total })}</b> ·{" "}
+                        {fill(d.savedOn, { date: formatDate(item.addedAt) })}
                       </span>
                     </button>
                     <button
                       type="button"
                       className="ask-icon ask-history-remove"
-                      aria-label={`Remove ${item.service.shortTitle} from history`}
-                      title="Remove from history"
+                      aria-label={fill(d.removeNamed, { name: item.service.shortTitle })}
+                      title={d.remove}
                       onClick={() => void removeFromHistory(item)}
                     >
                       <Icon name="trash" size={15} />
@@ -1458,36 +1460,36 @@ export default function Dashboard() {
               })}
           </ul>
         ) : (
-          <p className="ask-history-empty">Nothing saved yet. Tap Save on an answer to keep it here with your progress.</p>
+          <p className="ask-history-empty">{d.historyEmpty}</p>
         )}
       </aside>
 
-      <aside className={`ask-panel ${mapOpen ? "is-open" : ""}`} aria-label="Office map" aria-hidden={!mapOpen} inert={overlay || !mapOpen}>
+      <aside className={`ask-panel ${mapOpen ? "is-open" : ""}`} aria-label={d.officeMap} aria-hidden={!mapOpen} inert={overlay || !mapOpen}>
         <div className="ask-panel-head">
           <div>
-            <h2>{focus ? focus.name : "Office map"}</h2>
-            <p>{focus ? coordLabel(focus) : offices.length ? `${govCount} offices · ${halls.length} barangay halls` : "Loading offices…"}</p>
+            <h2>{focus ? focus.name : d.officeMap}</h2>
+            <p>{focus ? pinNote(focus, mt) : offices.length ? fill(d.counts, { offices: govCount, halls: halls.length }) : d.loadingOffices}</p>
           </div>
-          <button type="button" className="ask-icon" aria-label="Close map" onClick={() => setMapOpen(false)}>
+          <button type="button" className="ask-icon" aria-label={d.closeMap} onClick={() => setMapOpen(false)}>
             <Icon name="x" size={18} />
           </button>
         </div>
         {onTheWay && guideMsg && (
           <div className="guide-mapstrip">
-            <span>Step 4 of {GUIDE_STEPS.length} · Tap when you reach {guideTarget?.shortName ?? "the office"}</span>
+            <span>{fill(d.guideStrip, { total: GUIDE_STEPS.length, place: guideTarget?.shortName ?? d.theOffice })}</span>
             <button type="button" className="ask-tint" onClick={() => arrived(guideMsg.id)}>
-              <Icon name="pin" size={15} /> I'm here
+              <Icon name="pin" size={15} /> {d.imHere}
             </button>
           </div>
         )}
         <div className="ask-layers" role="group" aria-labelledby="ask-layers-label">
           <span id="ask-layers-label" className="ask-layers-label">
-            Also show
+            {d.alsoShow}
           </span>
           {(
             [
-              ["barangay", "Barangay halls"],
-              ["providers", "LTO providers"],
+              ["barangay", d.halls],
+              ["providers", d.providers],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -1510,7 +1512,7 @@ export default function Dashboard() {
           <ErrorBoundary
             fallback={
               <div className="map-overlay-msg">
-                <Icon name="alert" size={16} /> The map couldn't load. Reload the page to try again. Answers still work.
+                <Icon name="alert" size={16} /> {d.mapFailed}
               </div>
             }
           >
@@ -1519,7 +1521,7 @@ export default function Dashboard() {
               focus={focus}
               layers={layers}
               route={route?.geometry ?? null}
-              start={start ? { point: livePos ?? start.point, label: start.label, live: start.kind === "gps" } : null}
+              start={start ? { point: livePos ?? start.point, label: startName, live: start.kind === "gps" } : null}
               activeStep={navigating ? steps[stepIdx]?.location ?? null : null}
               picking={picking}
               onPick={onPick}
@@ -1533,15 +1535,15 @@ export default function Dashboard() {
           </ErrorBoundary>
           {mapError && (
             <div className="map-overlay-msg">
-              <Icon name="alert" size={16} /> Office pins couldn't load. Is the GovPath API running?
+              <Icon name="alert" size={16} /> {d.pinsFailed}
             </div>
           )}
           {mapSuggest.length > 0 && (
             <details className="map-suggest" key={`${activeId}-${wide}`} open={wide}>
-              <summary>Suggested near {start && start.kind !== "sample" ? "you" : activeOffice?.shortName ?? "the city centre"}</summary>
+              <summary>{fill(d.suggestedNear, { place: start && start.kind !== "sample" ? d.you : activeOffice?.shortName ?? d.cityCentre })}</summary>
               {mapSuggest.map((g) => (
                 <div key={g.kind}>
-                  <div className="map-suggest-kind">{NEED_LABEL[g.kind].split(" · ")[0]}</div>
+                  <div className="map-suggest-kind">{g.kind === "clinic" ? d.clinics : d.schools}</div>
                   {g.items.map(({ o, d }) => (
                     <button
                       key={o.id}
@@ -1563,13 +1565,13 @@ export default function Dashboard() {
           {picking && (
             <div className="pick-banner">
               <Icon name="target" size={16} />
-              <span>Tap the map to set your starting point</span>
+              <span>{d.tapMap}</span>
               <button type="button" onClick={() => setPicking(false)}>
-                Cancel
+                {d.cancel}
               </button>
             </div>
           )}
-          <button type="button" className="locate-btn" onClick={() => void useMyLocation()} aria-label="Use my location" title="Use my location">
+          <button type="button" className="locate-btn" onClick={() => void useMyLocation()} aria-label={d.useLocation} title={d.useLocation}>
             {locating ? <Spinner /> : <Icon name="locate" size={18} />}
           </button>
         </div>
@@ -1578,26 +1580,26 @@ export default function Dashboard() {
           {!focus ? (
             <div className="foot-empty">
               <Icon name="pin" size={18} />
-              <p>Ask a question and the matching office lights up here. Tap any pin to route to it.</p>
+              <p>{d.emptyMap}</p>
             </div>
           ) : navigating && route ? (
             <div className="nav-panel">
               <div className="nav-head">
                 <div>
                   <div className="nav-kicker">
-                    Step {stepIdx + 1} of {steps.length}
-                    {start?.kind === "gps" ? " · live" : ""}
+                    {fill(d.stepOf, { n: stepIdx + 1, total: steps.length })}
+                    {start?.kind === "gps" ? d.live : ""}
                   </div>
                   <div className="nav-current">{steps[stepIdx]?.instruction}</div>
                 </div>
                 <div className="nav-arrows">
-                  <button type="button" className="icon-btn" aria-label="Previous step" disabled={stepIdx === 0} onClick={() => setStepIdx((i) => i - 1)}>
+                  <button type="button" className="icon-btn" aria-label={d.prev} disabled={stepIdx === 0} onClick={() => setStepIdx((i) => i - 1)}>
                     <Icon name="arrow-left" size={16} />
                   </button>
                   <button
                     type="button"
                     className="icon-btn"
-                    aria-label="Next step"
+                    aria-label={d.next}
                     disabled={stepIdx >= steps.length - 1}
                     onClick={() => setStepIdx((i) => i + 1)}
                   >
@@ -1622,7 +1624,7 @@ export default function Dashboard() {
                   </a>
                 )}
                 <button type="button" className="ask-tint" onClick={() => setNavigating(false)}>
-                  End navigation
+                  {d.endNav}
                 </button>
               </div>
             </div>
@@ -1631,18 +1633,18 @@ export default function Dashboard() {
               {route ? (
                 <div className="route-facts">
                   <div className="row">
-                    <span>Distance</span>
+                    <span>{d.distance}</span>
                     <strong>{formatDistance(route.distance)}</strong>
                   </div>
                   <div className="row">
-                    <span>Est. travel time</span>
+                    <span>{d.travelTime}</span>
                     <strong>
-                      {formatDuration(route.duration)} {{ car: "by car", foot: "on foot", commute: "by jeepney" }[route.mode]}
+                      {formatDuration(route.duration)} {{ car: d.byCar, foot: d.onFoot, commute: d.byJeepney }[route.mode]}
                     </strong>
                   </div>
                   <div className="row">
-                    <span>From</span>
-                    <strong className="from-label">{start?.label}</strong>
+                    <span>{d.from}</span>
+                    <strong className="from-label">{startName}</strong>
                   </div>
                 </div>
               ) : null}
@@ -1650,26 +1652,26 @@ export default function Dashboard() {
                 <p className="foot-notice">
                   <Icon name="info" size={14} />
                   {route.source === "estimate"
-                    ? "Live routing is unavailable, so this is a straight-line estimate."
+                    ? d.estimate
                     : route.source === "jeepney"
-                      ? "Jeepney routes come from OpenStreetMap. The time assumes 4.5 km/h walking and 14 km/h riding with no waiting, and no fare is shown. Ask the driver where to get off."
-                      : routeNotice}
+                      ? d.jeepney
+                      : routeNotice && d[routeNotice]}
                 </p>
               )}
               <div className="foot-controls">
-                <div className="segmented" role="group" aria-label="Travel mode">
+                <div className="segmented" role="group" aria-label={d.travelMode}>
                   <button type="button" aria-pressed={mode === "car"} className={mode === "car" ? "is-on" : ""} onClick={() => changeMode("car")}>
-                    <Icon name="car" size={16} /> Car
+                    <Icon name="car" size={16} /> {d.car}
                   </button>
                   <button type="button" aria-pressed={mode === "foot"} className={mode === "foot" ? "is-on" : ""} onClick={() => changeMode("foot")}>
-                    <Icon name="walk" size={16} /> Walk
+                    <Icon name="walk" size={16} /> {d.walk}
                   </button>
                   <button type="button" aria-pressed={mode === "commute"} className={mode === "commute" ? "is-on" : ""} onClick={() => changeMode("commute")}>
-                    <Icon name="bus" size={16} /> Jeepney
+                    <Icon name="bus" size={16} /> {d.jeep}
                   </button>
                 </div>
                 <button type="button" className={`btn-text ${picking ? "is-on" : ""}`} onClick={() => setPicking((p) => !p)}>
-                  <Icon name="target" size={15} /> Set start
+                  <Icon name="target" size={15} /> {d.setStart}
                 </button>
               </div>
               {route ? (
@@ -1682,9 +1684,9 @@ export default function Dashboard() {
                       setStepIdx(0);
                     }}
                   >
-                    <Icon name="navigate" size={15} /> Start navigation
+                    <Icon name="navigate" size={15} /> {d.startNav}
                   </button>
-                  <button type="button" className="ask-icon" aria-label="Clear route" title="Clear route" onClick={resetRoute}>
+                  <button type="button" className="ask-icon" aria-label={d.clearRoute} title={d.clearRoute} onClick={resetRoute}>
                     <Icon name="x" size={16} />
                   </button>
                 </div>
@@ -1697,7 +1699,7 @@ export default function Dashboard() {
                   onClick={() => (lockedFor(focus) && activeId ? nudgeChecklist(activeId) : void routeTo(focus))}
                 >
                   {routeLoading ? <Spinner /> : <Icon name={lockedFor(focus) ? "lock" : "navigate"} size={15} />}
-                  {routeLoading ? "Finding the best route…" : lockedFor(focus) ? "Complete the checklist to route" : "Route to this office"}
+                  {routeLoading ? d.finding : lockedFor(focus) ? d.locked : d.routeOffice}
                 </button>
               )}
             </>
@@ -1716,7 +1718,7 @@ export default function Dashboard() {
           onToggle={(label) => toggleReady(guideMsg.id, label)}
           onAsk={(id) => {
             closeGuide();
-            void askService(id, { echo: "How do I get this first?" });
+            void askService(id, { echo: questionIn("How do I get this first?", uiLang) });
           }}
           route={guideRoute}
           routing={routeLoading && activeId === guideMsg.id}
@@ -1725,13 +1727,13 @@ export default function Dashboard() {
           onRoute={() => routeFromGuide(guideMsg)}
           mapsUrl={guideRoute ? gmapsUrl : null}
           map={
-            <ErrorBoundary fallback={<div className="map-overlay-msg">The map couldn't load. Use the address below.</div>}>
+            <ErrorBoundary fallback={<div className="map-overlay-msg">{d.guideMapFailed}</div>}>
               <OfficeMap
                 offices={offices.filter((o) => o.id === guideTarget?.id)}
                 focus={guideTarget}
                 layers={{ barangay: false, providers: false }}
                 route={guideRoute?.geometry ?? null}
-                start={guideRoute && start ? { point: livePos ?? start.point, label: start.label, live: start.kind === "gps" } : null}
+                start={guideRoute && start ? { point: livePos ?? start.point, label: startName, live: start.kind === "gps" } : null}
                 activeStep={null}
                 picking={false}
                 onPick={() => undefined}

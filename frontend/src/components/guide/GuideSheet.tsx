@@ -9,6 +9,8 @@ import { FeesStep } from "./steps/FeesStep";
 import { GoStep } from "./steps/GoStep";
 import { OfficeStep } from "./steps/OfficeStep";
 import { DoneStep } from "./steps/DoneStep";
+import { useGuideText } from "./text";
+import { fill } from "../../lib/i18n";
 import "../../styles/guide.css";
 
 export interface GuideSheetProps {
@@ -57,6 +59,7 @@ const STEP_ICON: Record<GuideStepKey | "done", string> = {
  */
 export function GuideSheet(props: GuideSheetProps) {
   const { open, data, ready, progress, onStep, onClose } = props;
+  const g = useGuideText();
   const s = data.service;
   const online = isOnline(data);
   const office = guideOffice(data);
@@ -81,32 +84,33 @@ export function GuideSheet(props: GuideSheetProps) {
   }, [open, step]);
 
   const title = finished
-    ? "You're all set"
+    ? g.allSet
     : {
         about: s.title,
-        bring: "What to bring",
-        fees: "Fees to prepare",
-        go: online ? "Apply online" : `Go to ${office?.shortName ?? "the office"}`,
-        office: online ? "What happens next" : "At the office",
+        bring: g.bring,
+        fees: g.feesTitle,
+        go: online ? g.applyOnline : fill(g.goTo, { place: office?.shortName ?? g.theOffice }),
+        office: online ? g.whatNext : g.office,
       }[key!];
   const lead = finished
     ? null
     : {
-        about: "A quick look before you start.",
-        bring: "Tick each one once you have it ready.",
-        fees: "Pick how you'll get it, then set that amount aside.",
-        go: online ? "Apply on the official portal." : null,
-        office: "What to do when you get there, in order.",
+        about: g.leadAbout,
+        bring: g.leadBring,
+        fees: g.leadFees,
+        go: online ? g.leadGoOnline : null,
+        office: g.leadOffice,
       }[key!];
+  const stepOf = fill(g.stepOf, { n: step + 1, total: GUIDE_STEPS.length });
 
   const next = () => onStep(step + 1);
   const primary = finished
-    ? { label: "Back to chat", icon: null, run: onClose }
+    ? { label: g.backToChat, icon: null, run: onClose }
     : key === "go" && !online
-      ? { label: "I'm here", icon: "pin", run: next }
+      ? { label: g.imHere, icon: "pin", run: next }
       : key === "office"
-        ? { label: "Finish", icon: "check", run: next }
-        : { label: "Continue", icon: "arrow", run: next };
+        ? { label: g.finish, icon: "check", run: next }
+        : { label: g.continue, icon: "arrow", run: next };
 
   return (
     <div
@@ -118,24 +122,24 @@ export function GuideSheet(props: GuideSheetProps) {
       inert={!open}
     >
       <div className="guide-top">
-        <button type="button" className="guide-close" aria-label="Close the guide" onClick={onClose}>
+        <button type="button" className="guide-close" aria-label={g.close} onClick={onClose}>
           <Icon name="x" size={20} />
         </button>
         <span className="guide-where">
-          {finished ? "All done" : `Step ${step + 1} of ${GUIDE_STEPS.length} · ${stepLabel(key!, online)}`}
+          {finished ? g.allDone : `${stepOf} · ${stepLabel(key!, online, g)}`}
         </span>
       </div>
 
-      <ol className="guide-progress" aria-label="Progress">
-        {GUIDE_STEPS.map((g, i) => {
+      <ol className="guide-progress" aria-label={g.progress}>
+        {GUIDE_STEPS.map((st, i) => {
           const state = i === 1 ? (done ? "is-ok" : i < step ? "is-seen" : "") : i < step ? "is-ok" : "";
           return (
-            <li key={g.key} className={`${state} ${i === step ? "is-now" : ""}`}>
+            <li key={st.key} className={`${state} ${i === step ? "is-now" : ""}`}>
               <button
                 type="button"
                 disabled={i > step || (!done && i > BRING)}
                 aria-current={i === step ? "step" : undefined}
-                aria-label={`${stepLabel(g.key, online)}${state === "is-ok" ? ", done" : ""}`}
+                aria-label={`${stepLabel(st.key, online, g)}${state === "is-ok" ? g.doneSuffix : ""}`}
                 onClick={() => onStep(i)}
               />
             </li>
@@ -149,7 +153,7 @@ export function GuideSheet(props: GuideSheetProps) {
             <span aria-hidden="true">
               <Icon name={STEP_ICON[key ?? "done"]} size={20} />
             </span>
-            {finished ? "Finished" : `Step ${step + 1} of ${GUIDE_STEPS.length}`}
+            {finished ? g.finished : stepOf}
           </p>
           <h2 id="guide-title" ref={headingRef} tabIndex={-1}>
             {title}
@@ -189,12 +193,12 @@ export function GuideSheet(props: GuideSheetProps) {
           type="button"
           className={`ask-tint guide-wide guide-primary ${held ? "is-locked" : ""}`}
           aria-disabled={held || undefined}
-          title={held ? "Tick every item first" : undefined}
+          title={held ? g.tickFirst : undefined}
           onClick={held ? () => setNudge((n) => n + 1) : primary.run}
         >
           {held ? (
             <>
-              <Icon name="lock" size={17} /> Tick every item to continue
+              <Icon name="lock" size={17} /> {g.tickToContinue}
             </>
           ) : (
             <>
@@ -204,7 +208,7 @@ export function GuideSheet(props: GuideSheetProps) {
         </button>
         {step > 0 && !finished && (
           <button type="button" className="ask-glass guide-wide" onClick={() => onStep(step - 1)}>
-            <Icon name="arrow-left" size={17} /> Back
+            <Icon name="arrow-left" size={17} /> {g.back}
           </button>
         )}
       </div>
