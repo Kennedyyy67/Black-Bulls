@@ -153,7 +153,21 @@ export const QUESTION_TEXT: Record<string, { fil: string; hil: string }> = {
   "What do I need for a new business permit?": { fil: "Ano ang kailangan para sa bagong business permit?", hil: "Ano ang kinahanglan para sa bag-o nga business permit?" },
   "What do I need for a CENOMAR?": { fil: "Ano ang kailangan para sa CENOMAR?", hil: "Ano ang kinahanglan para sa CENOMAR?" },
   "How do I get this first?": { fil: "Paano ito makukuha muna?", hil: "Paano ini makuha anay?" },
+  // the API's own suggestions after small talk or an unclear question, so a tapped one follows a language switch too
+  "Where do I get an NBI clearance?": { fil: "Saan kukuha ng NBI clearance?", hil: "Diin makuha ang NBI clearance?" },
+  "How much does a PSA birth certificate cost?": { fil: "Magkano ang bayad sa PSA birth certificate?", hil: "Pila ang bayad sa PSA birth certificate?" },
+  "What are the student permit requirements?": { fil: "Ano ang mga requirement sa student permit?", hil: "Ano ang kinahanglan sa student permit?" },
+  "How do I renew my motorcycle registration?": { fil: "Paano i-renew ang rehistro ng motor?", hil: "Paano i-renew ang rehistro sang motor?" },
 };
+
+/**
+ * A question GovPath offered, found in any of the three languages, as all three, so its bubble follows a language switch.
+ * Null for the resident's own words: those stay as typed.
+ */
+export function knownQuestion(q: string): Record<UiLanguage, string> | null {
+  for (const [en, t] of Object.entries(QUESTION_TEXT)) if (q === en || q === t.fil || q === t.hil) return { en, fil: t.fil, hil: t.hil };
+  return null;
+}
 
 /** A suggested question as shown and sent in the reader's language. */
 export function questionIn(q: string, lang: UiLanguage): string {

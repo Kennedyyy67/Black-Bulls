@@ -8,6 +8,8 @@ import { recordIn } from "../lib/recordText";
 import { useLanguage } from "../lib/i18n";
 
 export interface MapLayers {
+  /** every government office; off while an answer is open, so only that answer's office shows */
+  government: boolean;
   barangay: boolean;
   providers: boolean;
 }
@@ -193,9 +195,10 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
       if (on && !m.hasLayer(layer)) layer.addTo(m);
       if (!on && m.hasLayer(layer)) m.removeLayer(layer);
     };
+    toggle(g.government, layers.government);
     toggle(g.barangay, layers.barangay);
     toggle(g.provider, layers.providers);
-  }, [layers]);
+  }, [layers.government, layers.barangay, layers.providers]);
 
   // ── matched office ──
   useEffect(() => {

@@ -21,7 +21,7 @@ import {
   haversine,
 } from "../lib/format";
 import { suggestProviders } from "../lib/providers";
-import { questionIn, useDashText } from "./dashText";
+import { knownQuestion, questionIn, useDashText } from "./dashText";
 import { localizeIntro, recordIn, useRecordText } from "../lib/recordText";
 import { pinNote, useMapText } from "../components/mapText";
 import { useMediaQuery } from "../lib/useMediaQuery";
@@ -35,7 +35,7 @@ import type { ChecklistItem, Language, Office, RouteResult, TravelMode } from ".
 import "../styles/ask.css";
 
 type Msg =
-  /** texts: set when GovPath wrote the question for the reader (e.g. "Open my saved…"), so it follows a language switch */
+  /** texts: set when GovPath wrote or offered the question (a card, a follow-up, "Open my saved…"), so it follows a language switch */
   | { id: string; role: "user"; text: string; texts?: Partial<Record<Language, string>> }
   | {
       id: string;
@@ -324,7 +324,10 @@ export default function Dashboard() {
   const [offices, setOffices] = useState<Office[]>([]);
   const [districts, setDistricts] = useState<string[]>([]);
   const [mapError, setMapError] = useState(false);
-  const [layers, setLayers] = useState<MapLayers>({ barangay: false, providers: false });
+  /** barangay halls with no answer open (the landing page's "Barangay halls" link) */
+  const [allHalls, setAllHalls] = useState(false);
+  /** the answer whose driving schools and clinics the resident asked to see; they hide again on any other answer */
+  const [providersFor, setProvidersFor] = useState<string | null>(null);
   const [override, setOverride] = useState<Office | null>(null);
 
   const [start, setStart] = useState<Start | null>(null);
@@ -426,6 +429,18 @@ export default function Dashboard() {
   /** routing to the matched office waits until its "What to bring" list is all ticked */
   const routeLocked = !!activeMsg && !!answerOffice && !checklistDone(activeMsg.data.service, activeMsg.ready);
   const lockedFor = (o: Office | null) => routeLocked && !!o && o.id === answerOffice?.id;
+  /**
+   * The map shows what the open answer is about and nothing else: its office (drawn as the match), its barangay's
+   * halls until one is chosen, and driving schools or clinics only after the resident asks for them on this answer.
+   * With no answer open it is the overview: every government office, plus every hall when the halls link opened it.
+   */
+  const layers: MapLayers = activeMsg
+    ? {
+        government: false,
+        barangay: activeMsg.data.service.officeId === "barangay" && !activeMsg.data.barangay,
+        providers: providersFor === activeMsg.id,
+      }
+    : { government: true, barangay: allHalls, providers: false };
   const savedIds = useMemo(() => new Set(checklist.map((c) => c.serviceId)), [checklist]);
   const activeOffice = activeMsg?.data.office;
   const providerOrigin: [number, number] =
@@ -463,7 +478,7 @@ export default function Dashboard() {
       setActiveId(id);
       setOverride(null);
       setLastServiceId(data.service.id);
-      if (data.service.officeId === "barangay") setLayers((l) => ({ ...l, barangay: true }));
+      setAllHalls(false);
       if (data.barangay) {
         setBarangayId(data.barangay.id);
         localStorage.setItem(BRGY_KEY, data.barangay.id);
@@ -483,7 +498,9 @@ export default function Dashboard() {
       if (!q || busy) return;
       setBusy(true);
       setInput("");
-      setMsgs((m) => [...m, { id: uid(), role: "user", text: q }, { id: "typing", role: "bot", kind: "typing" }]);
+      // a question GovPath offered (a card, a follow-up, a suggestion) keeps all three wordings; typed words stay as typed
+      const texts = knownQuestion(q) ?? undefined;
+      setMsgs((m) => [...m, { id: uid(), role: "user", text: q, texts }, { id: "typing", role: "bot", kind: "typing" }]);
       const t0 = performance.now();
       const convo = convoRef.current;
       const stale = () => convo !== convoRef.current;
@@ -626,7 +643,10 @@ export default function Dashboard() {
   // ── "Barangay halls" on the landing page: /ask?map=halls opens the map with every hall pinned ──
   useEffect(() => {
     if (params.get("map") !== "halls") return;
-    setLayers((l) => ({ ...l, barangay: true }));
+    // the halls only show with no answer open, so close the open one
+    setActiveId(null);
+    setOverride(null);
+    setAllHalls(true);
     openMap();
     setParams({}, { replace: true });
   }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1296,11 +1316,11 @@ export default function Dashboard() {
                     providers={providerOffices}
                     providerFrom={start && start.kind !== "sample" ? { point: start.point, label: startName.toLowerCase() } : null}
                     onProvider={(o) => {
-                      setLayers((l) => ({ ...l, providers: true }));
+                      setProvidersFor(m.id);
                       showOnMap(m.id, o);
                     }}
                     onShowProviders={() => {
-                      setLayers((l) => ({ ...l, providers: true }));
+                      setProvidersFor(m.id);
                       showOnMap(m.id);
                       toast(d.providersOn, "info");
                     }}
@@ -1576,7 +1596,7 @@ export default function Dashboard() {
                       type="button"
                       className={focus?.id === o.id ? "is-on" : ""}
                       onClick={() => {
-                        setLayers((l) => ({ ...l, providers: true }));
+                        setProvidersFor(activeId);
                         setOverride(o);
                       }}
                     >
@@ -1757,7 +1777,7 @@ export default function Dashboard() {
               <OfficeMap
                 offices={offices.filter((o) => o.id === guideTarget?.id)}
                 focus={guideTarget}
-                layers={{ barangay: false, providers: false }}
+                layers={{ government: false, barangay: false, providers: false }}
                 route={guideRoute?.geometry ?? null}
                 start={guideRoute && start ? { point: livePos ?? start.point, label: startName, live: start.kind === "gps" } : null}
                 activeStep={null}
