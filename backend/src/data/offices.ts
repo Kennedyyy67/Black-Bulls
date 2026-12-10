@@ -23,7 +23,7 @@ export const OFFICES: Office[] = [
   {
     id: "iloilo-bpld",
     kind: "government",
-    name: "Business Permits and Licensing Division (BPLD)",
+    name: "Permits and Licensing Division, Office of the Mayor (BPLD)",
     shortName: "BPLD · City Hall",
     address: "Iloilo City Business Center, Iloilo City Hall, Plaza Libertad, Iloilo City",
     district: "Iloilo City Proper",
@@ -34,7 +34,7 @@ export const OFFICES: Office[] = [
     lat: 10.69331,
     lng: 122.57319,
     coordSource: "approximate",
-    note: "Pin marks Iloilo City Hall; the Business Center is inside. Confirm the entrance.",
+    note: "Mon–Fri, 8:00 AM–5:00 PM. Pin marks Iloilo City Hall; the Business Center is inside. Confirm the entrance.",
     lastVerified: "2026-12-03",
   },
   {
@@ -54,15 +54,17 @@ export const OFFICES: Office[] = [
   {
     id: "psa-iloilo",
     kind: "government",
-    name: "Philippine Statistics Authority (PSA) / PSA Serbilis",
+    name: "PSA Serbilis / Census Serbilis Center and PhilSys Registration Center",
     shortName: "PSA Iloilo",
-    address: "J. Villanueva Building, Ruperto Montinola St. (Iznart St. area), Iloilo City Proper, Iloilo City",
+    address: "J. Villanueva Building, Iznart Street, Iloilo City 5000 (in front of Amigo Hotel)",
     district: "Iloilo City Proper",
+    phone: "(034) 335-0316 / 335-0907",
     link: "https://www.psaserbilis.com.ph/",
+    note: "PSA Serbilis: Mon–Fri, 7:00 AM–5:00 PM (PSA, 2023); walk-ins need an appointment from appointment.psa.gov.ph. PhilSys: Mon–Fri, 8:00 AM–5:00 PM. Pin is approximate.",
     lat: 10.69745,
     lng: 122.5652,
     coordSource: "approximate",
-    lastVerified: "2026-11-27",
+    lastVerified: "2026-12-07",
   },
   {
     id: "philsys-online",
@@ -80,10 +82,11 @@ export const OFFICES: Office[] = [
   {
     id: "nbi-iloilo",
     kind: "government",
-    name: "National Bureau of Investigation (NBI) Iloilo",
+    name: "NBI Western Visayas Regional Office (WEVRO)",
     shortName: "NBI Iloilo",
-    address: "NBI Western Visayas Regional Office, Fort San Pedro Drive, Iloilo City Proper, Iloilo City",
+    address: "Duran St., Fort San Pedro, Iloilo City Proper, Iloilo City",
     district: "Iloilo City Proper",
+    phone: "(033) 503-6693",
     link: "https://clearance.nbi.gov.ph/",
     // The Plus Code first supplied, MHX5+R6G, decodes to 10.69956,122.55806: 2.5 km north-west of this pin, among shops on
     // Gen. Luna St, with no NBI listing within 200 m. This pin is where NBI's own regional-offices page ("NBI, Fort San
@@ -92,21 +95,23 @@ export const OFFICES: Office[] = [
     lat: 10.6890,
     lng: 122.57869,
     coordSource: "approximate",
-    note: "At NBI's Fort San Pedro office per NBI's own page; not yet checked on site. Confirm the entrance.",
+    note: "8:00 AM–5:00 PM. At NBI's Fort San Pedro office per NBI's own page; not yet checked on site. Confirm the entrance.",
     lastVerified: "2026-12-04",
   },
   {
     id: "lto-iloilo",
     kind: "government",
-    name: "Land Transportation Office (LTO) Iloilo",
+    name: "LTO Region VI and Iloilo City District Office",
     shortName: "LTO Iloilo",
-    address: "MacArthur Highway, Jaro, Iloilo City",
+    address: "MacArthur Drive, Brgy. Quintin Salas, Jaro, Iloilo City 5000",
     district: "Jaro",
-    link: "https://portal.lto.gov.ph/ords/f?p=1200:HOME::::::",
+    phone: "(033) 326-2482 / (033) 487-2627",
+    link: "https://ltms.lto.gov.ph",
+    note: "Mon–Fri, 8:00 AM–5:00 PM. License renewals also at the Robinsons Place Iloilo DLRO and the LTO office at Festive Walk Mall.",
     lat: 10.73844, // Google Maps Plus Code PHQ6+9Q (LTO Region VI), confirmed by the team
     lng: 122.56194,
     coordSource: "supplied-plus-code",
-    lastVerified: "2026-11-27",
+    lastVerified: "2026-12-10",
   },
   {
     id: "philhealth-iloilo",
@@ -125,19 +130,35 @@ export const OFFICES: Office[] = [
   {
     id: "sss-iloilo",
     kind: "government",
-    name: "Social Security System (SSS) Iloilo Mandurriao Branch",
+    name: "SSS Iloilo-Molo Branch",
     shortName: "SSS · Festive Walk",
-    address: "2nd Floor, Festive Walk Mall Annex, Iloilo Business Park, Mandurriao, Iloilo City",
+    address: "Unit B1-B4, Iloilo Festive Walk Mall Annex, Megaworld Boulevard, Brgy. Buhang Taft North, Mandurriao, Iloilo City",
     district: "Mandurriao",
-    link: "https://www.sss.gov.ph/",
-    // Moved from GT Plaza Mall, Molo. SSS's own PhilGEPS notice (published 13 Aug 2025) covers hauling the Molo branch to "2nd Floor, Festive Mall-Annex Megaworld,
-    // Mandurriao"; an SSS bid document of July 2026 names the "Iloilo Mandurriao Branch". Overture Maps still lists the old Molo site. The pin is the Annex building:
-    // two Overture Maps listings in the Annex (2nd fl, Annex Building; Festive Walk Mall Annex) lie 2 m and 12 m from it. The unit within the building is unknown (3 Dec 2026)
-    lat: 10.71773,
-    lng: 122.54767,
-    coordSource: "approximate",
-    note: "Pin marks the Festive Walk Annex building (2nd floor). Moved from GT Plaza Mall, Molo in 2025. Confirm the entrance.",
-    lastVerified: "2026-12-03",
+    phone: "(033) 330-2963",
+    link: "https://www.sss.gov.ph/become-an-sss-member/",
+    // The branch moved from GT Plaza, Molo, to the Festive Walk Mall Annex in 2025 (SSS procurement notices).
+    // Pin: OpenStreetMap "Festive Walk Mall Annex" (checked 10 Dec 2026); the unit inside the mall is not pinned.
+    lat: 10.71752,
+    lng: 122.54759,
+    coordSource: "osm",
+    note: "8:00 AM–5:00 PM; open days not stated. The pin marks the mall annex, not the unit.",
+    lastVerified: "2026-12-07",
+  },
+  {
+    id: "dfa-iloilo",
+    kind: "government",
+    name: "DFA Consular Office Iloilo",
+    shortName: "DFA Iloilo",
+    address: "3rd Level, Quezon Wing, Robinsons Place Iloilo, corner Ledesma and Mabini Streets, Iloilo City",
+    district: "Iloilo City Proper",
+    phone: "(033) 336-1737",
+    link: "https://passport.gov.ph",
+    // OpenStreetMap "Robinsons Iloilo" (checked 10 Dec 2026); the office is inside the mall's Quezon Wing.
+    lat: 10.6942,
+    lng: 122.56557,
+    coordSource: "osm",
+    note: "Mon–Fri, 8:00 AM–5:00 PM (DFA directory). By online appointment. The pin marks the mall, not the wing.",
+    lastVerified: "2026-12-10",
   },
 
   // ── LTO prerequisite providers: driving schools (evidence checked 28 Nov 2026) ──

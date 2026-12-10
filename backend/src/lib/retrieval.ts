@@ -93,6 +93,21 @@ const PHRASES: Array<[RegExp, string]> = [
   [/\bpeeled[\s-]?off\b/g, " damaged "],
 ];
 
+/**
+ * Paraphrases that share no real vocabulary with the service they describe, so BM25 alone
+ * cannot find them (e.g. "background check" never appears in NBI's indexed text). Each match
+ * *appends* the service's own indexing terms rather than replacing the question, so the
+ * original wording still counts too. This is a lexical patch, not a model: it only ever
+ * points at a service that already exists, and the retrieved content is still that service's
+ * real record — nothing here invents an answer.
+ */
+const CONCEPTS: Array<[RegExp, string]> = [
+  // "a background check for a job" — no shared words with the NBI clearance record
+  [/\bbackground check\b/g, " nbi clearance "],
+  // a card that "stopped working" never says "damaged" or "peeled" — only philsys replacement does
+  [/\b(id|card)\b.*\b(stopped working|not working|wala na ga?work|dili na ?gaobra)\b/g, " philid damaged replace "],
+];
+
 /** single-token canonical forms (English, Filipino, Hiligaynon → one term) */
 const CANON: Record<string, string> = {
   lisensya: "license", lisensiya: "license", lisensia: "license", licence: "license", licenses: "license",
@@ -171,7 +186,7 @@ const LANG_MARKERS: Record<Exclude<Language, "en">, string[]> = {
 };
 
 /** documents GovPath does cover; naming one means a passport or a job is only the reason for the question */
-const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|cedula|sedula|ctc|sss|umid|philhealth|philsys|national id|phil[\s-]?id|student'?s? permit|studentpermit|haspermit|driver'?s? licen[cs]e|professional|pro|business permit|barangay (clearance|certification)|dti|ephilid|businessname|business name)\b/;
+const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|sss|philsys|national id|phil[\s-]?id|passport|pasaporte|student'?s? permit|driver'?s? licen[cs]e|business permit|mayor'?s permit|barangay certification)\b/;
 
 /**
  * Services GovPath has no record for. Without this, the nearest covered service (TIN ID → PhilSys ID, police
@@ -179,32 +194,30 @@ const COVERED_DOC = /\b(nbi|cenomar|psa|nso|birth cert\w*|cedula|sedula|ctc|sss|
  * name a covered service ("CENOMAR for a marriage license") out of this list.
  */
 const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp | ((t: string) => boolean) }> = [
-  { topic: /\b(passport|pasaporte)\b/, unless: COVERED_DOC },
-  { topic: /\b(tin|bir)\b/ },
+  { topic: /\b(tin|bir)\b/, unless: COVERED_DOC },
   { topic: /\b(voter|voters|comelec|botante)\b/ },
-  // "CENOMAR for a marriage license" is about the CENOMAR; "need a CENOMAR for a marriage license, how do I get the license?" is not
-  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: (t) => /\b(cenomar|no marriage|single)\b/.test(t) && (t.match(/\blicen[cs]e\b/g) ?? []).length < 2 },
-  // other PSA civil records; a birth certificate or another document named beside them is the question ("his death cert is done, how do I get his PSA birth certificate?")
-  { topic: /\b(death|kamatayan|annulment|adoption|divorce|legitimation)\b/, unless: /\b(birth cert\w*|cenomar|nbi|cedula|sedula|ctc|sss|umid|philhealth|barangay (clearance|certification)|business permit|student'?s? permit|driver'?s? licen[cs]e)\b/ },
-  // things that are not services of the city, LTO or the agencies GovPath covers
-  { topic: /\b(franchise|ltfrb|toda)\b|\b(building|construction|occupancy|zoning|electrical|fencing|demolition) permit\b|\bbarangay id\b|\b(traffic violation|violation ticket|traffic ticket|apprehension|confiscat\w*|gin-?confiscate)\b|\b(transfer of ownership|ownership transfer|deed of sale|second[\s-]?hand)\b/, unless: COVERED_DOC },
-  // clearances from other bodies stay uncovered even when compared with the NBI clearance
-  { topic: /\b(court|rtc|mtc|prosecutor|ombudsman|sandiganbayan) clearance\b/ },
-  { topic: /\b(visa|immigration|alien|acr)\b|\b(scholarship|iskolar)\b/, unless: COVERED_DOC },
-  { topic: /\b(senior citizens?|senior id|pwd|solo parent)\b/, unless: COVERED_DOC },
-  // PhilHealth and SSS benefits are not the registration or UMID services; a hospital bill or a claim needs no PhilHealth in the same clause
-  { topic: /\bhospital bill\b|\bfile (a |my |the )?claims?\b|\bconfinement\b/ },
-  { topic: /\b(sss|philhealth)\b[^.?!]*\b(claims?|benefits?|sickness|funeral|retirement|calamity|hospital bill|confinement)\b|\b(claims?|benefits?|sickness|funeral|retirement|calamity)\b[^.?!]*\b(sss|philhealth)\b/ },
-  { topic: /\b(?:regist\w*|\w*rehistro\w*)\b.*\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b|\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b.*\b(?:regist\w*|\w*rehistro\w*)\b|\bor[\s/-]?cr\b|\b(plate number|plate no|number plate|plaka)\b/ },
+  { topic: /\b(marriage|wedding) (license|licence|certificate)\b|\blisensya sa kasal\b/, unless: /\b(cenomar|no marriage|single|passport|pasaporte)\b/ },
+  { topic: /\b(senior citizens?|senior id|pwd|solo parent)\b/ },
   { topic: /\b(prc|nurse|nursing|board exam|bar exam)\b/, unless: COVERED_DOC },
   { topic: /\b(real property|property tax|land tax|tax declaration|amilyar)\b/ },
   { topic: /\b(indigency|indigent|residency certificate|certificate of residency|good moral)\b/ },
-  { topic: /\b(police|pnp)\b/ },
-  // other agencies; a covered document named alongside is the question ("CHED scholarship, need a barangay clearance?")
-  { topic: /\b(owwa|dole|tesda|ched|dswd|4ps|bfp|dfa)\b/, unless: COVERED_DOC },
-  { topic: /\b(pag-?ibig|hdmf|gsis|postal id)\b/ },
-  // "sss salary loan" is uncovered; "the bank wants a barangay clearance for my loan" is about the clearance
-  { topic: /\b(loan|pension|maternity|reimburse\w*)\b/, unless: (t) => COVERED_DOC.test(t) && !/\b(sss|salary|housing|pag-?ibig|gsis|calamity|emergency|educational)\s+(loan|pension)\b|\b(pension|maternity|reimburse\w*)\b/.test(t) },
+  { topic: /\b(police|pnp)\b/, unless: /\b(passport|pasaporte|business|negosyo)\b/ },
+  { topic: /\b(pag-?ibig|hdmf|gsis|postal id)\b/, unless: COVERED_DOC },
+  // records held back for now (data/services-held.ts): refused until their fees and sources are confirmed
+  { topic: /\b(cedula|sedula|ctc|community tax|residence certificate)\b/ },
+  { topic: /\b(dti|business name|pangalan ng negosyo|ngalan sang negosyo)\b/, unless: /\b(business permit|mayor'?s permit|new business)\b/ },
+  { topic: /\bphil[\s-]?health\b/ },
+  { topic: /\bumid\b/, unless: /\b(nbi|passport|pasaporte|sss number|ss number|register|registration)\b/ },
+  {
+    topic: /\b(i-?|mag-?|pag-?)?(renew|renw|rnw)\w*\b.*\b(business|mayor'?s|negosyo)\b|\b(business|mayor'?s) permit\b.*\b(i-?|mag-?|pag-?)?(renew|renw|rnw)\w*\b/,
+  },
+  { topic: /\b(barangay|brgy|bgy) clear[ae]n[cs]e\b/, unless: /\b(business|negosyo|first[\s-]?time|jobseeker|job seeker)\b/ },
+  // proof of where someone lives was the barangay clearance's job; the first-time-jobseeker certification is not it
+  {
+    topic: /\b(document|proof|papel)\b.*\b(live|living|stay|staying|residing|nagaestar|nagapuyo)\b|\b(live|living|stay|staying|residing|nagaestar|nagapuyo)\b.*\b(neighborhood|barangay|lugar)\b/,
+    unless: /\b(first[\s-]?time|jobseeker|job seeker|unang trabaho|una nga obra)\b/,
+  },
+  { topic: /\b(loan|pension|maternity|reimburse\w*)\b/ },
 ];
 
 /**
@@ -280,6 +293,7 @@ export function normalize(text: string): string {
   // GovPath has no student-permit renewal record, and "renew" alone would pull in the business-permit renewal.
   // Checked over the whole question, not one sentence, so "I have a student permit. Where do I renew it?" works too.
   if (/\bstudentpermit\b/.test(t) && !/\b(business|negosyo)\b/.test(t)) t = t.replace(/\b(?:i-?|mag-?|pag-?)?renew\w*/g, " ");
+  for (const [re, add] of CONCEPTS) if (re.test(t)) t += add;
   return t;
 }
 

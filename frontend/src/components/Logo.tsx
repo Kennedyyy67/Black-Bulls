@@ -1,11 +1,10 @@
 import { Link } from "react-router-dom";
 
-export function LogoMark({ size = 36 }: { size?: number }) {
-  return (
-    <span className="logo-mark" style={{ width: size, height: size, fontSize: Math.round(size * 0.41) }} aria-hidden="true">
-      GP
-    </span>
-  );
+/** The GovPath mark: the city hall with a route to its door and a pin on top. Transparent, so it sits on any background. */
+export const LOGO_SRC = "/images/govpath-logo.webp";
+
+export function LogoMark({ size = 36, className = "" }: { size?: number; className?: string }) {
+  return <img className={`logo-mark ${className}`} src={LOGO_SRC} width={size} height={size} alt="" aria-hidden="true" decoding="async" />;
 }
 
 export function Logo({ size = 36, to = "/" }: { size?: number; to?: string }) {

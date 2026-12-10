@@ -1,0 +1,874 @@
+/* ─────────────────────────────────────────────────────────────
+   Step-by-step guide (Focus mode)
+   One thing per screen, larger type and 54px buttons, so it reads
+   comfortably for every age. Uses the chat page's tokens (.ask).
+   ───────────────────────────────────────────────────────────── */
+
+/* ── the choice under a new answer ── */
+.guide-choose {
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  animation: guide-rise 420ms var(--ease) both;
+}
+.guide-choose > p {
+  margin: 0 0 4px;
+  font: 700 16px var(--display);
+}
+.guide-opt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+  color: var(--muted);
+  transition:
+    border-color 150ms,
+    background-color 150ms,
+    transform 160ms var(--ease);
+}
+.guide-opt > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.guide-opt strong {
+  display: block;
+  color: var(--ink);
+  font: 700 17px/1.3 var(--display);
+}
+.guide-opt span span {
+  display: block;
+  color: var(--faint);
+  font-size: 15px;
+}
+.guide-opt-ic {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--line-soft);
+  color: var(--muted);
+}
+.guide-opt.is-primary {
+  border-color: rgb(45 69 176 / 35%);
+  background: linear-gradient(var(--surface), #f7f8fe);
+}
+.guide-opt.is-primary .guide-opt-ic {
+  background: var(--accent);
+  color: #fff;
+}
+.guide-opt:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+  .guide-opt:hover {
+    border-color: rgb(45 69 176 / 45%);
+  }
+}
+
+/* ── the progress card left in the chat ── */
+.guide-resume {
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  animation: guide-rise 420ms var(--ease) both;
+}
+.guide-resume-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.guide-resume-head strong {
+  font: 700 17px var(--display);
+}
+.guide-resume-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--faint);
+  font: 600 14px var(--btn);
+}
+.guide-resume.is-done .guide-resume-head span {
+  color: var(--ok);
+}
+.guide-resume-bar {
+  height: 8px;
+  margin: 12px 0 14px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+.guide-resume-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 480ms var(--ease);
+}
+.guide-resume.is-done .guide-resume-bar span {
+  background: var(--mark);
+}
+.guide-resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.guide-resume-actions .ask-tint {
+  min-height: 46px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+/* ── the sheet ── */
+.guide {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  font-size: 18px;
+  line-height: 1.5;
+  transform: translateY(100%);
+  visibility: hidden;
+  transition:
+    transform 520ms var(--split-ease),
+    visibility 0s 520ms;
+}
+.guide.is-open {
+  transform: none;
+  visibility: visible;
+  transition: transform 520ms var(--split-ease);
+}
+@media (min-width: 900px) {
+  .guide {
+    inset: 32px 0;
+    width: min(580px, calc(100vw - 64px));
+    margin: 0 auto;
+    border-radius: 26px;
+    box-shadow: 0 40px 100px -40px rgb(20 27 60 / 55%);
+    transform: translateY(24px) scale(0.98);
+    opacity: 0;
+    transition:
+      transform 380ms var(--ease),
+      opacity 220ms,
+      visibility 0s 380ms;
+  }
+  .guide.is-open {
+    opacity: 1;
+    transition:
+      transform 380ms var(--ease),
+      opacity 220ms,
+      width 380ms var(--ease);
+  }
+  /* the "Go there" step widens so the map can lead */
+  .guide.is-map {
+    width: min(1120px, calc(100vw - 64px));
+  }
+}
+
+.guide-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) 18px 10px;
+}
+.guide-close {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border: 0;
+  border-radius: 14px;
+  background: var(--line-soft);
+  color: var(--ink);
+  transition: transform 160ms var(--ease);
+}
+.guide-close:active {
+  transform: scale(0.94);
+}
+.guide-where {
+  flex: 1;
+  color: var(--muted);
+  font: 700 15px var(--btn);
+}
+
+/* five segments; tap a finished one to go back to it */
+.guide-progress {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin: 0;
+  padding: 0 18px;
+  list-style: none;
+}
+.guide-progress button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 22px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.guide-progress button:disabled {
+  cursor: default;
+}
+.guide-progress button::before,
+.guide-progress button::after {
+  content: "";
+  position: absolute;
+  inset: 7px 0;
+  border-radius: 999px;
+  background: var(--line-soft);
+}
+.guide-progress button::after {
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform 420ms var(--ease),
+    background-color 300ms;
+}
+.guide-progress .is-now button::after,
+.guide-progress .is-seen button::after {
+  transform: scaleX(1);
+}
+.guide-progress .is-ok button::after {
+  transform: scaleX(1);
+  background: var(--mark);
+}
+
+.guide-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.guide-pane {
+  padding: 18px 20px 28px;
+}
+.guide-pane.is-fwd {
+  animation: guide-in-fwd 340ms var(--ease) both;
+}
+.guide-pane.is-back {
+  animation: guide-in-back 340ms var(--ease) both;
+}
+/* each step wears its own colour from the page palette */
+.guide-pane {
+  --tone: var(--accent);
+  --tone-bg: var(--accent-soft);
+}
+.guide-pane[data-step="bring"] {
+  --tone: var(--ok);
+  --tone-bg: var(--ok-bg);
+}
+.guide-pane[data-step="fees"] {
+  --tone: var(--warn);
+  --tone-bg: var(--warn-bg);
+}
+.guide-pane[data-step="go"] {
+  --tone: var(--pin);
+  --tone-bg: #f8e6e6;
+}
+.guide-pane[data-step="office"] {
+  --tone: var(--ink);
+  --tone-bg: var(--line-soft);
+}
+.guide-pane[data-step="done"] {
+  --tone: var(--ok);
+  --tone-bg: var(--ok-bg);
+}
+.guide-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: var(--tone);
+  font: 700 13px var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.guide-kicker span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--tone-bg);
+  animation: guide-pop 420ms var(--ease) both;
+}
+.guide-pane h2 {
+  margin: 0 0 6px;
+  font: 800 28px/1.18 var(--display);
+  letter-spacing: -0.02em;
+  outline: none;
+}
+.guide-lead {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+.guide-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 18px max(18px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+/* .ask prefixes win over the chat's own button sizes, whichever stylesheet loads last */
+.ask .guide-wide {
+  width: 100%;
+  min-height: 54px;
+  font-size: 17px;
+}
+.ask .guide-foot .ask-glass.guide-wide {
+  min-height: 50px;
+}
+
+/* ── step content ── */
+.guide-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.guide-facts > div {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.guide-facts .is-wide {
+  grid-column: 1 / -1;
+}
+.guide-facts small {
+  display: block;
+  color: var(--faint);
+  font: 700 13px var(--display);
+}
+.guide-facts b {
+  display: block;
+  font: 800 21px/1.25 var(--display);
+}
+.guide-facts span {
+  display: block;
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 15px;
+}
+.guide-plain,
+.guide-warn {
+  display: flex;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 16px;
+}
+.guide-plain svg,
+.guide-warn svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--accent);
+}
+.guide-warn {
+  background: var(--warn-bg);
+  color: var(--ink);
+}
+.guide-warn svg {
+  color: var(--warn);
+}
+.guide-source {
+  margin: 14px 0 0;
+  color: var(--faint);
+  font-size: 15px;
+}
+
+.guide-reqs {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-req {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 15px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+  transition:
+    border-color 160ms,
+    background-color 160ms;
+}
+.guide-req strong {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.guide-req em {
+  display: block;
+  margin-top: 2px;
+  font: 700 14px var(--btn);
+  font-style: normal;
+}
+.guide-box {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border: 2px solid #c3c9dc;
+  border-radius: 8px;
+  color: #fff;
+  transition:
+    background-color 160ms,
+    border-color 160ms,
+    transform 200ms var(--ease);
+}
+.guide-box svg {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  transition: stroke-dashoffset 260ms var(--ease) 40ms;
+}
+.guide-req[aria-checked="true"] {
+  border-color: rgb(47 165 143 / 45%);
+  background: #f3fbf8;
+}
+.guide-req[aria-checked="true"] .guide-box {
+  background: var(--mark);
+  border-color: var(--mark);
+  transform: scale(1.06);
+}
+.guide-req[aria-checked="true"] .guide-box svg {
+  stroke-dashoffset: 0;
+}
+.guide-req:active .guide-box {
+  transform: scale(0.9);
+}
+.guide-reqs.is-nudged .guide-req[aria-checked="false"] .guide-box {
+  animation: ask-nudge 520ms var(--ease) 2;
+  border-color: var(--accent);
+}
+.guide-related {
+  margin: 6px 0 0 54px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 15px var(--btn);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guide-count {
+  margin: 14px 2px 0;
+  color: var(--faint);
+  font: 600 15px var(--btn);
+}
+.guide-count.is-done {
+  color: var(--ok);
+}
+
+.guide-fees {
+  display: grid;
+  gap: 10px;
+}
+.guide-fee {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+  transition:
+    border-color 160ms,
+    background-color 160ms;
+}
+.guide-radio {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 2px solid #c3c9dc;
+  border-radius: 50%;
+  transition: border-color 160ms;
+}
+.guide-radio::after {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  transition: transform 220ms var(--ease);
+}
+.guide-fee-text {
+  flex: 1;
+  min-width: 0;
+}
+.guide-fee-text strong {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.guide-fee-text span {
+  display: block;
+  color: var(--faint);
+  font-size: 14.5px;
+}
+.guide-fee-amt {
+  font: 800 18px var(--display);
+}
+.guide-fee[aria-checked="true"] {
+  border-color: rgb(45 69 176 / 45%);
+  background: #f7f8fe;
+}
+.guide-fee[aria-checked="true"] .guide-radio {
+  border-color: var(--accent);
+}
+.guide-fee[aria-checked="true"] .guide-radio::after {
+  transform: scale(1);
+}
+.guide-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #fff;
+}
+.guide-total span {
+  opacity: 0.75;
+  font-size: 16px;
+}
+.guide-total b {
+  font: 800 24px var(--display);
+  animation: guide-bump 360ms var(--ease);
+}
+
+/* ── Go there: the map takes the room, the details sit under it (beside it on desktop) ── */
+.guide-pane[data-step="go"] {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding-bottom: 18px;
+}
+.guide-go {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+}
+.guide .guide-map {
+  flex: 1 1 auto;
+  min-height: max(300px, 44svh);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.guide-go-side .guide-place {
+  margin-bottom: 12px;
+}
+/* on a phone the map gets the kicker's room too */
+@media (max-width: 899px) {
+  .guide-pane[data-step="go"] .guide-kicker {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .guide.is-map .guide-foot {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+  .ask .guide.is-map .guide-foot .guide-wide {
+    width: auto;
+    min-width: 220px;
+    padding: 0 28px;
+  }
+  .guide-go {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: stretch;
+  }
+  .guide .guide-map {
+    min-height: 420px;
+  }
+}
+
+.guide-place {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.guide-place svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--pin);
+}
+.guide-place strong {
+  display: block;
+  font: 700 18px/1.3 var(--display);
+}
+.guide-place span {
+  color: var(--faint);
+  font-size: 16px;
+}
+.guide-place > div {
+  flex: 1;
+  min-width: 0;
+}
+.guide-place-change {
+  flex: none;
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent);
+  font: 600 14px var(--btn);
+  transition: background-color 160ms ease, transform 160ms var(--ease);
+}
+.guide-place-change:hover {
+  background: var(--hover);
+}
+.guide-place-change:active {
+  transform: scale(0.97);
+}
+.guide-brgy-change {
+  margin: -6px 0 16px;
+}
+.guide-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.guide-modes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font: 600 15px var(--btn);
+  transition:
+    background-color 150ms,
+    color 150ms,
+    transform 160ms var(--ease);
+}
+.guide-modes button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.guide-modes button:active {
+  transform: scale(0.97);
+}
+.guide-route {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 600 16px var(--btn);
+  animation: guide-rise 360ms var(--ease) both;
+}
+.guide-locked {
+  margin: 10px 0 0;
+  color: var(--warn);
+  font-size: 15.5px;
+  animation: guide-rise 300ms var(--ease) both;
+}
+.guide-locked button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 15.5px var(--btn);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.guide-brgy label {
+  font: 700 18px var(--display);
+}
+.guide-brgy .guide-source {
+  margin: 2px 0 12px;
+}
+
+.guide-how {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: guide-step;
+}
+.guide-how li {
+  position: relative;
+  padding: 0 0 18px 46px;
+  counter-increment: guide-step;
+}
+.guide-how li::before {
+  content: counter(guide-step);
+  position: absolute;
+  left: 0;
+  top: -1px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 800 15px var(--display);
+}
+.guide-how li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 15.5px;
+  top: 36px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--line);
+}
+
+.guide-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  text-align: center;
+}
+.guide-done-ring {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--ok-bg);
+  color: var(--ok);
+  animation: guide-pop 520ms var(--ease) both;
+}
+.guide-done-ring svg {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: guide-tick 420ms var(--ease) 260ms forwards;
+}
+.guide-done p {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.guide-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  font: 700 15px var(--btn);
+}
+
+/* ── the strip on the map while the resident is on the way ── */
+.guide-mapstrip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 16px 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  animation: guide-rise 360ms var(--ease) both;
+}
+.guide-mapstrip span {
+  flex: 1;
+  min-width: 0;
+  color: var(--accent);
+  font: 600 14px/1.35 var(--btn);
+}
+.guide-mapstrip .ask-tint {
+  min-height: 42px;
+  flex: none;
+}
+
+@keyframes guide-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes guide-in-fwd {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+@keyframes guide-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+@keyframes guide-bump {
+  40% {
+    transform: scale(1.1);
+  }
+}
+@keyframes guide-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes guide-tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide,
+  .guide * {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}

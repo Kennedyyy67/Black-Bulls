@@ -43,9 +43,9 @@ async function call(path: string, init: RequestInit & { cookie?: string } = {}) 
 test("health and catalogue", async () => {
   const h = await call("/health");
   assert.equal(h.status, 200);
-  assert.equal(h.body.services, 19);
+  assert.equal(h.body.services, 15);
   const s = await call("/services");
-  assert.equal(s.body.services.length, 19);
+  assert.equal(s.body.services.length, 15);
   const o = await call("/offices");
   assert.equal(o.body.offices.filter((x: { kind: string }) => x.kind === "barangay").length, 180);
 });
@@ -63,7 +63,7 @@ test("key pins say how they were found; LTO keeps its supplied Plus Code", async
   const o = await call("/offices");
   const by = (src: string) =>
     o.body.offices.filter((x: { coordSource: string; kind: string }) => x.kind !== "barangay" && x.coordSource === src).map((x: { id: string }) => x.id).sort();
-  assert.deepEqual(by("osm"), ["clinic-life-extension", "clinic-medical-city"]);
+  assert.deepEqual(by("osm"), ["clinic-life-extension", "clinic-medical-city", "dfa-iloilo", "sss-iloilo"]);
   assert.deepEqual(by("overture"), ["ds-imperial"]);
   assert.deepEqual(by("street-address"), ["ds-gjn"]);
   assert.deepEqual(by("cross-checked"), [

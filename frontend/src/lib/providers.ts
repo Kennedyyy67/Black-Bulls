@@ -10,11 +10,6 @@ const NEEDS: Record<string, ProviderKind[]> = {
   "lto-professional-driver-license": ["clinic"],
 };
 
-export const NEED_LABEL: Record<ProviderKind, string> = {
-  "driving-school": "Driving schools · theoretical / practical course certificate",
-  clinic: "Clinics · medical certificate",
-};
-
 export interface ProviderGroup {
   kind: ProviderKind;
   items: Array<{ o: Office & { lat: number; lng: number }; d: number }>;

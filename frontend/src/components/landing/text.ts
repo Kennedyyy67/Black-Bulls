@@ -1,0 +1,321 @@
+import { defineText } from "../../lib/i18n";
+
+/** Landing-page copy for the sections that had none in the shared STRINGS table. */
+export const useProblemText = defineText({
+  en: {
+    h1: "A simple errand.", h2: "Too many trips.",
+    lead: "It’s easy to get sent from one counter to another when the basics aren’t clear before you leave.",
+    t1: "Requirements in different places", p1: "Forms, fees, and steps can be scattered across pages, posters, and office counters.",
+    t2: "An office name without a route", p2: "Knowing which office handles your request is only useful if you can find it.",
+    t3: "Another trip for a missing document", p3: "A missing requirement can mean going home, gathering paperwork, and coming back.",
+  },
+  fil: {
+    h1: "Simpleng lakad.", h2: "Pero paulit-ulit na biyahe.",
+    lead: "Madaling mapasa-pasa sa iba’t ibang counter kapag hindi malinaw ang mga pangunahing detalye bago ka umalis.",
+    t1: "Nakakalat ang mga requirement", p1: "Ang mga form, bayad at hakbang ay nasa iba’t ibang pahina, poster at counter ng opisina.",
+    t2: "Pangalan ng opisina, pero walang ruta", p2: "Walang silbi ang malaman kung aling opisina ang humahawak kung hindi mo ito mahanap.",
+    t3: "Isa pang biyahe dahil sa kulang na dokumento", p3: "Ang isang kulang na requirement ay puwedeng mangahulugang uuwi ka, mag-iipon ng papeles at babalik.",
+  },
+  hil: {
+    h1: "Simple nga lakat.", h2: "Pero pila ka biyahe.",
+    lead: "Madali ka mapasa-pasa sa lain-lain nga counter kon indi klaro ang mga basehan antes ka maglakat.",
+    t1: "Nagkalat ang mga requirement", p1: "Ang mga form, bayad kag hakbang nagkalat sa lain-lain nga pahina, poster kag counter sang opisina.",
+    t2: "Ngalan sang opisina, pero wala sang ruta", p2: "Wala pulos mahibaluan kon diin nga opisina ang nagahandle kon indi mo ini makita.",
+    t3: "Isa pa ka biyahe tungod sa kulang nga dokumento", p3: "Ang isa ka kulang nga requirement mahimo nga magpauli ka, magtipon sang papeles kag magbalik.",
+  },
+});
+
+export const useFeaturesText = defineText({
+  en: {
+    heading: "Know before you go.",
+    lead: "Check the documents, fees, and directions before you make the trip.",
+    answerTitle: "See what to bring",
+    answerText: "Check the requirements, fees, and steps. See where each answer comes from and what’s still being verified.",
+    requirements: "Requirements", fees: "Fees", processing: "Processing time",
+    saveTitle: "Save your checklist", saveText: "Sign in to keep track of the documents you’ve gathered.",
+    officeTitle: "Find the right office", officeText: "See which office handles the service and where it is on the map.",
+    routeTitle: "Get directions from where you are",
+    routeText: "Choose a starting point for a walking, driving or jeepney commute route, plus nearby driving schools and clinics for LTO visits.",
+    resume: "Resume examples", pause: "Pause examples",
+  },
+  fil: {
+    heading: "Alamin bago pumunta.",
+    lead: "Tingnan ang mga dokumento, bayad at direksiyon bago ka bumiyahe.",
+    answerTitle: "Alamin ang dadalhin",
+    answerText: "Tingnan ang mga requirement, bayad at hakbang. Makikita mo kung saan galing ang bawat sagot at kung ano pa ang sinusuri.",
+    requirements: "Mga requirement", fees: "Bayad", processing: "Tagal ng proseso",
+    saveTitle: "I-save ang checklist mo", saveText: "Mag-sign in para masubaybayan ang mga dokumentong naipon mo.",
+    officeTitle: "Hanapin ang tamang opisina", officeText: "Alamin kung aling opisina ang humahawak ng serbisyo at kung nasaan ito sa mapa.",
+    routeTitle: "Kumuha ng direksiyon mula sa kinaroroonan mo",
+    routeText: "Pumili ng panimulang lugar para sa rutang lakad, kotse o jeep, pati mga kalapit na driving school at klinika para sa LTO.",
+    resume: "Ituloy ang mga halimbawa", pause: "Ihinto ang mga halimbawa",
+  },
+  hil: {
+    heading: "Hibaluon antes magkadto.",
+    lead: "Tan-awa ang mga dokumento, bayad kag direksyon antes ka magbiyahe.",
+    answerTitle: "Hibaluon ang dalhon",
+    answerText: "Tan-awa ang mga requirement, bayad kag hakbang. Makita mo kon diin halin ang kada sabat kag kon ano pa ang ginausisa.",
+    requirements: "Mga requirement", fees: "Bayad", processing: "Kadugayon sang proseso",
+    saveTitle: "I-save ang imo checklist", saveText: "Mag-sign in para masundan ang mga dokumento nga natipon mo na.",
+    officeTitle: "Pangitaa ang husto nga opisina", officeText: "Hibaluon kon diin nga opisina ang nagahandle sang serbisyo kag kon diin ini sa mapa.",
+    routeTitle: "Magkuha sang direksyon halin sa imo nahamtangan",
+    routeText: "Magpili sang ginhalinan para sa ruta nga lakat, salakyan ukon jeep, upod ang malapit nga driving school kag klinika para sa LTO.",
+    resume: "Padayunon ang mga halimbawa", pause: "Untaton ang mga halimbawa",
+  },
+});
+
+export const useJourneyText = defineText({
+  en: {
+    h1: "From question", h2: "to counter.",
+    lead: "Find out what to bring before you set out, then follow the route to the office.",
+    browse: "Browse the directory",
+    t1: "Ask in your own words", p1: "Start with the task you need to finish, whether it’s getting a clearance, renewing a license, or replacing an ID.",
+    t2: "Check what you need", p2: "Review the requirements, fees, and steps. Check the source and see which details still need confirmation.",
+    t3: "Head to the right office", p3: "Open the matched office on the map. Get walking, driving or jeepney commute directions, plus nearby driving schools and clinics for LTO visits.",
+  },
+  fil: {
+    h1: "Mula sa tanong", h2: "hanggang sa counter.",
+    lead: "Alamin ang dadalhin bago ka umalis, saka sundan ang ruta papunta sa opisina.",
+    browse: "Tingnan ang direktoryo",
+    t1: "Magtanong sa sarili mong salita", p1: "Magsimula sa kailangan mong tapusin, pagkuha man ng clearance, pag-renew ng lisensiya o pagpapalit ng ID.",
+    t2: "Alamin ang kailangan mo", p2: "Suriin ang mga requirement, bayad at hakbang. Tingnan ang source at kung aling detalye ang kailangan pang kumpirmahin.",
+    t3: "Pumunta sa tamang opisina", p3: "Buksan sa mapa ang opisinang tumugma. Kumuha ng direksiyon sa lakad, kotse o jeep, pati mga kalapit na driving school at klinika para sa LTO.",
+  },
+  hil: {
+    h1: "Halin sa pamangkot", h2: "tubtob sa counter.",
+    lead: "Hibaluon ang dalhon antes ka maglakat, dayon sunda ang ruta pakadto sa opisina.",
+    browse: "Tan-awa ang direktoryo",
+    t1: "Magpamangkot sa imo kaugalingon nga tinaga", p1: "Magsugod sa kinahanglan mo tapuson, pagkuha man sang clearance, pag-renew sang lisensya ukon pagbaylo sang ID.",
+    t2: "Hibaluon ang kinahanglan mo", p2: "Usisaa ang mga requirement, bayad kag hakbang. Tan-awa ang source kag kon diin nga detalye ang kinahanglan pa kumpirmahon.",
+    t3: "Magkadto sa husto nga opisina", p3: "Buksi sa mapa ang opisina nga nag-angot. Magkuha sang direksyon sa lakat, salakyan ukon jeep, upod ang malapit nga driving school kag klinika para sa LTO.",
+  },
+});
+
+export const useTourText = defineText({
+  en: {
+    heading: "See it work.",
+    lead: "One real question, start to finish. Scroll to follow it through GovPath, on the same screens you'll see on your phone.",
+    k1: "Ask", t1: "Ask the way you'd ask a neighbour", p1: "Type what you need in your own words, or tap one of the example questions.",
+    r11: "Type your question in your own words", r12: "Or tap an example. English, Filipino or Hiligaynon all work",
+    k2: "Check", t2: "Get a straight answer, with its source", p2: "GovPath replies in the language you asked in, and shows what to bring, the fee and how long it takes.",
+    r21: "Cited: it comes from a checked source", r22: "The fee and processing time, up front", r23: "What to bring, with the required items marked",
+    k3: "Go", t3: "Find the office and how to get there", p3: "Tap Show on map to see the office that handles your request. Pick how you're travelling, then route there once your required documents are ticked.",
+    r31: "The office that handles your request", r32: "Choose car, walk or jeepney", r33: "Route there from where you are",
+    k4: "Bring", t4: "Tick things off before you leave", p4: "Sign in and tap Save on any answer. Your checklists keep your ticks, so one trip is enough.",
+    r41: "See what's ready and what's still to get", r42: "Tick each document as you get it",
+    goToStep: "Go to step {n}: {name}", step: "Step {n} · {name}",
+    notice: "What to notice on this screen", onScreen: "On this screen", cta: "Ask your own question",
+  },
+  fil: {
+    heading: "Tingnan kung paano.",
+    lead: "Isang totoong tanong, mula umpisa hanggang dulo. Mag-scroll para sundan ito sa GovPath, sa parehong screen na makikita mo sa phone mo.",
+    k1: "Magtanong", t1: "Magtanong na parang sa kapitbahay", p1: "I-type ang kailangan mo sa sarili mong salita, o pindutin ang isa sa mga halimbawang tanong.",
+    r11: "I-type ang tanong mo sa sarili mong salita", r12: "O pumili ng halimbawa. Puwede ang English, Filipino o Hiligaynon",
+    k2: "Suriin", t2: "Diretsong sagot, may source", p2: "Sumasagot ang GovPath sa wikang ginamit mo, at ipinapakita ang dadalhin, ang bayad at kung gaano katagal.",
+    r21: "Cited: galing sa nasuring source", r22: "Ang bayad at tagal ng proseso, nasa unahan", r23: "Ano ang dadalhin, may marka ang mga kailangan",
+    k3: "Pumunta", t3: "Hanapin ang opisina at kung paano pumunta", p3: "Pindutin ang Ipakita sa mapa para makita ang opisinang humahawak sa request mo. Piliin kung paano ka bibiyahe, saka magpa-ruta kapag natsekan na ang mga kailangang dokumento.",
+    r31: "Ang opisinang humahawak sa request mo", r32: "Pumili: kotse, lakad o jeep", r33: "Ruta mula sa kinaroroonan mo",
+    k4: "Dalhin", t4: "Tsekan ang lahat bago umalis", p4: "Mag-sign in at pindutin ang I-save sa anumang sagot. Nananatili ang mga tsek sa checklist mo, kaya sapat na ang isang biyahe.",
+    r41: "Tingnan kung ano ang handa at ano pa ang kukunin", r42: "Tsekan ang bawat dokumento kapag nakuha mo na",
+    goToStep: "Pumunta sa hakbang {n}: {name}", step: "Hakbang {n} · {name}",
+    notice: "Ano ang mapapansin sa screen na ito", onScreen: "Sa screen na ito", cta: "Itanong ang sarili mong tanong",
+  },
+  hil: {
+    heading: "Tan-awa kon paano.",
+    lead: "Isa ka matuod nga pamangkot, halin sugod tubtob katapusan. Mag-scroll para sundan ini sa GovPath, sa pareho nga screen nga makita mo sa imo phone.",
+    k1: "Pamangkot", t1: "Magpamangkot subong sa imo kaingod", p1: "I-type ang kinahanglan mo sa imo kaugalingon nga tinaga, ukon pinduta ang isa sa mga halimbawa nga pamangkot.",
+    r11: "I-type ang imo pamangkot sa imo kaugalingon nga tinaga", r12: "Ukon magpili sang halimbawa. Pwede ang English, Filipino ukon Hiligaynon",
+    k2: "Usisa", t2: "Diretso nga sabat, may source", p2: "Nagasabat ang GovPath sa lenguahe nga gingamit mo, kag ginapakita ang dalhon, ang bayad kag kon daw ano kadugay.",
+    r21: "Cited: halin sa nausisa nga source", r22: "Ang bayad kag kadugayon sang proseso, ara sa una", r23: "Ano ang dalhon, may marka ang mga kinahanglanon",
+    k3: "Kadto", t3: "Pangitaa ang opisina kag paano magkadto", p3: "Pinduta ang Ipakita sa mapa para makita ang opisina nga nagahandle sang imo request. Pilia kon paano ka magbiyahe, dayon magpa-ruta kon natsekan na ang mga kinahanglanon nga dokumento.",
+    r31: "Ang opisina nga nagahandle sang imo request", r32: "Magpili: salakyan, lakat ukon jeep", r33: "Ruta halin sa imo nahamtangan",
+    k4: "Dala", t4: "Tsekan ang tanan antes maglakat", p4: "Mag-sign in kag pinduta ang I-save sa bisan ano nga sabat. Nagapabilin ang mga tsek sa imo checklist, gani isa lang ka biyahe ang kinahanglan.",
+    r41: "Tan-awa kon ano ang handa kag ano pa ang kuhaon", r42: "Tsekan ang kada dokumento kon nakuha mo na",
+    goToStep: "Kadto sa hakbang {n}: {name}", step: "Hakbang {n} · {name}",
+    notice: "Ano ang talupangdon sa sini nga screen", onScreen: "Sa sini nga screen", cta: "Ipamangkot ang imo kaugalingon nga pamangkot",
+  },
+});
+
+export const useDirectoryText = defineText({
+  en: {
+    h1: "Find the service", h2: "you need.",
+    lead: "Browse {what} in the Iloilo City guide. Pick one to see what to bring, what it costs, and where to go.",
+    nServices: "{n} services", services: "services", service: "service",
+    popular: "Popular service categories", viewAll: "View all services", byCategory: "Services by category",
+    meta: "{n} services · across {c} categories", loadingDir: "Loading the directory…",
+    placeholder: "Try birth certificate or business permit", filter: "Filter by agency", all: "All services",
+    loadFailed: "The service directory couldn’t load.", retry: "Try again", loading: "Loading services…",
+    inCat: " in {cat}", noMatch: "No services match your search.", clear: "Clear filters",
+  },
+  fil: {
+    h1: "Hanapin ang serbisyong", h2: "kailangan mo.",
+    lead: "Tingnan ang {what} sa gabay ng Iloilo City. Pumili ng isa para makita ang dadalhin, ang halaga at kung saan pupunta.",
+    nServices: "{n} serbisyo", services: "mga serbisyo", service: "serbisyo",
+    popular: "Mga sikat na kategorya ng serbisyo", viewAll: "Tingnan lahat ng serbisyo", byCategory: "Mga serbisyo ayon sa kategorya",
+    meta: "{n} serbisyo · sa {c} kategorya", loadingDir: "Nilo-load ang direktoryo…",
+    placeholder: "Subukan ang birth certificate o business permit", filter: "I-filter ayon sa ahensiya", all: "Lahat ng serbisyo",
+    loadFailed: "Hindi ma-load ang direktoryo ng serbisyo.", retry: "Subukan ulit", loading: "Nilo-load ang mga serbisyo…",
+    inCat: " sa {cat}", noMatch: "Walang serbisyong tugma sa hinanap mo.", clear: "Alisin ang mga filter",
+  },
+  hil: {
+    h1: "Pangitaa ang serbisyo", h2: "nga kinahanglan mo.",
+    lead: "Tan-awa ang {what} sa giya sang Iloilo City. Magpili sang isa para makita ang dalhon, ang bayad kag kon diin magkadto.",
+    nServices: "{n} ka serbisyo", services: "mga serbisyo", service: "serbisyo",
+    popular: "Mga popular nga kategorya sang serbisyo", viewAll: "Tan-awa ang tanan nga serbisyo", byCategory: "Mga serbisyo suno sa kategorya",
+    meta: "{n} ka serbisyo · sa {c} ka kategorya", loadingDir: "Ginaload ang direktoryo…",
+    placeholder: "Testingan ang birth certificate ukon business permit", filter: "I-filter suno sa ahensya", all: "Tanan nga serbisyo",
+    loadFailed: "Indi ma-load ang direktoryo sang serbisyo.", retry: "Testingan liwat", loading: "Ginaload ang mga serbisyo…",
+    inCat: " sa {cat}", noMatch: "Wala sang serbisyo nga nag-angot sa imo ginpangita.", clear: "Kuhaa ang mga filter",
+  },
+});
+
+export const useAboutText = defineText({
+  en: {
+    heading: "About GovPath",
+    lead: "An independent, resident-built guide to Iloilo City government services: what to bring, what it costs, and how to get to the right office.",
+    badge: "Not an official government website",
+    s1: "Services covered", s1t: "Civil registry, IDs, NBI, passports, LTO, business permits and SSS.",
+    s2: "Barangay halls", s2t: "Every barangay in Iloilo City's {n} districts, on one map.",
+    s3: "Languages", s3t: "Ask in English, Filipino or Hiligaynon.",
+    s4: "To use", s4t: "No account needed to ask, see the map or get directions.",
+    what: "What is GovPath", whatSub: "Purpose · Sources · Independence",
+    p1: "GovPath is a free guide to the paperwork of daily life in Iloilo City. Ask a question in your own words, and it answers with what to bring, the fee, how long it takes and which office to go to. Then it shows the office on a map and routes you there by car, on foot or by jeepney.",
+    p2: "It was made by Iloilo residents to cut down wasted trips: the second visit because one document was missing, or the long wait in the wrong line.",
+    p3: "Answers come from the Iloilo City service reference and the agencies' own published requirements. GovPath repeats what they say and does not guess. If it can't find something, it says so.",
+    p4: "GovPath is not run by, or connected to, the City Government of Iloilo or any national agency. Fees and requirements can change, so check with the office before you go.",
+    cta: "Ask your first question",
+  },
+  fil: {
+    heading: "Tungkol sa GovPath",
+    lead: "Isang malaya at gawa-ng-residenteng gabay sa mga serbisyo ng gobyerno sa Iloilo City: ano ang dadalhin, magkano, at paano pumunta sa tamang opisina.",
+    badge: "Hindi opisyal na website ng gobyerno",
+    s1: "Mga serbisyong sakop", s1t: "Civil registry, ID, NBI, pasaporte, LTO, business permit at SSS.",
+    s2: "Mga barangay hall", s2t: "Bawat barangay sa {n} distrito ng Iloilo City, sa iisang mapa.",
+    s3: "Mga wika", s3t: "Magtanong sa English, Filipino o Hiligaynon.",
+    s4: "Para gamitin", s4t: "Hindi kailangan ng account para magtanong, tumingin sa mapa o kumuha ng direksiyon.",
+    what: "Ano ang GovPath", whatSub: "Layunin · Mga source · Kalayaan",
+    p1: "Ang GovPath ay libreng gabay sa mga papeles ng araw-araw na buhay sa Iloilo City. Magtanong sa sarili mong salita, at sasagot ito kung ano ang dadalhin, ang bayad, gaano katagal at saang opisina pupunta. Saka nito ipapakita ang opisina sa mapa at ituturo ang daan sakay ng kotse, lakad o jeep.",
+    p2: "Ginawa ito ng mga taga-Iloilo para mabawasan ang nasasayang na biyahe: ang ikalawang punta dahil may kulang na dokumento, o ang mahabang pila sa maling linya.",
+    p3: "Ang mga sagot ay galing sa Iloilo City service reference at sa mga requirement na inilathala mismo ng mga ahensiya. Inuulit lang ng GovPath ang sinasabi nila at hindi ito nanghuhula. Kapag wala itong mahanap, sasabihin nito.",
+    p4: "Ang GovPath ay hindi pinapatakbo ng, o konektado sa, Pamahalaang Lungsod ng Iloilo o anumang pambansang ahensiya. Puwedeng magbago ang mga bayad at requirement, kaya kumpirmahin muna sa opisina bago pumunta.",
+    cta: "Itanong ang una mong tanong",
+  },
+  hil: {
+    heading: "Parte sa GovPath",
+    lead: "Isa ka independente nga giya nga ginhimo sang mga residente para sa mga serbisyo sang gobyerno sa Iloilo City: ano ang dalhon, tagpila, kag paano magkadto sa husto nga opisina.",
+    badge: "Indi opisyal nga website sang gobyerno",
+    s1: "Mga serbisyo nga nasakop", s1t: "Civil registry, ID, NBI, pasaporte, LTO, business permit kag SSS.",
+    s2: "Mga barangay hall", s2t: "Tanan nga barangay sa {n} ka distrito sang Iloilo City, sa isa ka mapa.",
+    s3: "Mga lenguahe", s3t: "Magpamangkot sa English, Filipino ukon Hiligaynon.",
+    s4: "Para gamiton", s4t: "Indi kinahanglan sang account para magpamangkot, magtan-aw sa mapa ukon magkuha sang direksyon.",
+    what: "Ano ang GovPath", whatSub: "Katuyoan · Mga source · Independensya",
+    p1: "Ang GovPath isa ka libre nga giya sa mga papeles sang adlaw-adlaw nga kabuhi sa Iloilo City. Magpamangkot sa imo kaugalingon nga tinaga, kag sabton ini kon ano ang dalhon, ang bayad, kon daw ano kadugay kag diin nga opisina magkadto. Dayon ipakita sini ang opisina sa mapa kag itudlo ang dalan sakay sang salakyan, lakat ukon jeep.",
+    p2: "Ginhimo ini sang mga taga-Iloilo para mapamenos ang nasayang nga biyahe: ang ikaduha nga kadto tungod may kulang nga dokumento, ukon ang malawig nga pila sa sala nga linya.",
+    p3: "Ang mga sabat halin sa Iloilo City service reference kag sa mga requirement nga ginbantala mismo sang mga ahensya. Ginasulit lang sang GovPath ang ginasiling nila kag indi ini nagapasobra. Kon wala ini sang makita, ginasiling niya.",
+    p4: "Ang GovPath indi ginapadalagan sang, ukon konektado sa, Gobyerno sang Siyudad sang Iloilo ukon bisan ano nga nasyonal nga ahensya. Mahimo magbag-o ang mga bayad kag requirement, gani kumpirmaha anay sa opisina antes ka magkadto.",
+    cta: "Ipamangkot ang imo una nga pamangkot",
+  },
+});
+
+export const useFooterText = defineText({
+  en: {
+    toTop: "GovPath, back to the top", credit: "Built by Black Bulls and the Code 99 community.", oss: "Open source",
+    footer: "Footer", services: "Services", explore: "Explore", directory: "Service directory", how: "How it works", what: "What you get",
+    resources: "Resources", about: "About GovPath", halls: "Barangay halls", contact: "Contact",
+    use: "Use GovPath", ask: "Ask a question", checklist: "My checklist", signIn: "Sign in",
+    independent: "GovPath is an independent, resident-built project, not an official Iloilo City Government platform.",
+    builtFor: "for Code 99: CSS Hackathon 2027", builtBy: "Built by", back: "Back to top",
+  },
+  fil: {
+    toTop: "GovPath, bumalik sa itaas", credit: "Ginawa ng Black Bulls at ng komunidad ng Code 99.", oss: "Open source",
+    footer: "Footer", services: "Mga serbisyo", explore: "Tuklasin", directory: "Direktoryo ng serbisyo", how: "Paano ito gumagana", what: "Ano ang makukuha mo",
+    resources: "Mga mapagkukunan", about: "Tungkol sa GovPath", halls: "Mga barangay hall", contact: "Makipag-ugnayan",
+    use: "Gamitin ang GovPath", ask: "Magtanong", checklist: "Aking checklist", signIn: "Mag-sign in",
+    independent: "Ang GovPath ay malayang proyektong gawa ng mga residente, hindi opisyal na plataporma ng Pamahalaang Lungsod ng Iloilo.",
+    builtFor: "para sa Code 99: CSS Hackathon 2027", builtBy: "Ginawa ng", back: "Bumalik sa itaas",
+  },
+  hil: {
+    toTop: "GovPath, balik sa ibabaw", credit: "Ginhimo sang Black Bulls kag sang komunidad sang Code 99.", oss: "Open source",
+    footer: "Footer", services: "Mga serbisyo", explore: "Tan-awa", directory: "Direktoryo sang serbisyo", how: "Paano ini nagaobra", what: "Ano ang imo makuha",
+    resources: "Mga ginhalinan", about: "Parte sa GovPath", halls: "Mga barangay hall", contact: "Kontaka kami",
+    use: "Gamita ang GovPath", ask: "Magpamangkot", checklist: "Akon checklist", signIn: "Mag-sign in",
+    independent: "Ang GovPath isa ka independente nga proyekto nga ginhimo sang mga residente, indi opisyal nga plataporma sang Gobyerno sang Siyudad sang Iloilo.",
+    builtFor: "para sa Code 99: CSS Hackathon 2027", builtBy: "Ginhimo sang", back: "Balik sa ibabaw",
+  },
+});
+
+export const useHeroText = defineText({
+  en: {
+    birth: "Birth Certificate", passport: "Passport", business: "Business Permit", nbi: "NBI Clearance",
+    placeholder: "Ask about a document, e.g. pila ang PSA birth certificate?", search: "Search GovPath",
+    common: "Common services", found: "{n} {results} found in {ms}ms", result: "result", results: "results",
+    loading: "Loading…", noMatch: "No services match that search.",
+    tagline: "The resident-built guide to Iloilo City services", home: "GovPath home",
+    feels: "feels {t}°C", weather: "Iloilo City weather · humidity {h}%", glance: "GovPath at a glance",
+    trust: "Why residents trust GovPath", opening: "Opening Ask GovPath", gettingReady: "Getting the guide ready…",
+  },
+  fil: {
+    birth: "Birth Certificate", passport: "Pasaporte", business: "Business Permit", nbi: "NBI Clearance",
+    placeholder: "Magtanong tungkol sa dokumento, hal. magkano ang PSA birth certificate?", search: "Maghanap sa GovPath",
+    common: "Mga karaniwang serbisyo", found: "{n} {results} sa loob ng {ms}ms", result: "resulta", results: "resulta",
+    loading: "Nilo-load…", noMatch: "Walang serbisyong tugma sa hinanap.",
+    tagline: "Ang gabay sa mga serbisyo ng Iloilo City, gawa ng mga residente", home: "GovPath home",
+    feels: "parang {t}°C", weather: "Panahon sa Iloilo City · halumigmig {h}%", glance: "Ang GovPath sa isang tingin",
+    trust: "Bakit nagtitiwala ang mga residente sa GovPath", opening: "Binubuksan ang Ask GovPath", gettingReady: "Inihahanda ang gabay…",
+  },
+  hil: {
+    birth: "Birth Certificate", passport: "Pasaporte", business: "Business Permit", nbi: "NBI Clearance",
+    placeholder: "Magpamangkot parte sa dokumento, pananglitan: pila ang PSA birth certificate?", search: "Mangita sa GovPath",
+    common: "Mga kasarangan nga serbisyo", found: "{n} ka {results} sa sulod sang {ms}ms", result: "resulta", results: "resulta",
+    loading: "Ginaload…", noMatch: "Wala sang serbisyo nga nag-angot sa ginpangita.",
+    tagline: "Ang giya sa mga serbisyo sang Iloilo City, ginhimo sang mga residente", home: "GovPath home",
+    feels: "daw {t}°C", weather: "Panahon sa Iloilo City · kaumog {h}%", glance: "Ang GovPath sa isa ka tan-aw",
+    trust: "Ngaa nagasalig ang mga residente sa GovPath", opening: "Ginabuksan ang Ask GovPath", gettingReady: "Ginahanda ang giya…",
+  },
+});
+
+export const useTopBarText = defineText({
+  en: {
+    hotlines: "Hotlines", panel: "Iloilo City hotlines", note: "For emergencies, call immediately.",
+    contact: "Contact", about: "About", language: "Site language", sections: "Site sections",
+    disaster: "Disaster & Emergency", police: "Police", fire: "Fire", medical: "Medical", cswdo: "CSWDO Services", utilities: "Utilities",
+  },
+  fil: {
+    hotlines: "Mga hotline", panel: "Mga hotline ng Iloilo City", note: "Kung emergency, tumawag agad.",
+    contact: "Makipag-ugnayan", about: "Tungkol", language: "Wika ng site", sections: "Mga seksiyon ng site",
+    disaster: "Sakuna at Emergency", police: "Pulis", fire: "Bumbero", medical: "Medikal", cswdo: "Serbisyo ng CSWDO", utilities: "Kuryente, tubig at gas",
+  },
+  hil: {
+    hotlines: "Mga hotline", panel: "Mga hotline sang Iloilo City", note: "Para sa emergency, tawga dayon.",
+    contact: "Kontaka kami", about: "Parte", language: "Lenguahe sang site", sections: "Mga seksyon sang site",
+    disaster: "Kalamidad kag Emergency", police: "Pulis", fire: "Bombero", medical: "Medikal", cswdo: "Serbisyo sang CSWDO", utilities: "Kuryente, tubig kag gas",
+  },
+});
+
+/** The illustrative phones in the hero. */
+export const usePhoneText = defineText({
+  en: {
+    emptyTitle: "What do you need to get done?", emptySub: "Ask in English, Filipino or Hiligaynon", cited: "✓ Cited",
+    printed: "Printed copy", outlet: "Serbilis outlet",
+    r1: "Request details for the record", r2: "Valid ID or authorization", r3: "Barangay certification",
+    mandatory: "Mandatory", conditional: "Conditional", jobseekers: "First-time jobseekers only",
+    source: "Source:", route: "Route me there →", locked: "Tick the list to route", followUp: "Ask a follow-up…", ask: "Ask about a document…",
+    nearest: "Nearest PSA Serbilis outlet", bringId: "Bring a valid ID", walk: "Walk", jeepney: "Jeepney", start: "Start directions",
+  },
+  fil: {
+    emptyTitle: "Ano ang kailangan mong asikasuhin?", emptySub: "Magtanong sa English, Filipino o Hiligaynon", cited: "✓ May source",
+    printed: "Naka-print na kopya", outlet: "Serbilis outlet",
+    r1: "Detalye ng request para sa record", r2: "Valid ID o awtorisasyon", r3: "Barangay certification",
+    mandatory: "Kailangan", conditional: "Depende", jobseekers: "Para lang sa first-time jobseeker",
+    source: "Source:", route: "Ituro ang daan →", locked: "Tsekan ang listahan para magpa-ruta", followUp: "Magtanong pa…", ask: "Magtanong tungkol sa dokumento…",
+    nearest: "Pinakamalapit na PSA Serbilis outlet", bringId: "Magdala ng valid ID", walk: "Lakad", jeepney: "Jeep", start: "Simulan ang direksiyon",
+  },
+  hil: {
+    emptyTitle: "Ano ang kinahanglan mo nga asikasuhon?", emptySub: "Magpamangkot sa English, Filipino ukon Hiligaynon", cited: "✓ May source",
+    printed: "Naka-print nga kopya", outlet: "Serbilis outlet",
+    r1: "Detalye sang request para sa record", r2: "Valid ID ukon awtorisasyon", r3: "Barangay certification",
+    mandatory: "Kinahanglanon", conditional: "Depende", jobseekers: "Para lang sa first-time jobseeker",
+    source: "Source:", route: "Itudlo ang dalan →", locked: "Tsekan ang listahan para magpa-ruta", followUp: "Magpamangkot pa…", ask: "Magpamangkot parte sa dokumento…",
+    nearest: "Pinakamalapit nga PSA Serbilis outlet", bringId: "Magdala sang valid ID", walk: "Lakat", jeepney: "Jeep", start: "Sugdan ang direksyon",
+  },
+});

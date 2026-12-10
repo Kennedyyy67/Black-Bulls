@@ -12,6 +12,7 @@ import { allOffices, officeById, serviceById, serviceDTO } from "./lib/directory
 import { commuteRoute } from "./lib/commute.js";
 import { JEEPNEY_ROUTES } from "./data/jeepney-routes.js";
 import { route, type Mode } from "./lib/routing.js";
+import { currentWeather } from "./lib/weather.js";
 import { audit, ConflictError, db, refresh, save, storageMode } from "./lib/store.js";
 import {
   clearSession,
@@ -84,7 +85,7 @@ api.use(
     if (readOnly && Date.now() < storageDownUntil) return next(); // don't make every read wait for the same timeout
     try {
       await boot();
-      if (req.path !== "/route" && req.path !== "/health") await refresh();
+      if (req.path !== "/route" && req.path !== "/health" && req.path !== "/weather") await refresh();
     } catch (err) {
       if (!readOnly) throw err;
       storageDownUntil = Date.now() + 15_000;
@@ -124,7 +125,9 @@ api.post("/ask", askLimit, (req, res) => {
   if (!question.trim()) return void res.status(400).json({ error: "Type a question first." });
   const lastServiceId = typeof req.body?.lastServiceId === "string" ? req.body.lastServiceId : null;
   const barangayId = typeof req.body?.barangayId === "string" ? req.body.barangayId : null;
-  res.json(ask({ question, lastServiceId, barangayId }));
+  const lang = req.body?.language;
+  const language = lang === "en" || lang === "fil" || lang === "hil" ? lang : null;
+  res.json(ask({ question, lastServiceId, barangayId, language }));
 });
 
 function parsePoint(v: unknown): [number, number] | null {
@@ -153,6 +156,13 @@ api.get(
       return void res.json(ride);
     }
     res.json(await route(from, to, mode));
+  }),
+);
+
+api.get(
+  "/weather",
+  ah(async (_req, res) => {
+    res.json(await currentWeather());
   }),
 );
 

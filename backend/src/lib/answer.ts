@@ -26,6 +26,8 @@ export interface AskRequest {
   lastServiceId?: string | null;
   /** the resident's previously chosen barangay hall */
   barangayId?: string | null;
+  /** the language the resident picked in Settings; when set, it wins over the language detected in the question */
+  language?: Language | null;
 }
 
 export type AskResponse =
@@ -51,22 +53,22 @@ export type AskResponse =
 
 const SUGGESTIONS: Record<Language, string[]> = {
   en: [
-    "What do I need for a barangay clearance?",
     "How much is a PSA birth certificate?",
     "NBI clearance for first-time jobseekers",
-    "How do I renew my business permit?",
+    "How do I renew my passport?",
+    "What do I need for a new business permit?",
   ],
   fil: [
-    "Paano mag-apply ng barangay clearance para sa personal use?",
     "Magkano ang PSA birth certificate?",
+    "Paano mag-apply ng bagong pasaporte?",
     "Ano ang kailangan para sa student permit?",
     "Saan kukuha ng NBI clearance?",
   ],
   hil: [
-    "Ano ang kinahanglan para sa barangay clearance?",
     "Pila ang bayad sa PSA birth certificate?",
     "Diin makuha ang NBI clearance?",
-    "Paano mag-renew sang business permit?",
+    "Ano ang kinahanglan sa student permit?",
+    "Paano i-renew ang rehistro sang motor?",
   ],
 };
 
@@ -166,7 +168,7 @@ export function findBarangay(question: string): Office | null {
 
 export function ask(req: AskRequest): AskResponse {
   const question = req.question.trim();
-  const language = detectLanguage(question);
+  const language = req.language ?? detectLanguage(question);
   const intent = detectIntent(question);
 
   if (GREETING_RE.test(question)) {
