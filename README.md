@@ -35,7 +35,7 @@ Residents create their own account from **Sign in** or **Save to checklist**. To
 
 The resident journey follows the GovPath user flow:
 
-1. **Landing** (`/`) — the problem, the flow, and all 19 services grouped by agency.
+1. **Landing** (`/`) — the problem, the flow, and all 15 core services grouped by agency.
 2. **Optional account** (`/auth`) — sign up or log in, or continue without an account.
 3. **Dashboard** (`/ask`) — chat beside the office map, with every office pinned by default.
    - Ask in English, Filipino or Hiligaynon. GovPath detects the language and the intent (fees, requirements, time, location, steps), and follow-ups like "pila?" stay on the current topic.
@@ -59,7 +59,7 @@ On phones and portrait tablets, the dashboard switches to **Chat | Map** tabs.
 ```
 .
 ├── backend/                 Express + TypeScript API
-│   ├── src/data/            services (19), offices + providers, 180 barangay halls, geocoded pins
+│   ├── src/data/            services (15, plus the records held back in services-held.ts), offices + providers, 180 barangay halls, geocoded pins
 │   ├── src/lib/retrieval.ts BM25 search over service chunks, multilingual normalisation
 │   ├── src/lib/answer.ts    cited answers, language/intent detection, follow-ups, barangay matching
 │   ├── src/lib/routing.ts   OSRM proxy with a labelled straight-line fallback

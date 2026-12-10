@@ -129,3 +129,11 @@ test("an admin edit that leaves the pin alone keeps its status; moving the pin m
   assert.equal(moved.status, 200);
   assert.equal(moved.body.office.coordSource, "approximate");
 });
+
+test("a broken or oversized request body is a 4xx, not a server error", async () => {
+  const broken = await call("/ask", { method: "POST", body: "{bad" });
+  assert.equal(broken.status, 400);
+  const huge = await call("/ask", { method: "POST", body: JSON.stringify({ question: "a".repeat(40_000) }) });
+  assert.equal(huge.status, 413);
+  assert.match(huge.body.error, /too large/);
+});

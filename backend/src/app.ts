@@ -383,6 +383,12 @@ app.use("/api", api);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found." }));
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  // a body the parser rejects (broken JSON, over the size limit) is the caller's mistake, not a server fault
+  const status = (err as { status?: number }).status;
+  if (status && status >= 400 && status < 500) {
+    res.status(status).json({ error: status === 413 ? "That request is too large." : "That request could not be read. Check what you sent." });
+    return;
+  }
   console.error(err);
   if (err instanceof ConflictError) {
     res.status(409).json({ error: err.message });
