@@ -69,7 +69,7 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
               <h2>{f.resources}</h2>
               <ul>
                 <li><a href="#about">{f.about}</a></li>
-                <li><Link to="/?category=barangay#services">{f.halls}</Link></li>
+                <li><Link to="/ask?map=halls">{f.halls}</Link></li>
                 <li><a href="https://github.com/mattnotfound11/Black-Bulls/issues" target="_blank" rel="noreferrer">{f.contact}</a></li>
               </ul>
             </div>
