@@ -13,6 +13,7 @@ import {
   isOutOfScope,
   normalize,
   search,
+  unknownWords,
   type ChunkKind,
   type Intent,
   type Language,
@@ -186,8 +187,15 @@ export function ask(req: AskRequest): AskResponse {
   let top = hits[0];
   let followUp = false;
 
-  // Follow-up like "how much?" / "pila?" — stay on the service already being discussed.
-  if ((!top || top.score < MIN_SCORE) && req.lastServiceId && intent !== "general" && serviceById(req.lastServiceId)) {
+  // Follow-up like "how much?" / "pila?" — stay on the service already being discussed. Not when the question names
+  // something no record mentions ("how do I adopt a dragon?"): that is a new question GovPath cannot answer.
+  if (
+    (!top || top.score < MIN_SCORE) &&
+    req.lastServiceId &&
+    intent !== "general" &&
+    serviceById(req.lastServiceId) &&
+    unknownWords(question).length === 0
+  ) {
     top = { serviceId: req.lastServiceId, score: MIN_SCORE, sections: [], passages: [] };
     followUp = true;
   }
