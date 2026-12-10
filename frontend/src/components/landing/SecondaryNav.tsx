@@ -39,8 +39,9 @@ function Dropdown({ label, children }: { label: string; children: ReactNode }) {
     <div
       className="secnav-dropdown"
       ref={ref}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      // hover opens it for a mouse only: a tap would open it here and the click would close it again
+      onPointerEnter={(event) => event.pointerType === "mouse" && setOpen(true)}
+      onPointerLeave={(event) => event.pointerType === "mouse" && setOpen(false)}
     >
       <button
         type="button"
