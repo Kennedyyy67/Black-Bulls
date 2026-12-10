@@ -10,7 +10,9 @@ import {
   MIN_SCORE,
   detectIntent,
   detectLanguage,
+  fixTypos,
   isOutOfScope,
+  namesUncoveredKind,
   normalize,
   search,
   unknownWords,
@@ -168,18 +170,21 @@ export function findBarangay(question: string): Office | null {
 }
 
 export function ask(req: AskRequest): AskResponse {
-  const question = req.question.trim();
-  const language = req.language ?? detectLanguage(question);
+  const typed = req.question.trim();
+  // misspelled document names read as the name ("pasport" → "passport"); barangay names are matched as typed
+  const question = fixTypos(typed);
+  const language = req.language ?? detectLanguage(typed);
   const intent = detectIntent(question);
 
-  if (GREETING_RE.test(question)) {
+  if (GREETING_RE.test(typed)) {
     return { type: "smalltalk", language, intent, intro: GREETING[language], suggestions: SUGGESTIONS[language] };
   }
-  if (THANKS_RE.test(question)) {
+  if (THANKS_RE.test(typed)) {
     return { type: "smalltalk", language, intent, intro: THANKS[language], suggestions: [] };
   }
 
-  if (isOutOfScope(question)) {
+  // an uncovered service, or a kind of licence or registration no record has ("gun license"): say so, never guess
+  if (isOutOfScope(question) || namesUncoveredKind(question)) {
     return { type: "nomatch", language, intent, intro: NOMATCH[language], suggestions: SUGGESTIONS[language] };
   }
 
@@ -200,7 +205,7 @@ export function ask(req: AskRequest): AskResponse {
     followUp = true;
   }
 
-  const mentionedBarangay = findBarangay(question);
+  const mentionedBarangay = findBarangay(typed);
 
   // A barangay named on its own ("Tabuc Suba Jaro") while discussing a barangay service
   if ((!top || top.score < MIN_SCORE) && mentionedBarangay && req.lastServiceId) {

@@ -100,6 +100,13 @@ export const CASES: EvalCase[] = [
   ["drivers licence", LTO_NP, null],
   ["student permit lto fee", LTO_SP, "fee"],
   ["sss number", SSS_REG, null],
+  // a misspelled name must not let a shared word ("renewal", "license") pick another record
+  ["pasport renewal", PASS_RENEW, null],
+  ["paspot renewal", PASS_RENEW, null],
+  ["passport renewl", PASS_RENEW, null],
+  ["drivng license", LTO_NP, null],
+  ["studnt permit", LTO_SP, null],
+  ["proffesional license", LTO_PRO, null],
 
   // ── Found by an independent blind test (questions written without seeing the code) ──
   ["Wala pa ako sang trabaho, libre bala ang NBI clearance?", NBI_FT, null],
@@ -186,6 +193,15 @@ export const OUT_OF_SCOPE: string[] = [
   "tin number application",
   "police clearance requirements",
   "how do I apply for a scholarship",
+  // kinds of licence or registration no record has: refused, not answered with the record that shares the general word
+  "gun license",
+  "firearms license",
+  "fishing license",
+  "dog license",
+  "pet dog registration",
+  "boat registration",
+  "enroll in college",
+  "where can I buy a car",
   // records held back for now (src/data/services-held.ts): refused until their fees and sources are confirmed
   "How much is a cedula?",
   "Where can I get a community tax certificate in Iloilo?",

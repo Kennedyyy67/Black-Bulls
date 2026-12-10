@@ -216,6 +216,10 @@ const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp | ((t: string)
   // registering a brand-new vehicle is not covered (transfer of ownership is refused above); renewing a registration is
   { topic: /^(?=.*\b(new|bago|bagong|bag-?o|brand[\s-]?new)\b)(?=.*\b(?:regist\w*|\w*rehistro\w*)\b)(?=.*\b(motorcycle|motor|vehicle|car|truck|tricycle|sasakyan|kotse)\b)/, unless: /\b(renew\w*|renewal)\b/ },
   { topic: /\b(prc|nurse|nursing|board exam|bar exam)\b/, unless: COVERED_DOC },
+  // school enrolment ("enroll" is read as "register", which pulled in the vehicle registration)
+  { topic: /\b(college|university|kolehiyo|unibersidad)\b/, unless: COVERED_DOC },
+  // buying a vehicle is not a registration renewal
+  { topic: /^(?=.*\b(buy|buying|purchas\w*|bumili|bibili|bakal|magbakal)\b)(?=.*\b(car|cars|vehicle|motorcycle|motor|truck|sasakyan|kotse)\b)/, unless: /\b(renew\w*|renewal)\b/ },
   { topic: /\b(real property|property tax|land tax|tax declaration|amilyar)\b/ },
   { topic: /\b(indigency|indigent|residency certificate|certificate of residency|good moral)\b/ },
   { topic: /\b(police|pnp)\b/, unless: /\b(passport|pasaporte|business|negosyo)\b/ },
@@ -385,6 +389,69 @@ for (const s of SERVICES) {
  */
 export function unknownWords(question: string): string[] {
   return terms(question, { dropIntentWords: true }).filter((t) => !t.includes("_") && !/^\d+$/.test(t) && !DF.has(t));
+}
+
+/** a word GovPath reads: in a record, a stop word, an intent word, or a known spelling of one */
+function knownWord(word: string): boolean {
+  const w = CANON[word] ?? word;
+  return STOP.has(w) || INTENT_LOOKUP.has(w) || DF.has(stem(w));
+}
+
+/** document and office names residents misspell ("pasport", "renewl") */
+const NAMES = [
+  "passport", "pasaporte", "clearance", "certificate", "certification", "license", "registration", "renewal",
+  "permit", "business", "barangay", "cenomar", "national", "professional", "student", "vehicle", "motorcycle",
+  "driver", "driving",
+];
+
+/** edit distance between a and b, stopping early once it passes max */
+function distance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (Math.min(...row) > max) return max + 1;
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+/**
+ * "pasport renewl" → "passport renewal". Only a word no record uses, of five letters or more, is changed, and only to
+ * a name above that starts with the same letter and is at most two letters off; anything else is left as typed.
+ * Without this, the misspelled name counts for nothing and the shared word ("renewal") picks the wrong record.
+ */
+export function fixTypos(question: string): string {
+  return question.replace(/[A-Za-z]{5,}/g, (typed) => {
+    const w = typed.toLowerCase();
+    if (knownWord(w)) return typed;
+    let best: string | null = null;
+    let bestD = 3;
+    for (const name of NAMES) {
+      if (name[0] !== w[0]) continue;
+      const d = distance(w, name, 2);
+      if (d < bestD) [best, bestD] = [name, d];
+    }
+    return best ?? typed;
+  });
+}
+
+/** a kind of document in front of a general name for one: "gun license", "dog registration", "work permit" */
+const KIND_OF_DOC = /\b([a-z]+)(?:'s)? (?:licen[cs]e|lisensya|permit|registration|clearance|certificate)\b/g;
+/** words that say what state a document is in, not what kind it is */
+const STATE = new Set(["lost", "expired", "old", "valid", "original", "temporary", "current", "previous", "stolen", "printed", "certified", "latest"]);
+
+/**
+ * True when the question names a kind of licence, permit, registration, clearance or certificate that no record uses
+ * ("gun license", "pet dog registration"): GovPath has no record for it, and answering with the record that merely shares
+ * the general word would be a guess. Not when a covered document is also named ("my gun license expired, I need an NBI clearance").
+ */
+export function namesUncoveredKind(question: string): boolean {
+  const t = normalize(question);
+  if (COVERED_DOC.test(t)) return false;
+  for (const [, kind] of t.matchAll(KIND_OF_DOC)) if (!knownWord(kind) && !STATE.has(kind)) return true;
+  return false;
 }
 const AVG_LEN = CHUNKS.reduce((a, c) => a + c.length, 0) / CHUNKS.length;
 const N = CHUNKS.length;
