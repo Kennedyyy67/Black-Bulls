@@ -11,7 +11,7 @@ import { ask } from "./lib/answer.js";
 import { allOffices, officeById, serviceById, serviceDTO } from "./lib/directory.js";
 import { commuteRoute } from "./lib/commute.js";
 import { JEEPNEY_ROUTES } from "./data/jeepney-routes.js";
-import { isPastOrToday } from "./lib/dates.js";
+import { isPastOrToday, todayInManila } from "./lib/dates.js";
 import { route, type Mode } from "./lib/routing.js";
 import { currentWeather } from "./lib/weather.js";
 import { audit, ConflictError, db, refresh, save, storageMode } from "./lib/store.js";
@@ -375,7 +375,7 @@ api.post(
   ah(async (req, res) => {
     const s = serviceById(req.params.id);
     if (!s) return void res.status(404).json({ error: "No service with that id." });
-    const date = new Date().toISOString().slice(0, 10);
+    const date = todayInManila(); // the UTC date is still yesterday before 8 a.m. in Iloilo
     db.serviceVerifications[s.id] = { date, by: req.user!.email };
     audit(req.user!.email, "service.verify", s.id);
     await save();
