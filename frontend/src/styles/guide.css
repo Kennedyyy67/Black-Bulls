@@ -872,3 +872,14 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* nothing to confirm yet: plain grey. It stays tappable and opens the barangay list. */
+.guide .ask-tint.is-waiting {
+  background: #e4e6eb;
+  color: #4a4f60;
+  box-shadow: none;
+}
+html[data-chat-theme="dark"] .ask .ask-tint.is-waiting {
+  background: #343949;
+  color: #c9cdda;
+}

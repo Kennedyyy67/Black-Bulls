@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../Icon";
 import { checklistDone, type AnswerData } from "../AnswerCard";
 import type { Office, RouteResult, TravelMode } from "../../lib/types";
+import { useMapText } from "../mapText";
 import { GUIDE_DONE, GUIDE_STEPS, guideOffice, isOnline, stepLabel, type GuideProgress, type GuideStepKey } from "./types";
 import { AboutStep } from "./steps/AboutStep";
 import { BringStep } from "./steps/BringStep";
@@ -60,6 +61,7 @@ const STEP_ICON: Record<GuideStepKey | "done", string> = {
 export function GuideSheet(props: GuideSheetProps) {
   const { open, data, ready, progress, onStep, onClose } = props;
   const g = useGuideText();
+  const mt = useMapText();
   const s = data.service;
   const online = isOnline(data);
   const office = guideOffice(data);
@@ -198,9 +200,9 @@ export function GuideSheet(props: GuideSheetProps) {
       <div className="guide-foot">
         <button
           type="button"
-          className={`ask-tint guide-wide guide-primary ${held || noHall ? "is-locked" : ""}`}
+          className={`ask-tint guide-wide guide-primary ${held ? "is-locked" : noHall ? "is-waiting" : ""}`}
           aria-disabled={held || noHall || undefined}
-          title={held ? g.tickFirst : noHall ? g.whichBarangay : undefined}
+          title={held ? g.tickFirst : undefined}
           onClick={held ? () => setNudge((n) => n + 1) : noHall ? openPicker : primary.run}
         >
           {held ? (
@@ -209,7 +211,7 @@ export function GuideSheet(props: GuideSheetProps) {
             </>
           ) : noHall ? (
             <>
-              <Icon name="lock" size={17} /> {g.whichBarangay}
+              {mt.choose.replace("…", "")}
             </>
           ) : (
             <>
