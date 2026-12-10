@@ -13,10 +13,14 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- loaded as "print" so the page can paint before the fonts arrive, then switched on -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@400..800&amp;family=Plus+Jakarta+Sans:wght@500..800&amp;family=Source+Sans+3:wght@400..700&amp;display=swap"
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&amp;family=Plus+Jakarta+Sans:wght@500..800&amp;family=Source+Sans+3:wght@400..700&amp;display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&amp;family=Plus+Jakarta+Sans:wght@500..800&amp;family=Source+Sans+3:wght@400..700&amp;display=swap" rel="stylesheet" /></noscript>
   </head>
   <body>
     <div id="root"></div>
