@@ -46,9 +46,8 @@ type Msg =
       texts?: Partial<Record<Language, string>>;
       suggestions?: string[];
       suggestionsBy?: Partial<Record<Language, string[]>>;
-      /** the language the reply was given in, and whether it was read from the question (English picked) */
+      /** the language the reply was given in */
       language?: Language;
-      auto?: boolean;
       tone?: "warn" | "error";
       retry?: string;
       took?: number;
@@ -61,8 +60,6 @@ type Msg =
       intro: string;
       intros?: Partial<Record<Language, string>>;
       language: Language;
-      /** true when English was picked and the reply's language was read from the question */
-      auto?: boolean;
       data: AnswerData;
       /** requirement labels ticked as ready; routing to the office waits until all are */
       ready?: string[];
@@ -87,12 +84,12 @@ interface RouteState {
   officeId?: string;
 }
 
-/** Starter questions in all three languages residents use; the label carries the category colour instead of an icon. */
-const STARTERS: Array<{ q: string; cat: "catPassport" | "catCivil" | "catNbi" | "catLto"; tone: string; lang: string }> = [
-  { q: "Paano mag-apply ng bagong pasaporte?", cat: "catPassport", tone: "social", lang: "Filipino" },
-  { q: "Pila ang bayad sa PSA birth certificate?", cat: "catCivil", tone: "civil", lang: "Hiligaynon" },
-  { q: "NBI clearance for first-time jobseekers", cat: "catNbi", tone: "nbi", lang: "English" },
-  { q: "Ano ang kailangan para sa student permit?", cat: "catLto", tone: "lto", lang: "Filipino" },
+/** Starter questions, shown and sent in the picked language (questionIn); the label carries the category colour instead of an icon. */
+const STARTERS: Array<{ q: string; cat: "catPassport" | "catCivil" | "catNbi" | "catLto"; tone: string }> = [
+  { q: "How do I apply for a new passport?", cat: "catPassport", tone: "social" },
+  { q: "How much is a PSA birth certificate?", cat: "catCivil", tone: "civil" },
+  { q: "NBI clearance for first-time jobseekers", cat: "catNbi", tone: "nbi" },
+  { q: "What do I need for a student permit?", cat: "catLto", tone: "lto" },
 ];
 const MORE = [
   ["moreBusiness", "What do I need for a new business permit?"],
@@ -112,7 +109,7 @@ const FOLLOW: Record<string, string[]> = {
   "lto-student-driver-permit": ["How do I get a non-professional driver's license?", "How do I renew my car registration?"],
   "lto-non-professional-driver-license": ["Professional driver's license requirements", "How do I renew my car registration?"],
   "lto-professional-driver-license": ["How do I get a non-professional driver's license?", "Regular NBI clearance requirements"],
-  "lto-vehicle-registration-renewal": ["How do I get a non-professional driver's license?", "Ano ang kailangan para sa student permit?"],
+  "lto-vehicle-registration-renewal": ["How do I get a non-professional driver's license?", "What do I need for a student permit?"],
   "iloilo-business-permit-new": ["How do I get an SSS number?", "Regular NBI clearance requirements"],
   "philsys-digital-national-id": ["Replace a damaged national ID", "How much is a PSA birth certificate?"],
   "philsys-national-id-replacement-damaged": ["How do I get a digital national ID?", "How much is a PSA birth certificate?"],
@@ -282,15 +279,6 @@ function BotHead({ fresh, note }: { fresh?: boolean; note: string }) {
 /** one string per language */
 function textsIn(make: (l: Language) => string): Record<Language, string> {
   return { en: make("en"), fil: make("fil"), hil: make("hil") };
-}
-
-/**
- * The language a reply is shown in. Filipino or Hiligaynon picked: that language, for every reply, old ones too.
- * English picked: a reply whose language was read from the question keeps it; the rest show in English.
- */
-function shownIn(m: { language?: Language; auto?: boolean }, ui: Language): Language {
-  if (ui !== "en") return ui;
-  return m.auto && m.language ? m.language : "en";
 }
 
 function Stream({ text, fresh }: { text: string; fresh?: boolean }) {
@@ -465,12 +453,12 @@ export default function Dashboard() {
   checklistRef.current = checklist;
 
   const pushAnswer = useCallback(
-    (intro: string, language: Language, data: AnswerData, took?: number, intros?: Record<Language, string>, auto?: boolean) => {
+    (intro: string, language: Language, data: AnswerData, took?: number, intros?: Record<Language, string>) => {
       const id = uid();
       const ready = checklistRef.current.find((c) => c.serviceId === data.service.id)?.checked;
       setMsgs((m) => [
         ...m.filter((x) => !("kind" in x && x.kind === "typing")),
-        { id, role: "bot", kind: "answer", intro, intros, language, auto, data, ready, view: BRIEF_INTENTS.has(data.intent) ? "brief" : "choose", took, fresh: true },
+        { id, role: "bot", kind: "answer", intro, intros, language, data, ready, view: BRIEF_INTENTS.has(data.intent) ? "brief" : "choose", took, fresh: true },
       ]);
       setActiveId(id);
       setOverride(null);
@@ -501,7 +489,8 @@ export default function Dashboard() {
       const stale = () => convo !== convoRef.current;
       try {
         const pick = uiLangRef.current;
-        const r = await api.ask(q, lastServiceId, barangayId, pick === "en" ? null : pick);
+        // always the picked language: a question typed or tapped in another language still gets its reply in this one
+        const r = await api.ask(q, lastServiceId, barangayId, pick);
         if (stale()) return;
         const lines = thinkLines(replyText(r.language))[r.type];
         planThinking(lines);
@@ -520,7 +509,6 @@ export default function Dashboard() {
             },
             took,
             r.intros,
-            pick === "en",
           );
         } else {
           setMsgs((m) => [
@@ -534,7 +522,6 @@ export default function Dashboard() {
               suggestions: r.suggestions,
               suggestionsBy: r.suggestionsBy,
               language: r.language,
-              auto: pick === "en",
               tone: r.type === "nomatch" ? "warn" : undefined,
               took,
               fresh: true,
@@ -1177,7 +1164,7 @@ export default function Dashboard() {
                 >
                   <span className="ask-card-cat">{d[s.cat]}</span>
                   <span className="ask-card-q">{questionIn(s.q, uiLang)}</span>
-                  <span className="ask-card-lang">{uiLang === "en" ? s.lang : LANGUAGE_NAME[uiLang]}</span>
+                  <span className="ask-card-lang">{LANGUAGE_NAME[uiLang]}</span>
                 </button>
               ))}
             </div>
@@ -1203,7 +1190,7 @@ export default function Dashboard() {
               );
             if (m.kind === "typing") return <Thinking key={m.id} lines={m.lines ?? [replyText(uiLang).reading]} />;
             if (m.kind === "text") {
-              const L = shownIn(m, uiLang);
+              const L = uiLang;
               const text = m.texts?.[L] ?? m.text;
               const suggestions = m.suggestionsBy?.[L] ?? m.suggestions;
               return (
@@ -1235,7 +1222,7 @@ export default function Dashboard() {
                 </div>
               );
             }
-            const L = shownIn(m, uiLang);
+            const L = uiLang;
             const intro = localizeIntro(m.intros?.[L] ?? m.intro, m.data.service, L);
             const words = intro.split(/\s+/).length;
             return (

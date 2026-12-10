@@ -351,11 +351,14 @@ export function useLocalService(s: Service): Service {
 }
 
 /**
- * The API's opening line names the service in English ("para sa passport renewal"); swap in the local name.
+ * The API's opening line names the service, and for a service with no fixed office its office, in English; swap in the local names.
  * Mirrors how the API writes the name: the short title without its bracket, lower-cased when it starts with a plain word.
  */
 export function localizeIntro(intro: string, s: Service, language: UiLanguage): string {
   if (language === "en") return intro;
+  // a service with no fixed office ("The barangay hall of the applicant's barangay") is named by its English office label
+  const office = recordIn(s.officeLabel, language);
+  if (office !== s.officeLabel) intro = intro.replace(s.officeLabel, office);
   const short = s.shortTitle.replace(/\s*\(.*\)$/, "");
   const local = recordIn(short, language);
   if (local === short) return intro;

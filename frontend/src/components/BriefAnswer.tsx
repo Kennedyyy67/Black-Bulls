@@ -144,7 +144,7 @@ export function BriefAnswer({ language, data, mapOpen, active, onShowMap, barang
       {kind === "requirements" && (
         <ul className="brief-reqs">
           {s.requirements.map((r) => (
-            <li key={r.label}>{r.label}</li>
+            <li key={r.label}>{r.shown ?? r.label}</li>
           ))}
         </ul>
       )}
