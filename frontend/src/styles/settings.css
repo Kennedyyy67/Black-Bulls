@@ -668,7 +668,7 @@ html[data-chat-theme="dark"] .ask :is(.ans-onmap.is-link, .brgy-trigger:hover, .
   text-decoration-color: rgb(141 156 246 / 40%);
   border-color: rgb(141 156 246 / 40%);
 }
-html[data-chat-theme="dark"] .ask :is(.ans-brgy.is-needed, .ans-more details.is-warn) {
+html[data-chat-theme="dark"] .ask .ans-brgy.is-needed {
   border-color: rgb(232 184 114 / 35%);
 }
 html[data-chat-theme="dark"] .ask :is(.brgy-panel, .ask-panel) {

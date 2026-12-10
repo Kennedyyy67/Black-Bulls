@@ -292,20 +292,6 @@ export function AnswerCard({
             </dl>
           </details>
         )}
-
-        {s.toVerify.length > 0 && (
-          <details className="is-warn">
-            <summary>
-              {a.toVerify} <span className="ans-count">{s.toVerify.length}</span>
-              <Icon name="chevron-down" size={16} />
-            </summary>
-            <ul className="ans-verify">
-              {s.toVerify.map((v) => (
-                <li key={v}>{v}</li>
-              ))}
-            </ul>
-          </details>
-        )}
       </div>
 
       <div className="ans-actions">
