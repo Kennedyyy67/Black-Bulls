@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "./api";
+import { BRGY_KEY, CHAT_KEY } from "./storageKeys";
 import type { ChecklistItem, User } from "./types";
 
 interface SessionValue {
@@ -59,8 +60,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setChecklist([]);
         return user;
       },
+      // throws when the server can't be reached: only the server can remove the sign-in cookie, so the caller says so
       logout: async () => {
-        await api.logout().catch(() => undefined);
+        await api.logout();
+        try {
+          sessionStorage.removeItem(CHAT_KEY);
+          localStorage.removeItem(BRGY_KEY);
+        } catch {
+          /* storage blocked: nothing was saved there either */
+        }
         setUser(null);
         setChecklist([]);
       },

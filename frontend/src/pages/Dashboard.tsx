@@ -26,6 +26,7 @@ import { localizeIntro, recordIn, useRecordText } from "../lib/recordText";
 import { pinNote, useMapText } from "../components/mapText";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { useSession } from "../lib/session";
+import { BRGY_KEY, CHAT_KEY } from "../lib/storageKeys";
 import { useToast } from "../lib/toast";
 import { motionReduced, useChatSettings } from "../lib/chatSettings";
 import { fill, replyText, useChatText, type ReplyText } from "../lib/chatStrings";
@@ -138,8 +139,6 @@ function thinkLines(r: ReplyText) {
 const STEP_MS = 700; // time each status line stays up
 const MARK_LOOP_MS = 1400; // one loop of the route mark; keep in step with --ask-mark-loop in ask.css
 
-const CHAT_KEY = "gp_chat_v1";
-const BRGY_KEY = "gp_barangay";
 const uid = () => Math.random().toString(36).slice(2, 10);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const reduceMotion = motionReduced;
@@ -1459,8 +1458,15 @@ export default function Dashboard() {
                 className="ask-glass ask-drawer-wide"
                 tabIndex={drawerOpen ? 0 : -1}
                 onClick={async () => {
-                  await logout();
-                  setDrawerOpen(false);
+                  try {
+                    await logout();
+                  } catch (err) {
+                    toast((err as ApiError).message, "error");
+                    return;
+                  }
+                  // the next person on this phone starts with an empty chat and no saved hall
+                  newQuestion();
+                  setBarangayId(null);
                   toast(d.signedOut, "info");
                 }}
               >

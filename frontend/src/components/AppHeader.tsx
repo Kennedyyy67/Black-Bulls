@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { LogoMark } from "./Logo";
 import { Icon } from "./Icon";
 import { useSession } from "../lib/session";
+import type { ApiError } from "../lib/api";
 import { useToast } from "../lib/toast";
 import { fill } from "../lib/i18n";
 import { usePageText } from "./pageText";
@@ -115,7 +116,12 @@ export function AppHeader() {
                   type="button"
                   className="gp-menu-item"
                   onClick={async () => {
-                    await logout();
+                    try {
+                      await logout();
+                    } catch (err) {
+                      toast((err as ApiError).message, "error");
+                      return;
+                    }
                     toast(p.signedOut, "info");
                     navigate("/ask");
                   }}
