@@ -60,7 +60,7 @@ export const OFFICES: Office[] = [
     district: "Iloilo City Proper",
     phone: "(034) 335-0316 / 335-0907",
     link: "https://www.psaserbilis.com.ph/",
-    note: "PSA Serbilis: Mon–Fri, 7:00 AM–5:00 PM (PSA, 2023); walk-ins need an appointment from appointment.psa.gov.ph. PhilSys: Mon–Fri, 8:00 AM–5:00 PM. Pin is approximate.",
+    note: "PSA Serbilis: Mon–Fri, 7:00 AM–5:00 PM (PSA, 2023); walk-ins need an appointment from appointment.psa.gov.ph. PhilSys: Mon–Fri, 8:00 AM–5:00 PM, (033) 327-9219 (PSA Iloilo Provincial Statistical Office). Pin is approximate.",
     lat: 10.69745,
     lng: 122.5652,
     coordSource: "approximate",
@@ -107,7 +107,7 @@ export const OFFICES: Office[] = [
     district: "Jaro",
     phone: "(033) 326-2482 / (033) 487-2627",
     link: "https://ltms.lto.gov.ph",
-    note: "Mon–Fri, 8:00 AM–5:00 PM. License renewals also at the Robinsons Place Iloilo DLRO and the LTO office at Festive Walk Mall.",
+    note: "Mon–Fri, 8:00 AM–5:00 PM. District office also 0915-596-6515. License renewals also at the Robinsons Place Iloilo DLRO, (033) 503-4278, and the LTO office at Festive Walk Mall.",
     lat: 10.73844, // Google Maps Plus Code PHQ6+9Q (LTO Region VI), confirmed by the team
     lng: 122.56194,
     coordSource: "supplied-plus-code",

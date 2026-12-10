@@ -185,8 +185,9 @@ api.post(
     if (email.length > 254 || !EMAIL_RE.test(email)) return void res.status(400).json({ error: "Enter a valid email address.", field: "email" });
     if (password.length < 8)
       return void res.status(400).json({ error: "Use at least 8 characters for your password.", field: "password" });
-    if (password.length > 128)
-      return void res.status(400).json({ error: "Use at most 128 characters for your password.", field: "password" });
+    // bcrypt reads only the first 72 bytes, so a longer password would silently match any password that starts the same
+    if (Buffer.byteLength(password) > 72)
+      return void res.status(400).json({ error: "Use at most 72 characters for your password (fewer if it has accents or symbols).", field: "password" });
     if (findUserByEmail(email))
       return void res.status(409).json({ error: "An account with this email already exists. Log in instead.", field: "email" });
     let user;

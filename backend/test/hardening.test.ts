@@ -40,7 +40,7 @@ async function call(path: string, init: RequestInit & { cookie?: string } = {}) 
 
 const post = (path: string, body: unknown, cookie?: string) => call(path, { method: "POST", body: JSON.stringify(body), cookie });
 
-test("signup refuses a password longer than 128 characters", async () => {
+test("signup refuses a password longer than 72 bytes", async () => {
   const r = await post("/auth/signup", { email: "long@test.local", password: "x".repeat(129) });
   assert.equal(r.status, 400);
   assert.equal(r.body.field, "password");
@@ -103,4 +103,12 @@ test("signup refuses an email longer than 254 characters", async () => {
   const r = await post("/auth/signup", { email: `${"a".repeat(250)}@test.local`, password: "password-123" });
   assert.equal(r.status, 400);
   assert.equal(r.body.field, "email");
+});
+
+test("signup counts bytes, not characters, against the 72-byte password limit", async () => {
+  const ok = await post("/auth/signup", { email: "bytes-ok@test.local", password: "x".repeat(72) });
+  assert.equal(ok.status, 201);
+  const tooLong = await post("/auth/signup", { email: "bytes-long@test.local", password: "ñ".repeat(37) }); // 37 characters, 74 bytes
+  assert.equal(tooLong.status, 400);
+  assert.equal(tooLong.body.field, "password");
 });
