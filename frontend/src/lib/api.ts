@@ -56,6 +56,10 @@ const SERVER_ERRORS: Record<string, { fil: string; hil: string }> = {
     fil: "Gumamit ng hindi bababa sa 8 karakter para sa password mo.",
     hil: "Gamita ang indi magnubo sa 8 ka karakter para sa imo password.",
   },
+  "Use at most 72 characters for your password (fewer if it has accents or symbols).": {
+    fil: "Hanggang 72 karakter lang ang password mo (mas kaunti kung may accent o simbolo).",
+    hil: "Tubtob 72 ka karakter lang ang imo password (mas diutay kon may accent ukon simbolo).",
+  },
   "Use at most 128 characters for your password.": {
     fil: "Hanggang 128 karakter lang ang password mo.",
     hil: "Tubtob 128 ka karakter lang ang imo password.",
