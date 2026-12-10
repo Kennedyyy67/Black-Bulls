@@ -119,6 +119,13 @@ export default function Admin() {
     }
   };
 
+  /** The office or service an activity entry is about, by name. A new account has nothing to add. */
+  const targetName = ({ action, target }: AuditEntry) => {
+    if (action === "office.update") return data?.offices.find((o) => o.id === target)?.name ?? target;
+    if (action === "service.verify") return data?.services.find((s) => s.id === target)?.title ?? target;
+    return action === "account.create" ? null : target;
+  };
+
   const counts = data
     ? {
         offices: data.offices.filter((o) => o.kind === "government" || o.kind === "online").length,
@@ -323,7 +330,7 @@ export default function Admin() {
                     <div>
                       <div className="cell-title">{ACTION_LABEL[a.action] ?? a.action}</div>
                       <div className="cell-sub">
-                        {a.by} · {a.target} · {new Date(a.at).toLocaleString()}
+                        {[a.by, targetName(a), new Date(a.at).toLocaleString()].filter(Boolean).join(" · ")}
                       </div>
                     </div>
                   </li>
