@@ -512,7 +512,7 @@
 }
 .secnav-panel-hotlines .utility-button {
   width: 100%;
-  padding: 0 10px;
+  padding: 0 14px;
   min-height: 44px;
   border-radius: 8px;
   color: var(--ink);
@@ -532,6 +532,35 @@
     width: 100%;
     padding-inline: 16px;
     gap: 4px;
+  }
+}
+/* phones: one swipeable row instead of three, and menus that span the screen */
+@media (max-width: 760px) {
+  .secondary-nav-inner {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .secondary-nav-inner > * {
+    flex: none;
+  }
+  /* static, so a menu is placed against the bar and the scrolling row can't clip it */
+  .secnav-dropdown {
+    position: static;
+  }
+  .secnav-panel {
+    top: calc(100% + 4px);
+    left: 12px;
+    right: 12px;
+  }
+  .secnav-panel-hotlines .utility-popover-panel {
+    position: fixed;
+    inset: auto 12px 12px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    transform: none;
   }
 }
 .hero-stats {
