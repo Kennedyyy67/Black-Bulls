@@ -77,7 +77,7 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
               <h2>{f.use}</h2>
               <ul>
                 <li><Link to="/ask">{f.ask}</Link></li>
-                <li><Link to="/checklist">{f.checklist}</Link></li>
+                {signedIn && <li><Link to="/checklist">{f.checklist}</Link></li>}
                 {!signedIn && <li><Link to="/auth?next=%2Fask">{f.signIn}</Link></li>}
               </ul>
             </div>
