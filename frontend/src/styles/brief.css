@@ -1,0 +1,273 @@
+/* Short answers: only the fee, time, office, list or steps that was asked about,
+   then a small offer to carry on to getting the document. Uses the .ask palette, so dark mode follows. */
+
+.brief {
+  margin-top: 12px;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.brief-head small {
+  display: block;
+  color: var(--faint);
+  font: 700 12.5px var(--btn);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.brief-head h3 {
+  margin: 2px 0 12px;
+  font: 800 19px/1.25 var(--display);
+}
+
+.brief-big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  font: 800 30px/1.15 var(--display);
+  letter-spacing: -0.01em;
+}
+.brief-big em {
+  color: var(--faint);
+  font: 600 14px var(--btn);
+  font-style: normal;
+}
+.brief-note {
+  margin: 10px 0 0;
+  color: var(--warn);
+  font-size: 15px;
+}
+
+.brief-fees {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.brief-fees li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.brief-fees li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.brief-fees div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brief-fees b {
+  flex: none;
+  font: 800 18px var(--display);
+  white-space: nowrap;
+}
+.brief-fees p {
+  margin: 2px 0 0;
+  color: var(--faint);
+  font-size: 15px;
+}
+.brief-fees em {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.brief-dl {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.brief-dl div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.brief-dl dt {
+  color: var(--faint);
+  font: 600 13px var(--btn);
+}
+.brief-dl dd {
+  margin: 2px 0 0;
+}
+
+.brief-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 12px;
+}
+.brief-place > svg {
+  margin-top: 3px;
+  color: var(--accent);
+}
+.brief-place > div {
+  flex: 1 1 240px;
+}
+.brief-place strong {
+  display: block;
+  font: 700 17px var(--body);
+}
+.brief-place span {
+  color: var(--muted);
+  font-size: 15.5px;
+}
+.brief-onmap {
+  color: var(--accent);
+  font: 600 14px var(--btn);
+}
+.brief-brgy {
+  margin-top: 14px;
+}
+.brief-brgy label {
+  display: block;
+  margin-bottom: 6px;
+  font: 600 15px var(--btn);
+}
+
+.brief-reqs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.brief-reqs li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.brief-reqs li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.brief-reqs em {
+  flex: none;
+  font: 600 13px var(--btn);
+  font-style: normal;
+}
+.brief-steps {
+  margin: 0;
+  padding-left: 22px;
+}
+.brief-steps li {
+  margin: 6px 0;
+  padding-left: 4px;
+}
+
+.brief .tone-accent {
+  color: var(--accent);
+}
+.brief .tone-ok {
+  color: var(--ok);
+}
+.brief .tone-warn {
+  color: var(--warn);
+}
+.brief .tone-muted {
+  color: var(--faint);
+}
+
+.brief-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  color: var(--faint);
+  font: 500 13.5px var(--btn);
+}
+
+/* the offer to carry on */
+.brief-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin-top: 16px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  animation: brief-in 420ms var(--ease) 600ms both;
+}
+@keyframes brief-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.brief-next-ic {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--accent);
+}
+.brief-next-text {
+  flex: 1 1 220px;
+}
+.brief-next-text strong {
+  display: block;
+  font: 700 16px var(--display);
+}
+.brief-next-text span {
+  color: var(--muted);
+  font-size: 15px;
+}
+.brief-next-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.brief-next-x {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--faint);
+}
+.brief-next-x:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+.brief-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 15px var(--btn);
+}
+.brief-more:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 599px) {
+  .brief {
+    padding: 16px;
+  }
+  .brief-next-acts {
+    width: 100%;
+  }
+  .brief-next-acts .ask-tint,
+  .brief-next-acts .ask-glass {
+    flex: 1;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brief-next {
+    animation: none;
+  }
+}
