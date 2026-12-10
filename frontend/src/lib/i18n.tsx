@@ -96,8 +96,8 @@ const STRINGS = {
   "trust.2.title": { en: "Every value is labeled", fil: "May label ang bawat halaga", hil: "Tanan nga halaga may label" },
   "trust.2.text": {
     en: "Fees, requirements and steps carry a status: Fixed, Supplied, Waived, Variable, Estimate or Unverified. A card shows Cited only when its source is confirmed, and Source to check otherwise.",
-    fil: "May status ang mga bayad, requirement at hakbang: Fixed, Supplied, Waived, Variable, Estimate o Unverified. Nagpapakita lamang ng Cited ang card kung confirmed ang source nito, at Source to check kung hindi.",
-    hil: "May status ang mga bayad, requirement kag lakang: Fixed, Supplied, Waived, Variable, Estimate ukon Unverified. Ginapakita lang ang Cited kon kumpirmado ang ginhalinan, kag Source to check kon indi.",
+    fil: "May status ang mga bayad, requirement at hakbang: Takda, Ibinigay, Libre, Nag-iiba, Tantiya o Hindi pa beripikado. Ipinapakita lang ng card ang “may source ang sagot” kapag kumpirmado ang source nito, at “suriin ang source” kung hindi.",
+    hil: "May status ang mga bayad, requirement kag lakang: Takda, Ginhatag, Libre, Nagalain-lain, Banta ukon Wala pa nabiripikar. Ginapakita lang sang card ang “may source ang sabat” kon kumpirmado ang ginhalinan, kag “usisaa ang source” kon indi.",
   },
   "trust.3.title": { en: "Checked, not just posted", fil: "Sinuri, hindi lang na-post", hil: "Gin-usisa, indi lang gin-post" },
   "trust.3.text": {
@@ -169,4 +169,20 @@ export function useLanguage() {
   const ctx = useContext(LanguageContext);
   if (!ctx) throw new Error("useLanguage must be used within a LanguageProvider");
   return ctx;
+}
+
+/**
+ * A component's own words in the three languages, beside the component.
+ * Every language must carry every English key, or the build fails.
+ * Use: `const useText = defineText({ en: {...}, fil: {...}, hil: {...} });` then `const tx = useText();`
+ */
+export function defineText<T extends Record<string, string>>(dict: { en: T } & Record<"fil" | "hil", { [K in keyof T]: string }>) {
+  return function useText(): T {
+    return dict[useLanguage().language] as T;
+  };
+}
+
+/** "{name}" style placeholders */
+export function fill(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
 }

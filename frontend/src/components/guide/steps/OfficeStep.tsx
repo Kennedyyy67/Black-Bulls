@@ -1,8 +1,10 @@
 import { Icon } from "../../Icon";
 import type { AnswerData } from "../../AnswerCard";
+import { useGuideText } from "../text";
 
 /** Step 5: what happens once you are at the office, in order. */
 export function OfficeStep({ data }: { data: AnswerData }) {
+  const g = useGuideText();
   const s = data.service;
   return (
     <>
@@ -14,7 +16,7 @@ export function OfficeStep({ data }: { data: AnswerData }) {
       {s.headline.time && (
         <p className="guide-plain">
           <Icon name="clock" size={16} />
-          Processing time: <b>{s.headline.time}</b>
+          {g.processingTime} <b>{s.headline.time}</b>
         </p>
       )}
       {s.toVerify[0] && (

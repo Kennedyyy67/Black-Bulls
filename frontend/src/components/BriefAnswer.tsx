@@ -6,6 +6,7 @@ import type { Intent, Office } from "../lib/types";
 import type { AnswerData } from "./AnswerCard";
 import { fill, replyText, type ReplyText } from "../lib/chatStrings";
 import type { Language } from "../lib/types";
+import { tagText } from "./answerText";
 import "../styles/brief.css";
 
 /** Questions about one fact get only that fact; anything broader still gets the full answer. */
@@ -32,6 +33,7 @@ interface Props {
 export function BriefAnswer({ language, data, mapOpen, active, onShowMap, barangayHalls, districts, onBarangay, onGuide, onFull }: Props) {
   const [nextOpen, setNextOpen] = useState(true);
   const r = replyText(language);
+  const tag = tagText(language);
   const { service: s, office, intent } = data;
   const kind = (intent === "general" ? "requirements" : intent) as Exclude<Intent, "general">;
   const isBarangay = s.officeId === "barangay";
@@ -53,11 +55,11 @@ export function BriefAnswer({ language, data, mapOpen, active, onShowMap, barang
               <li key={f.label}>
                 <div>
                   <span>{f.label}</span>
-                  <b className={`tone-${tagTone(f.tag)}`}>{f.amount ?? f.tag}</b>
+                  <b className={`tone-${tagTone(f.tag)}`}>{f.amount ?? tag[f.tag]}</b>
                 </div>
                 {(f.amount || f.note) && (
                   <p>
-                    {f.amount && <em>{f.tag}</em>}
+                    {f.amount && <em>{tag[f.tag]}</em>}
                     {f.amount && f.note && " · "}
                     {f.note}
                   </p>
@@ -68,7 +70,7 @@ export function BriefAnswer({ language, data, mapOpen, active, onShowMap, barang
         ) : (
           <p className="brief-big">
             {s.headline.fee}
-            {s.fees[0] && <em>{s.fees[0].tag}</em>}
+            {s.fees[0] && <em>{tag[s.fees[0].tag]}</em>}
           </p>
         ))}
       {kind === "fee" && s.feesNeedConfirmation && <p className="brief-note">{r.confirmFees}</p>}

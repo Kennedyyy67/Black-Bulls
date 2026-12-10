@@ -1,5 +1,7 @@
 import { Icon } from "../../Icon";
 import { checklistDone, requiredProgress, type AnswerData } from "../../AnswerCard";
+import { useGuideText } from "../text";
+import { fill } from "../../../lib/i18n";
 
 interface Props {
   data: AnswerData;
@@ -12,6 +14,7 @@ interface Props {
 
 /** Step 2: the requirements only, each ticked off as it is ready. Routing waits for all of them. */
 export function BringStep({ data, ready, onToggle, nudge, onAsk }: Props) {
+  const g = useGuideText();
   const s = data.service;
   const have = new Set(ready);
   const done = checklistDone(s, ready);
@@ -35,7 +38,7 @@ export function BringStep({ data, ready, onToggle, nudge, onAsk }: Props) {
               </button>
               {r.related && !on && (
                 <button type="button" className="guide-related" onClick={() => onAsk(r.related!)}>
-                  Don't have it yet? How to get this
+                  {g.howToGet}
                 </button>
               )}
             </li>
@@ -44,10 +47,10 @@ export function BringStep({ data, ready, onToggle, nudge, onAsk }: Props) {
       </ul>
       <p className={`guide-count ${done ? "is-done" : ""}`} aria-live="polite">
         {req.total === 0
-          ? "Nothing to bring for this one."
+          ? g.nothingToBring
           : done
-          ? "Everything is ready. The route is unlocked."
-          : `${req.have} of ${req.total} ready. Tick every item to continue.`}
+          ? g.allReady
+          : fill(g.someReady, { have: req.have, total: req.total })}
       </p>
     </>
   );
