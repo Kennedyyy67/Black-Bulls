@@ -29,7 +29,7 @@ interface Chunk {
 // ── Normalization ────────────────────────────────────────────────────────────
 
 /** the words that say a document is NOT wanted: "not", "instead of", "I don't need", "ayaw ko ng", "hindi ko kailangan ang" */
-const NEG_LEAD = String.raw`(?:not|hindi|dili|indi|instead of|rather than|(?:don'?t|do not|doesn'?t|didn'?t|won'?t) (?:want|need)|ayaw (?:ko|nako|namin)(?: ng| sang| sa)?|(?:hindi|di|dili|indi) ko (?:gusto|kailangan|kinahanglan)(?: ng| ang| sang)?)`;
+const NEG_LEAD = String.raw`(?:not|hindi|dili|indi|(?:kahit|kung|bisan) (?:wala|walang)(?: pa)?(?: ng| ang| akong| ako| ko| sang)*|instead of|rather than|(?:don'?t|do not|doesn'?t|didn'?t|won'?t) (?:want|need)|ayaw (?:ko|nako|namin)(?: ng| sang| sa)?|(?:hindi|di|dili|indi) ko (?:gusto|kailangan|kinahanglan)(?: ng| ang| sang)?)`;
 
 /** a document named only to say it is not wanted: "PSA marriage certificate, not CENOMAR" */
 const NEGATED_DOC = new RegExp(String.raw`\b${NEG_LEAD}\s+(an? |the )?(nbi|cenomar|psa|sss|umid|philhealth|cedula|sedula|ctc|dti|digital|renewal|renew|new|bago)\b`, "g");
@@ -204,10 +204,11 @@ const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp | ((t: string)
   // other PSA civil records; a birth certificate or another covered document named beside them is the question ("his death cert is done, how do I get his PSA birth certificate?")
   { topic: /\b(death|kamatayan|annulment|adoption|divorce|legitimation)\b/, unless: /\b(birth cert\w*|cenomar|nbi|sss|philsys|barangay certification|business permit|student'?s? permit|driver'?s? licen[cs]e|passport|pasaporte)\b/ },
   // things that are not services of the city, LTO or the agencies GovPath covers
-  { topic: /\b(franchise|ltfrb|toda)\b|\b(building|construction|occupancy|zoning|electrical|fencing|demolition) permit\b|\bbarangay id\b|\b(traffic violation|violation ticket|traffic ticket|apprehension|confiscat\w*|gin-?confiscate)\b|\b(transfer of ownership|ownership transfer|deed of sale|second[\s-]?hand)\b/, unless: COVERED_DOC },
+  { topic: /\b(franchise|ltfrb|toda)\b|\b(building|construction|occupancy|zoning|electrical|fencing|demolition) permit\b|\bbarangay id\b|\b(traffic violation|violation ticket|traffic ticket|apprehension|confiscat\w*|gin-?confiscate)\b|\b(transfer of ownership|ownership transfer|deed of sale|second[\s-]?hand)\b|\bownership\b|\b(bought|binili|gin-?bakal)\b[^.?!]*\b(from|sa|sang)\b/, unless: COVERED_DOC },
+  { topic: /^(?=.*\b(passport|pasaporte)\b)(?=.*(?:\b(?:embassy|consulate)\b|\b(?:in|at|from|sa|sang) (?:hong kong|japan|dubai|singapore|saudi|qatar|kuwait|taiwan|korea|canada|usa|america|london|italy|malaysia|australia)\b))/ },
   // clearances from other bodies stay uncovered even when compared with the NBI clearance
   { topic: /\b(court|rtc|mtc|prosecutor|ombudsman|sandiganbayan) clearance\b/ },
-  { topic: /\b(visa|immigration|alien|acr)\b|\b(scholarship|iskolar)\b|\b(oec|owwa)\b/, unless: COVERED_DOC },
+  { topic: /\b(visa|immigration|alien|acr)\b|\b(scholarships?|iskolar\w*)\b|\b(oec|owwa)\b/, unless: COVERED_DOC },
   { topic: /\b(senior citizens?|senior id|pwd|solo parent)\b/, unless: COVERED_DOC },
   // PhilHealth and SSS benefits are not the registration service; a hospital bill or a claim needs no SSS in the same clause
   { topic: /\bhospital bill\b|\bfile (a |my |the )?claims?\b|\bconfinement\b/ },

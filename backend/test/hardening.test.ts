@@ -40,7 +40,7 @@ async function call(path: string, init: RequestInit & { cookie?: string } = {}) 
 
 const post = (path: string, body: unknown, cookie?: string) => call(path, { method: "POST", body: JSON.stringify(body), cookie });
 
-test("signup refuses a password longer than 128 characters", async () => {
+test("signup refuses a password longer than 72 bytes", async () => {
   const r = await post("/auth/signup", { email: "long@test.local", password: "x".repeat(129) });
   assert.equal(r.status, 400);
   assert.equal(r.body.field, "password");
@@ -103,4 +103,29 @@ test("signup refuses an email longer than 254 characters", async () => {
   const r = await post("/auth/signup", { email: `${"a".repeat(250)}@test.local`, password: "password-123" });
   assert.equal(r.status, 400);
   assert.equal(r.body.field, "email");
+});
+
+test("signup counts bytes, not characters, against the 72-byte password limit", async () => {
+  const ok = await post("/auth/signup", { email: "bytes-ok@test.local", password: "x".repeat(72) });
+  assert.equal(ok.status, 201);
+  const tooLong = await post("/auth/signup", { email: "bytes-long@test.local", password: "ñ".repeat(37) }); // 37 characters, 74 bytes
+  assert.equal(tooLong.status, 400);
+  assert.equal(tooLong.body.field, "password");
+});
+
+test("an admin edit that leaves the pin alone keeps its status; moving the pin makes it approximate", async () => {
+  const li = await post("/auth/login", { email: "admin@test.local", password: "test-admin-password" });
+  const patch = (b: unknown) => call("/admin/offices/dti-iloilo", { method: "PATCH", cookie: li.cookie, body: JSON.stringify(b) });
+  const before = (await call("/offices")).body.offices.find((o: { id: string }) => o.id === "dti-iloilo");
+  assert.equal(before.coordSource, "cross-checked");
+  // the same coordinates sent back with a changed note: the pin and its status stay
+  const same = await patch({ lat: before.lat, lng: before.lng, note: "Mon–Fri only." });
+  assert.equal(same.status, 200);
+  assert.equal(same.body.office.coordSource, "cross-checked");
+  assert.equal(same.body.office.lat, before.lat);
+  assert.equal(same.body.office.note, "Mon–Fri only.");
+  // a coordinate that really changed: the pin is approximate again
+  const moved = await patch({ lat: before.lat + 0.0005, lng: before.lng });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.body.office.coordSource, "approximate");
 });
