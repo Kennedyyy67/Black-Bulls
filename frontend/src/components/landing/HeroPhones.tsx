@@ -173,9 +173,9 @@ function MapScreen({ routed }: { routed: boolean }) {
       line.getElement()?.setAttribute("pathLength", "1");
     const icon = (cls: string, size: number, anchor: [number, number]) =>
       L.divIcon({ className: "", html: `<div class="${cls}"></div>`, iconSize: [size, size], iconAnchor: anchor });
-    L.marker(ROUTE[0], { icon: icon("hero-pin-you", 18, [9, 9]), interactive: false }).addTo(m);
-    L.marker(ROUTE[ROUTE.length - 1], { icon: icon("hero-pin hero-pin-dest", 26, [13, 26]), interactive: false }).addTo(m);
-    for (const p of NEARBY) L.marker(p, { icon: icon("hero-pin hero-pin-sm", 18, [9, 18]), interactive: false }).addTo(m);
+    L.marker(ROUTE[0], { icon: icon("hero-pin-you", 18, [9, 9]), interactive: false, keyboard: false }).addTo(m);
+    L.marker(ROUTE[ROUTE.length - 1], { icon: icon("hero-pin hero-pin-dest", 26, [13, 26]), interactive: false, keyboard: false }).addTo(m);
+    for (const p of NEARBY) L.marker(p, { icon: icon("hero-pin hero-pin-sm", 18, [9, 18]), interactive: false, keyboard: false }).addTo(m);
 
     const ro = new ResizeObserver(() => m.invalidateSize({ pan: false }));
     ro.observe(el.current);
