@@ -60,7 +60,7 @@ export async function checkLogin(email: string, password: string): Promise<User 
 }
 
 export function issueSession(res: Response, user: User): void {
-  const token = jwt.sign({ sub: user.id }, sessionSecret(), { expiresIn: "30d", algorithm: "HS256" });
+  const token = jwt.sign({ sub: user.id, sv: user.sessionVersion ?? 0 }, sessionSecret(), { expiresIn: "30d", algorithm: "HS256" });
   res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -85,8 +85,10 @@ export function sessionMiddleware(req: Request, _res: Response, next: NextFuncti
   const token = req.cookies?.[COOKIE];
   if (token) {
     try {
-      const payload = jwt.verify(token, sessionSecret(), { algorithms: ["HS256"] }) as { sub: string };
-      req.user = db.users.find((u) => u.id === payload.sub);
+      const payload = jwt.verify(token, sessionSecret(), { algorithms: ["HS256"] }) as { sub: string; sv?: number };
+      const user = db.users.find((u) => u.id === payload.sub);
+      // a cookie from before the account's last sign-out is treated as signed out (cookies from before this check carry no sv: 0)
+      if (user && (payload.sv ?? 0) === (user.sessionVersion ?? 0)) req.user = user;
     } catch {
       /* expired or tampered — treat as anonymous */
     }

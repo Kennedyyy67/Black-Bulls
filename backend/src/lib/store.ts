@@ -19,6 +19,8 @@ export interface User {
   passwordHash: string;
   role: "resident" | "admin";
   createdAt: string;
+  /** raised on every sign-out; a session cookie made before the last raise no longer works */
+  sessionVersion?: number;
 }
 
 export interface ChecklistItem {

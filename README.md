@@ -84,7 +84,7 @@ Accounts, checklists and admin edits are stored in `backend/data/db.json` (git-i
 | GET | `/api/offices` | Government offices, providers, barangay halls |
 | POST | `/api/ask` | `{ question, lastServiceId?, barangayId? }` returns a cited answer, or `nomatch` / `smalltalk` |
 | GET | `/api/route?from=lat,lng&to=lat,lng&mode=car\|foot\|commute` | OSRM route with turn-by-turn steps; `commute` is a jeepney trip (404 when no mapped route links the two places) |
-| POST | `/api/auth/signup` · `/login` · `/logout`, GET `/api/auth/me` | Cookie session |
+| POST | `/api/auth/signup` · `/login` · `/logout`, GET `/api/auth/me` | Cookie session; signing out ends it on every device |
 | GET/POST/PATCH/DELETE | `/api/checklist[/:serviceId]` | Signed-in only |
 | GET | `/api/admin/overview` | Admin only |
 | PATCH | `/api/admin/offices/:id` | Admin only |

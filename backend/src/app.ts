@@ -227,10 +227,21 @@ api.post(
   }),
 );
 
-api.post("/auth/logout", (_req, res) => {
-  clearSession(res);
-  res.json({ ok: true });
-});
+// Signing out ends the session everywhere, not just in this browser: a copied cookie stops working too.
+// The cookie is cleared only once that is saved, so a failed sign-out leaves the person visibly signed in.
+api.post(
+  "/auth/logout",
+  ah(async (req, res) => {
+    // looked up again: a save conflict reloads the data and runs this a second time
+    const user = req.user && db.users.find((u) => u.id === req.user!.id);
+    if (user) {
+      user.sessionVersion = (user.sessionVersion ?? 0) + 1;
+      await save();
+    }
+    clearSession(res);
+    res.json({ ok: true });
+  }),
+);
 
 // ── Saved checklist (signed-in only) ─────────────────────────────────────────
 
