@@ -3,7 +3,7 @@
  * so its edit went with the rollback: it must fail too, and must not write a body that still holds A's failed edit.
  * Saves also wait for each other, so when A succeeds B writes after it.
  * A queued save also fails if a refresh replaced memory while it waited, because that wiped its edit too. A save whose write
- * was in flight when a refresh replaced memory fails too, and the etag is dropped so the next refresh reloads storage.
+ * landed while a refresh read it back succeeds: its edit is in storage, and failing it would make the request run twice.
  * When a put fails without an answer (timeout), storage is read back: if it holds our copy the save succeeded, otherwise
  * (or if the read-back fails too) it is rolled back.
  * Another instance saving first makes our put fail with a 412; that save is a conflict, rolled back without a read-back.
@@ -115,12 +115,18 @@ test("a save queued behind another fails if a refresh replaced memory while it w
   assert.equal(db.officeOverrides["dti-iloilo"], undefined, "the refresh replaced memory and with it the second edit");
 
   pendingPuts[before].resolve({ etag: etag() });
-  // memory was replaced while this write was in flight, so it counts as a conflict and the etag is forgotten
-  await assert.rejects(first, /try again/);
+  // the refresh read this save's own write, so the save succeeded; reporting a conflict would make its request run again
+  await first;
+  assert.equal(db.officeOverrides["lto-iloilo"]?.address, "Edit five");
   await secondFailed;
-  await refresh();
-  assert.equal(lastIfNoneMatch, undefined, "the next refresh reloads storage instead of trusting a stale etag");
   assert.equal(pendingPuts.length, before + 1, "the second save did not write a copy without its edit");
+  // the next save is still conditional: never an unconditional overwrite of storage
+  db.officeOverrides["psa-iloilo"] = { address: "Edit seven" };
+  const third = save();
+  await tick();
+  assert.equal(lastIfMatch, etag(), "the next put carries the etag of the copy in storage");
+  settleOk(pendingPuts[before + 1]);
+  await third;
 });
 
 test("a put that times out but landed counts as saved, and the next refresh knows the new etag", async () => {

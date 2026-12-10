@@ -150,12 +150,11 @@ export function save(): Promise<void> {
       replacements++;
       throw err;
     }
-    // a refresh replaced memory while the write was in flight: memory is not the copy just written, and write() has
-    // moved the etag to the new blob, so the next save would overwrite it with that older memory. Forget the etag so the next refresh reloads storage.
-    if (replacements !== startedAt) {
-      etag = null;
-      throw new ConflictError();
-    }
+    // A refresh replaced memory while the write was in flight. The put only lands on the copy we held (ifMatch), and that
+    // refresh saw a new etag, so it read this write or a later one built on it: the edit is saved, not a conflict.
+    // Memory and `committed` already hold what the refresh read, so leave them. If storage has moved past this write,
+    // the etag from our put is stale and the next save gets a 412, which retries safely.
+    if (replacements !== startedAt) return;
     committed = JSON.stringify(JSON.parse(body));
   });
   queue = run.catch(() => {});
