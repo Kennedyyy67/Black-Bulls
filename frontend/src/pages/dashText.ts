@@ -135,9 +135,6 @@ export type DashText = ReturnType<typeof useDashText>;
 
 /** The same question in Filipino and Hiligaynon; each was checked to find the same record as the English. */
 export const QUESTION_TEXT: Record<string, { fil: string; hil: string }> = {
-  // the start-screen cards: in English they show one question per language; once Filipino or Hiligaynon is picked, all follow it
-  "Paano mag-apply ng bagong pasaporte?": { fil: "Paano mag-apply ng bagong pasaporte?", hil: "Paano mag-apply sang bag-o nga pasaporte?" },
-  "Pila ang bayad sa PSA birth certificate?": { fil: "Magkano ang bayad sa PSA birth certificate?", hil: "Pila ang bayad sa PSA birth certificate?" },
   "Can I get a PSA birth certificate online?": { fil: "Puwede bang kumuha ng PSA birth certificate online?", hil: "Pwede bala magkuha sang PSA birth certificate online?" },
   "How do I apply for a new passport?": { fil: "Paano mag-apply ng bagong pasaporte?", hil: "Paano mag-apply sang bag-o nga pasaporte?" },
   "How much is a PSA birth certificate?": { fil: "Magkano ang PSA birth certificate?", hil: "Pila ang PSA birth certificate?" },
@@ -149,7 +146,7 @@ export const QUESTION_TEXT: Record<string, { fil: string; hil: string }> = {
   "How do I renew my car registration?": { fil: "Paano i-renew ang rehistro ng sasakyan ko?", hil: "Paano i-renew ang rehistro sang akon salakyan?" },
   "Professional driver's license requirements": { fil: "Mga requirement sa professional driver's license", hil: "Mga requirement sa professional driver's license" },
   "Regular NBI clearance requirements": { fil: "Mga requirement sa regular na NBI clearance", hil: "Mga requirement sa regular nga NBI clearance" },
-  "Ano ang kailangan para sa student permit?": { fil: "Ano ang kailangan para sa student permit?", hil: "Ano ang kinahanglan para sa student permit?" },
+  "What do I need for a student permit?": { fil: "Ano ang kailangan para sa student permit?", hil: "Ano ang kinahanglan para sa student permit?" },
   "How do I get an SSS number?": { fil: "Paano kumuha ng SSS number?", hil: "Paano magkuha sang SSS number?" },
   "Replace a damaged national ID": { fil: "Palitan ang sirang national ID", hil: "Bayluhan ang guba nga national ID" },
   "How do I renew my passport?": { fil: "Paano mag-renew ng pasaporte?", hil: "Paano mag-renew sang pasaporte?" },

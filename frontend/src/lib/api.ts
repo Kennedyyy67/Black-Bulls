@@ -156,7 +156,7 @@ export const api = {
   services: () => request<{ categories: Record<string, string>; services: Service[] }>("/services"),
   service: (id: string) => request<{ service: Service; office: Office | null }>(`/services/${encodeURIComponent(id)}`),
   offices: () => request<{ districts: string[]; offices: Office[] }>("/offices"),
-  /** language: the one picked in Settings, or null to let GovPath reply in the language of the question */
+  /** language: the one picked in Settings; the reply comes back in it whatever language the question is in */
   ask: (question: string, lastServiceId: string | null, barangayId: string | null, language: Language | null) =>
     request<AskResponse>("/ask", { method: "POST", ...json({ question, lastServiceId, barangayId, language }) }),
   route: (from: [number, number], to: [number, number], mode: TravelMode) =>
