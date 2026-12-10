@@ -105,6 +105,8 @@
 /* search: pill input with live results underneath */
 .hero-search-wrap {
   position: relative;
+  /* the entrance animation gives this and the chips a layer each; without this the later chips cover the results */
+  z-index: 40;
   max-width: 580px;
 }
 .hero-search {
@@ -229,6 +231,7 @@
    Phone mockups
    ========================================================= */
 .hero-phones {
+  isolation: isolate; /* the phones' own z-indexes stay below the search results */
   position: relative;
   height: 100%;
   min-height: 0;
