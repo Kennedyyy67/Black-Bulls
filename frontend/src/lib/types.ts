@@ -7,13 +7,19 @@ export type Intent = "requirements" | "fee" | "time" | "where" | "steps" | "gene
 export type OfficeKind = "government" | "online" | "barangay" | "driving-school" | "clinic";
 
 export interface Requirement {
+  /** the record's English wording; also the key a tick is saved under */
   label: string;
+  /** the label in the reader's language, set by localizeService; show this, store and compare label */
+  shown?: string;
   level: RequirementLevel;
   related?: string;
 }
 
 export interface Fee {
+  /** English wording; also the key the guide remembers the chosen option by */
   label: string;
+  /** the label in the reader's language, set by localizeService */
+  shown?: string;
   amount: string | null;
   tag: FeeTag;
   note?: string;
@@ -79,6 +85,8 @@ export type AskResponse =
       language: Language;
       intent: Intent;
       intro: string;
+      /** the same opening line in every language, so an answer on screen can follow a language switch */
+      intros?: Record<Language, string>;
       followUp: boolean;
       service: Service;
       office: Office | null;
@@ -91,7 +99,9 @@ export type AskResponse =
       language: Language;
       intent: Intent;
       intro: string;
+      intros?: Record<Language, string>;
       suggestions: string[];
+      suggestionsBy?: Record<Language, string[]>;
     };
 
 export interface User {

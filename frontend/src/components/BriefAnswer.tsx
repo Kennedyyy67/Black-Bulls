@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Icon } from "./Icon";
 import { BarangayPicker } from "./BarangayPicker";
 import { hasPin, tagTone } from "../lib/format";
@@ -7,6 +7,7 @@ import type { AnswerData } from "./AnswerCard";
 import { fill, replyText, type ReplyText } from "../lib/chatStrings";
 import type { Language } from "../lib/types";
 import { tagText } from "./answerText";
+import { localizeService } from "../lib/recordText";
 import "../styles/brief.css";
 
 /** Questions about one fact get only that fact; anything broader still gets the full answer. */
@@ -34,7 +35,8 @@ export function BriefAnswer({ language, data, mapOpen, active, onShowMap, barang
   const [nextOpen, setNextOpen] = useState(true);
   const r = replyText(language);
   const tag = tagText(language);
-  const { service: s, office, intent } = data;
+  const { office, intent } = data;
+  const s = useMemo(() => localizeService(data.service, language), [data.service, language]);
   const kind = (intent === "general" ? "requirements" : intent) as Exclude<Intent, "general">;
   const isBarangay = s.officeId === "barangay";
   const isOnline = office?.kind === "online";
@@ -54,7 +56,7 @@ export function BriefAnswer({ language, data, mapOpen, active, onShowMap, barang
             {s.fees.map((f) => (
               <li key={f.label}>
                 <div>
-                  <span>{f.label}</span>
+                  <span>{f.shown ?? f.label}</span>
                   <b className={`tone-${tagTone(f.tag)}`}>{f.amount ?? tag[f.tag]}</b>
                 </div>
                 {(f.amount || f.note) && (

@@ -26,7 +26,7 @@ export function FeesStep({ data, fee, onFee }: Props) {
           <button key={f.label} type="button" role="radio" aria-checked={f === chosen} className="guide-fee" onClick={() => onFee(f.label)}>
             <span className="guide-radio" aria-hidden="true" />
             <span className="guide-fee-text">
-              <strong>{f.label}</strong>
+              <strong>{f.shown ?? f.label}</strong>
               {f.note && <span>{f.note}</span>}
             </span>
             <span className={`guide-fee-amt tone-${tagTone(f.tag)}`}>{f.amount ?? tag[f.tag]}</span>

@@ -33,7 +33,7 @@ export function BringStep({ data, ready, onToggle, nudge, onAsk }: Props) {
                   <Icon name="check" size={15} strokeWidth={3.2} />
                 </span>
                 <span>
-                  <strong>{r.label}</strong>
+                  <strong>{r.shown ?? r.label}</strong>
                 </span>
               </button>
               {r.related && !on && (

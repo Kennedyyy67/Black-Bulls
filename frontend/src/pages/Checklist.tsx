@@ -10,6 +10,7 @@ import { useToast } from "../lib/toast";
 import { fill } from "../lib/i18n";
 import { usePageText } from "../components/pageText";
 import type { ChecklistItem, Office } from "../lib/types";
+import { useRecordText } from "../lib/recordText";
 
 /** how long a removed checklist can be brought back before it is deleted for good */
 const UNDO_MS = 6000;
@@ -19,6 +20,7 @@ export default function Checklist() {
   const { user, ready, checklist, setChecklist } = useSession();
   const toast = useToast();
   const p = usePageText();
+  const rt = useRecordText();
   const [halls, setHalls] = useState<Office[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [removed, setRemoved] = useState<ChecklistItem | null>(null);
@@ -206,7 +208,7 @@ export default function Checklist() {
 
         {removed && (
           <div className="saved-undo" role="status">
-            <span>{fill(p.removed, { name: removed.service.shortTitle })}</span>
+            <span>{fill(p.removed, { name: rt(removed.service.shortTitle) })}</span>
             <button type="button" onClick={undo}>
               {p.undo}
             </button>

@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import type { Category } from "../../lib/types";
 import { fill, useLanguage, type UiStringKey } from "../../lib/i18n";
 import { useDirectoryText } from "./text";
+import { useRecordText } from "../../lib/recordText";
 
 const VALID_CATEGORIES: ReadonlyArray<Category> = ["barangay", "civil", "business", "nbi", "lto", "social"];
 
@@ -19,6 +20,7 @@ const AGENCY_LIST: ReadonlyArray<{ id: Category; icon: string; tint: string }> =
 
 export function ServiceDirectory() {
   const tx = useDirectoryText();
+  const rt = useRecordText();
   const { t } = useLanguage();
   const AGENCIES = AGENCY_LIST.map((a) => ({ ...a, label: t(`cat.${a.id}` as UiStringKey) }));
   const catName = (id: Category) => t(`cat.${id}` as UiStringKey);
@@ -53,7 +55,7 @@ export function ServiceDirectory() {
   const matches = services.filter((service) =>
     (!category || service.category === category) &&
     terms.every((term) =>
-      `${service.title} ${service.shortTitle} ${service.officeLabel} ${catalog?.categories[service.category] ?? ""}`
+      `${service.title} ${service.shortTitle} ${service.officeLabel} ${catalog?.categories[service.category] ?? ""} ${rt(service.title)} ${rt(service.shortTitle)} ${catName(service.category)}`
         .toLowerCase().includes(term),
     ),
   );
@@ -147,10 +149,10 @@ export function ServiceDirectory() {
                           <li key={service.id}>
                             <Link className="directory-entry" to={`/ask?service=${encodeURIComponent(service.id)}`}>
                               <span className="directory-entry-name">
-                                <strong>{service.title}</strong>
-                                <span>{service.officeLabel}</span>
+                                <strong>{rt(service.title)}</strong>
+                                <span>{rt(service.officeLabel)}</span>
                               </span>
-                              <span className="directory-fee">{service.headline.fee}</span>
+                              <span className="directory-fee">{rt(service.headline.fee)}</span>
                               <Icon name="arrow" size={19} />
                             </Link>
                           </li>

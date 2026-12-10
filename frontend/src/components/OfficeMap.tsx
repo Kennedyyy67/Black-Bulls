@@ -4,6 +4,8 @@ import "leaflet/dist/leaflet.css";
 import type { Office } from "../lib/types";
 import { hasPin } from "../lib/format";
 import { pinNote, useMapText } from "./mapText";
+import { recordIn } from "../lib/recordText";
+import { useLanguage } from "../lib/i18n";
 
 export interface MapLayers {
   barangay: boolean;
@@ -86,8 +88,9 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
   cb.current = { onPick, onRouteHere, picking };
   // popups are built when opened, so they read the current language from here
   const mt = useMapText();
-  const text = useRef(mt);
-  text.current = mt;
+  const { language } = useLanguage();
+  const text = useRef({ mt, language });
+  text.current = { mt, language };
 
   // ── create the map once ──
   useEffect(() => {
@@ -138,14 +141,14 @@ export function OfficeMap({ offices, focus, layers, route, start, activeStep, pi
   const popupFor = (o: Office) => {
     const div = document.createElement("div");
     div.className = "map-popup";
-    const t = text.current;
+    const { mt: t, language: lang } = text.current;
     const kind: Record<string, string> = { government: t.government, barangay: t.barangay, "driving-school": t.school, clinic: t.clinic };
     div.innerHTML = `
       <div class="map-popup-kind">${escapeHtml(kind[o.kind] ?? t.office)}</div>
       <div class="map-popup-name">${escapeHtml(o.name)}</div>
       <div class="map-popup-addr">${escapeHtml(o.address)}</div>
       ${o.phone ? `<div class="map-popup-addr">${escapeHtml(o.phone)}</div>` : ""}
-      ${o.note && o.kind !== "barangay" ? `<div class="map-popup-note">${escapeHtml(o.note)}</div>` : ""}
+      ${o.note && o.kind !== "barangay" ? `<div class="map-popup-note">${escapeHtml(recordIn(o.note, lang))}</div>` : ""}
       <div class="map-popup-note">${escapeHtml(pinNote(o, t))}</div>
       <button type="button" class="map-popup-btn">${escapeHtml(t.routeHere)}</button>`;
     div.querySelector("button")!.addEventListener("click", () => cb.current.onRouteHere(o));

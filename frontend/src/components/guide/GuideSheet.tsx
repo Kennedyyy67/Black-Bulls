@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../Icon";
 import { checklistDone, type AnswerData } from "../AnswerCard";
 import type { Office, RouteResult, TravelMode } from "../../lib/types";
@@ -10,7 +10,8 @@ import { GoStep } from "./steps/GoStep";
 import { OfficeStep } from "./steps/OfficeStep";
 import { DoneStep } from "./steps/DoneStep";
 import { useGuideText } from "./text";
-import { fill } from "../../lib/i18n";
+import { fill, useLanguage } from "../../lib/i18n";
+import { localizeService } from "../../lib/recordText";
 import "../../styles/guide.css";
 
 export interface GuideSheetProps {
@@ -58,7 +59,10 @@ const STEP_ICON: Record<GuideStepKey | "done", string> = {
  * the sheet (or leaving for the map) never loses the place.
  */
 export function GuideSheet(props: GuideSheetProps) {
-  const { open, data, ready, progress, onStep, onClose } = props;
+  const { open, ready, progress, onStep, onClose } = props;
+  // the record in the reader's language for every step; labels stay English underneath, so ticks still match
+  const { language } = useLanguage();
+  const data = useMemo(() => ({ ...props.data, service: localizeService(props.data.service, language) }), [props.data, language]);
   const g = useGuideText();
   const s = data.service;
   const online = isOnline(data);
