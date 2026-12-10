@@ -137,18 +137,19 @@ function LanguagePicker() {
 
   return (
     <div className="utility-lang" ref={ref}>
-      <button type="button" className="utility-lang-button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="utility-lang-button" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <Icon name="globe" size={14} />
         {current.label}
         <Icon name="chevron-down" size={13} />
       </button>
       {open && (
-        <ul className="utility-lang-list" role="listbox" aria-label={tb.language}>
+        <ul className="utility-lang-list" aria-label={tb.language}>
           {UI_LANGUAGES.map(({ id, label }) => (
-            <li key={id} role="option" aria-selected={id === language}>
+            <li key={id}>
               <button
                 type="button"
                 className={id === language ? "is-selected" : ""}
+                aria-pressed={id === language}
                 onClick={() => {
                   setLanguage(id);
                   setOpen(false);
