@@ -53,9 +53,9 @@
 }
 .top-bar-message p {
   margin: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* the notice wraps rather than being cut off mid-sentence */
+  white-space: normal;
+  text-wrap: balance;
 }
 .top-bar-message a {
   flex: none;
@@ -63,6 +63,17 @@
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+/* touch screens: a taller link; the negative margin keeps the bar the same height */
+@media (pointer: coarse) {
+  .top-bar-message {
+    margin-block: -7px;
+  }
+  .top-bar-message a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
 }
 .top-bar-tag {
   flex: none;
