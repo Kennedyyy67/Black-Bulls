@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Icon } from "../Icon";
 import { fill, replyText } from "../../lib/chatStrings";
 import type { Language } from "../../lib/types";
@@ -12,9 +13,10 @@ interface Props {
 /** Asked once per answer: everything on one card, or one step at a time. */
 export function GuideChooser({ language, onGuide, onFull }: Props) {
   const r = replyText(language);
+  const questionId = useId(); // the chat can show one of these per answer
   return (
-    <div className="guide-choose" role="group" aria-labelledby="guide-choose-q">
-      <p id="guide-choose-q">{r.howSee}</p>
+    <div className="guide-choose" role="group" aria-labelledby={questionId}>
+      <p id={questionId}>{r.howSee}</p>
       <button type="button" className="guide-opt is-primary" onClick={onGuide}>
         <span className="guide-opt-ic" aria-hidden="true">
           <Icon name="list" size={20} />
