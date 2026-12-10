@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { SignInForm, type SignInMode } from "./SignInForm";
+import { useAuthText } from "./text";
 
 interface Props {
   /** what is being saved, e.g. "NBI clearance" */
@@ -18,6 +19,7 @@ interface Props {
  */
 export function SignInSheet({ title, progress, onClose, onSignedIn }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const a = useAuthText();
 
   // on phones, opening the keyboard at once would cover the sheet; focus the sheet itself instead
   const fine = typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -60,7 +62,7 @@ export function SignInSheet({ title, progress, onClose, onSignedIn }: Props) {
       <div className="signin-scrim" onClick={onClose} aria-hidden="true" />
       <div className="signin-sheet" role="dialog" aria-modal="true" aria-labelledby="signin-sheet-what" ref={sheetRef} tabIndex={-1}>
         <span className="signin-grab" aria-hidden="true" />
-        <button type="button" className="signin-close" aria-label="Close" onClick={onClose}>
+        <button type="button" className="signin-close" aria-label={a.close} onClick={onClose}>
           <Icon name="x" size={20} />
         </button>
 
@@ -69,7 +71,7 @@ export function SignInSheet({ title, progress, onClose, onSignedIn }: Props) {
             <Icon name="bookmark" size={20} />
           </span>
           <span>
-            <small>Saving</small>
+            <small>{a.saving}</small>
             <strong>{title}</strong>
             {progress && <em>{progress}</em>}
           </span>
@@ -78,8 +80,8 @@ export function SignInSheet({ title, progress, onClose, onSignedIn }: Props) {
         <SignInForm
           initialMode="signup"
           autoFocus={fine}
-          title={{ signup: "Create an account to keep it", login: "Log in to keep it" }}
-          submitLabel={{ signup: "Create account and save", login: "Log in and save" }}
+          title={{ signup: a.keepSignup, login: a.keepLogin }}
+          submitLabel={{ signup: a.createSave, login: a.loginSave }}
           onSuccess={(mode) => onSignedIn(mode)}
         />
       </div>

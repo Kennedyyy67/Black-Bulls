@@ -10,6 +10,30 @@ export class ApiError extends Error {
   }
 }
 
+/** The two errors the client writes itself, in the language picked in settings (server errors arrive as sent). */
+const CLIENT_ERRORS = {
+  offline: {
+    en: "Can't reach GovPath right now. Check your connection and try again.",
+    fil: "Hindi maabot ang GovPath ngayon. Tingnan ang koneksiyon mo at subukan ulit.",
+    hil: "Indi maabot ang GovPath subong. Usisaa ang imo koneksyon kag testingan liwat.",
+  },
+  failed: {
+    en: "Something went wrong. Please try again.",
+    fil: "May nangyaring mali. Pakisubukan ulit.",
+    hil: "May sala nga natabo. Palihog testingan liwat.",
+  },
+} as const;
+
+function clientError(kind: keyof typeof CLIENT_ERRORS): string {
+  let lang: string | null = null;
+  try {
+    lang = localStorage.getItem("gp_lang");
+  } catch {
+    /* private mode */
+  }
+  return CLIENT_ERRORS[kind][lang === "fil" || lang === "hil" ? lang : "en"];
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
@@ -19,10 +43,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
     });
   } catch {
-    throw new ApiError("Can't reach GovPath right now. Check your connection and try again.", 0);
+    throw new ApiError(clientError("offline"), 0);
   }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(body.error ?? "Something went wrong. Please try again.", res.status, body.field);
+  if (!res.ok) throw new ApiError(body.error ?? clientError("failed"), res.status, body.field);
   return body as T;
 }
 
