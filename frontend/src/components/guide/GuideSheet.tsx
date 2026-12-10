@@ -69,6 +69,8 @@ export function GuideSheet(props: GuideSheetProps) {
   const done = checklistDone(s, ready);
   // the required documents gate everything after "What to bring"
   const held = key === "bring" && !done;
+  // a barangay service has no office to arrive at until the resident says which barangay is theirs
+  const noHall = key === "go" && !online && s.officeId === "barangay" && !data.barangay;
 
   // slide forward or back depending on which way the resident moved
   const prevStep = useRef(step);
@@ -104,6 +106,11 @@ export function GuideSheet(props: GuideSheetProps) {
   const stepOf = fill(g.stepOf, { n: step + 1, total: GUIDE_STEPS.length });
 
   const next = () => onStep(step + 1);
+  // only ever opens the list: a second press must not close it again
+  const openPicker = () => {
+    const el = document.getElementById(`guide-brgy-${s.id}`);
+    if (el?.getAttribute("aria-expanded") !== "true") el?.click();
+  };
   const primary = finished
     ? { label: g.backToChat, icon: null, run: onClose }
     : key === "go" && !online
@@ -191,14 +198,18 @@ export function GuideSheet(props: GuideSheetProps) {
       <div className="guide-foot">
         <button
           type="button"
-          className={`ask-tint guide-wide guide-primary ${held ? "is-locked" : ""}`}
-          aria-disabled={held || undefined}
-          title={held ? g.tickFirst : undefined}
-          onClick={held ? () => setNudge((n) => n + 1) : primary.run}
+          className={`ask-tint guide-wide guide-primary ${held || noHall ? "is-locked" : ""}`}
+          aria-disabled={held || noHall || undefined}
+          title={held ? g.tickFirst : noHall ? g.whichBarangay : undefined}
+          onClick={held ? () => setNudge((n) => n + 1) : noHall ? openPicker : primary.run}
         >
           {held ? (
             <>
               <Icon name="lock" size={17} /> {g.tickToContinue}
+            </>
+          ) : noHall ? (
+            <>
+              <Icon name="lock" size={17} /> {g.whichBarangay}
             </>
           ) : (
             <>
