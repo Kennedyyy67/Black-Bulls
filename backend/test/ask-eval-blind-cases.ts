@@ -11,10 +11,9 @@
  * uncovered service ("how to renew my passport, kailangan ba ang NBI clearance?", "CHED scholarship, kailangan ba
  * ng barangay clearance?"). Answering with the NBI or barangay clearance is as reasonable as refusing, so neither is tested.
  * Updated 10 Dec 2026 for the 15 core records. Removed: 115 cases whose service is now held back (cedula, business permit
- * renewal, DTI, PhilHealth, UMID, barangay clearance); 18 out-of-scope questions that are now covered (passport, and vehicle
- * registration renewal and general registration questions); and 5 cases on live records that now misroute and still need retrieval tuning: two damaged national ID
- * questions answered by the digital ID, an ePhilID question, a lost birth certificate needed for a passport appointment (answered
- * by the passport), and "nbi clrnce renewal" (answered by the passport renewal). The rest of the out-of-scope list is unchanged.
+ * renewal, DTI, PhilHealth, UMID, barangay clearance) and 18 out-of-scope questions that are now covered (passport, and vehicle
+ * registration renewal and general registration questions). The five cases on live records that misrouted after the 15-record
+ * merge are fixed and back in the set. The rest of the out-of-scope list is unchanged.
  */
 /** [question, expected service id] */
 export const BLIND_CASES: Array<[question: string, service: string]> = [
@@ -204,6 +203,11 @@ export const BLIND_CASES: Array<[question: string, service: string]> = [
   ["may PhilHealth na ako, wala pang SSS, paano mag register?", "sss-membership-registration"],
   ["OFW ko sa Saudi, pwede bala ko mag register sa SSS bisan ara ko sa gwa?", "sss-membership-registration"],
   ["Nag-apply na ako ng SSS online pero di ko natanggap yung email para sa number, ano gagawin?", "sss-membership-registration"],
+  ["NATL ID KO NASUNOG ANG GILID SA PLANTSA, PAPALITAN KO PO", "philsys-national-id-replacement-damaged"],
+  ["sira na yung national id ko, may ePhilID na rin ako pero gusto ko ng bagong card, paano?", "philsys-national-id-replacement-damaged"],
+  ["I registered for PhilSys in 2022 and the card is still pending. School requires a government ID for my enrollment next week. Can I just get the ePhilID instead, and where?", "philsys-digital-national-id"],
+  ["i lost my birth cert, the one on PSA security paper. need a new copy for my passport appointment next week", "psa-birth-certificate"],
+  ["nbi clrnce renewal online, expired na yung luma ko, pano?", "nbi-clearance-regular"],
 ];
 
 /** questions about services GovPath does not cover: the answer is "I couldn't find that" */

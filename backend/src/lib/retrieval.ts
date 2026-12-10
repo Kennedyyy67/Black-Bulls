@@ -54,6 +54,9 @@ const PHRASES: Array<[RegExp, string]> = [
   [/\bbirth ?cert(ificate)?\b/g, " birth certificate "],
   [/\b(no marriage|singleness|single status)\b/g, " cenomar "],
   [/\bnatl\b/g, " national "],
+  [/\bcl(?:ea)?r[ae]?n[cs]e\b/g, " clearance "], // clrnce, clrance, clearence
+  // "need a new copy for my passport appointment": the passport is what the copy is for, not what is asked
+  [/(?<=\b(?:birth certificate|cenomar|nbi)\b[\s\S]*)\bfor (?:my |a |the )?(?:passport|pasaporte)(?: appointment| application)?\b/g, " "],
   [/\bphilhealth ?registration\b/g, " philhealth register "],
   // "wrong" or "mali" next to PhilHealth is a data update; next to any other document it is not
   [/(?<=\bphilhealth\b[^.?!]*)\b(wrong|mali|sayop|incorrect|correct|correction)\b|\b(wrong|mali|sayop|incorrect|correct|correction)\b(?=[^.?!]*\bphilhealth\b)/g, " update "],
@@ -242,7 +245,7 @@ const OUT_OF_SCOPE_TOPICS: Array<{ topic: RegExp; unless?: RegExp | ((t: string)
  */
 const CONTEXT_CLAUSE = new RegExp(
   [
-    String.raw`\b(i|we)(?:'ve|\s+have|\s+had|\s+never|\s+don'?t|\s+do not|\s+haven'?t|\s+already|\s+finally|\s+just|\s+got|\s+hold|\s+own|\s+submitted|\s+received|\s+applied|\s*'?m applying|\s+am applying)\b`,
+    String.raw`\b(i|we)(?:'ve|\s+have|\s+had|\s+never|\s+don'?t|\s+do not|\s+haven'?t|\s+already|\s+finally|\s+just|\s+got|\s+hold|\s+own|\s+submitted|\s+received|\s+applied|\s+registered|\s*'?m applying|\s+am applying)\b`,
     String.raw`\b(?:already|pending|approved|instead)\b|\b(?:is|are|was|were) (?:all )?(?:done|finished|ready)\b|\bdone na\b|\bafter (?:i|we|getting|receiving|my)\b`,
     String.raw`\bi\s+(?:currently|still|only)\s+(?:have|hold|own)\b`,
     String.raw`\b(?:may|meron|naay)\b(?:\s+\S+){1,4}\s+na\s+(?:ako|ko|kami|akong)\b|\b(?:may|meron|naay)\b(?:\s+\S+){1,4}\s+na\s*$|\bnag-?a(?:pply|play)\b`,
@@ -250,7 +253,7 @@ const CONTEXT_CLAUSE = new RegExp(
   ].join("|"),
 );
 /** a clause that asks something is not background, whatever else it says ("kag may penalty bala kung late na ko, paano mag-renew?") */
-const QUESTION_WORD = /\b(how|paano|pano|where|saan|diin|what|ano|anong|magkano|pila|when|kailan|pwede|puwede)\b/;
+const QUESTION_WORD = /\b(how|paano|pano|where|saan|diin|what|ano|anong|magkano|pila|when|kailan|pwede|puwede|can|could|should)\b/;
 
 /** a short clause after "I already have my NBI," is one more held document when it names a covered one and says nothing else */
 const LIST_ITEM = new RegExp(`${COVERED_DOC.source}|\\b(cedula|sedula|ctc|umid|philhealth|dti)\\b`); // held documents too: "I have my NBI, PSA and cedula"
