@@ -71,7 +71,7 @@ export function SecondaryNav() {
 
         <Dropdown label={t("secnav.iloilo")}>
           <a href="#about" role="menuitem">{t("secnav.about")}</a>
-          <Link to="/?category=barangay#services" role="menuitem">{t("secnav.barangayHalls")}</Link>
+          <Link to="/ask?map=halls" role="menuitem">{t("secnav.barangayHalls")}</Link>
           <div className="secnav-panel-hotlines" role="menuitem" onClick={(event) => event.stopPropagation()}>
             <HotlinesMenu />
           </div>

@@ -587,6 +587,14 @@ export default function Dashboard() {
     });
   }, [params, offices.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── "Barangay halls" on the landing page: /ask?map=halls opens the map with every hall pinned ──
+  useEffect(() => {
+    if (params.get("map") !== "halls") return;
+    setLayers((l) => ({ ...l, barangay: true }));
+    openMap();
+    setParams({}, { replace: true });
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── routing ──
   const resolveStart = useCallback(async (): Promise<Start> => {
     if (start && start.kind !== "sample") return start;

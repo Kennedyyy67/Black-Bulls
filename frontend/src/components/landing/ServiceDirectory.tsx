@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Icon } from "../Icon";
 import { api } from "../../lib/api";
 import type { Category } from "../../lib/types";
@@ -22,22 +22,42 @@ export function ServiceDirectory() {
   const { t } = useLanguage();
   const AGENCIES = AGENCY_LIST.map((a) => ({ ...a, label: t(`cat.${a.id}` as UiStringKey) }));
   const catName = (id: Category) => t(`cat.${id}` as UiStringKey);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const urlCategory = searchParams.get("category");
-  const initialCategory = VALID_CATEGORIES.find((id) => id === urlCategory) ?? null;
+  const { hash } = useLocation();
+  const navigate = useNavigate();
 
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof api.services>> | null>(null);
   const [catalogError, setCatalogError] = useState(false);
-  const [category, setCategory] = useState<Category | null>(initialCategory);
+  const [category, setCategory] = useState<Category | null>(null);
   const [query, setQuery] = useState("");
   const [attempt, setAttempt] = useState(0);
 
+  // Footer and header links put ?category= in the address, often while this page is already open.
   useEffect(() => {
-    if (urlCategory) {
-      setSearchParams((params) => { params.delete("category"); return params; }, { replace: true });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!urlCategory) return;
+    setCategory(VALID_CATEGORIES.find((id) => id === urlCategory) ?? null);
+    setQuery("");
+    // Go to the filtered list itself, not the section heading above it. Wait a frame so this runs after
+    // App's arrival scroll, and jump on arrival because a smooth scroll is cancelled while the page settles.
+    const behavior = catalog ? "auto" : "instant";
+    requestAnimationFrame(() => document.querySelector("#services .directory")?.scrollIntoView({ behavior }));
+    // keep the #hash: App scrolls to the top when it disappears
+    const rest = new URLSearchParams(searchParams);
+    rest.delete("category");
+    navigate({ search: rest.toString(), hash }, { replace: true });
+  }, [urlCategory, searchParams, hash, navigate]);
+
+  // on a phone the chips scroll sideways, so bring the picked one into view
+  const chips = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = chips.current;
+    const picked = row?.querySelector('[aria-pressed="true"]');
+    if (!row || !picked) return;
+    const a = row.getBoundingClientRect();
+    const b = picked.getBoundingClientRect();
+    row.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
+  }, [category, catalog]);
 
   useEffect(() => {
     let current = true;
@@ -100,7 +120,7 @@ export function ServiceDirectory() {
             </div>
           </div>
           {catalog && (
-            <div className="directory-filters" role="group" aria-label={tx.filter}>
+            <div className="directory-filters" ref={chips} role="group" aria-label={tx.filter}>
               <button type="button" aria-pressed={category === null} aria-controls="directory-results"
                 onClick={() => setCategory(null)}>
                 <Icon name="layers" size={18} /> {tx.all}

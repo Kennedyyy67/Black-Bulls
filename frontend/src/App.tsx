@@ -30,6 +30,13 @@ export default function App() {
     if (!hash) window.scrollTo(0, 0);
   }, [pathname, hash]);
 
+  // Arriving on a page: the #section isn't there when the browser first looks, so jump to it now.
+  // Instant, because a smooth scroll gets cancelled while the page is still settling.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
   useEffect(() => {
     const titles: Record<string, string> = {
       "/": "GovPath — Iloilo City government services, cited and mapped",
