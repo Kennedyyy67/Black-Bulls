@@ -39,7 +39,7 @@ export function AboutSection() {
   }, []);
 
   const stats = [
-    { value: String(counts.services), label: "Services covered", text: "Barangay papers, civil registry, business, NBI, LTO, PhilHealth and SSS." },
+    { value: String(counts.services), label: "Services covered", text: "Civil registry, IDs, NBI, passports, LTO, business permits and SSS." },
     { value: String(counts.halls), label: "Barangay halls", text: `Every barangay in Iloilo City's ${counts.districts} districts, on one map.` },
     { value: "3", label: "Languages", text: "Ask in English, Filipino or Hiligaynon." },
     { value: "₱0", label: "To use", text: "No account needed to ask, see the map or get directions." },

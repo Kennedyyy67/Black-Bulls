@@ -8,8 +8,8 @@ import { HeroPhones } from "./HeroPhones";
 import "./hero.css";
 
 const QUICK_LINKS: ReadonlyArray<{ label: string; service: string }> = [
-  { label: "Barangay Clearance", service: "iloilo-barangay-clearance-personal" },
   { label: "Birth Certificate", service: "psa-birth-certificate" },
+  { label: "Passport", service: "dfa-passport-new" },
   { label: "Business Permit", service: "iloilo-business-permit-new" },
   { label: "NBI Clearance", service: "nbi-clearance-regular" },
 ];
@@ -96,7 +96,7 @@ export function HeroSection() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onFocus={() => setFocused(true)}
-                placeholder="Ask about a document, e.g. pila ang cedula?"
+                placeholder="Ask about a document, e.g. pila ang PSA birth certificate?"
                 aria-label="Search GovPath"
                 autoComplete="off"
               />

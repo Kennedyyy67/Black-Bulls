@@ -6,12 +6,12 @@ import { api } from "../lib/api";
 import type { Service } from "../lib/types";
 
 const POPULAR = [
-  "iloilo-barangay-clearance-personal",
   "psa-birth-certificate",
   "nbi-clearance-regular",
-  "iloilo-ctc-individual",
+  "dfa-passport-new",
   "lto-non-professional-driver-license",
-  "philhealth-membership-registration",
+  "lto-vehicle-registration-renewal",
+  "iloilo-business-permit-new",
 ];
 
 export default function NotFound() {

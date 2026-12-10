@@ -25,10 +25,10 @@ const STRINGS = {
 
   "cat.barangay": { en: "Barangay documents", fil: "Mga dokumento sa barangay", hil: "Mga dokumento sa barangay" },
   "cat.civil": { en: "ID & civil records", fil: "ID at civil records", hil: "ID kag civil records" },
-  "cat.business": { en: "Business & tax", fil: "Negosyo at buwis", hil: "Negosyo kag buhis" },
+  "cat.business": { en: "Business permits", fil: "Permit sa negosyo", hil: "Permit sa negosyo" },
   "cat.nbi": { en: "NBI Clearance", fil: "NBI Clearance", hil: "NBI Clearance" },
   "cat.lto": { en: "LTO & Driving", fil: "LTO at pagmamaneho", hil: "LTO kag pagmaneho" },
-  "cat.social": { en: "PhilHealth & SSS", fil: "PhilHealth at SSS", hil: "PhilHealth kag SSS" },
+  "cat.social": { en: "SSS & passports", fil: "SSS at pasaporte", hil: "SSS kag pasaporte" },
 
   "hero.title1": { en: "A little clarity.", fil: "Konting linaw.", hil: "Gamay nga kasanag." },
   "hero.title2": { en: "An easier city hall trip.", fil: "Mas madaling pagbisita sa city hall.", hil: "Mas mahapos nga bisita sa city hall." },

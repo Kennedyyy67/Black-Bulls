@@ -12,7 +12,7 @@ const AGENCIES: ReadonlyArray<{ id: Category; icon: string; label: string; tint:
   { id: "business", icon: "cited", label: "Business & tax", tint: "tint-c" },
   { id: "nbi", icon: "shield", label: "NBI Clearance", tint: "tint-d" },
   { id: "lto", icon: "car", label: "LTO & Driving", tint: "tint-e" },
-  { id: "social", icon: "user", label: "PhilHealth & SSS", tint: "tint-f" },
+  { id: "social", icon: "user", label: "SSS & passports", tint: "tint-f" },
 ];
 
 export function ServiceDirectory() {

@@ -12,7 +12,7 @@ const SERVICE_CATEGORIES: ReadonlyArray<{ id: Category; label: string }> = [
   { id: "business", label: "Business & tax" },
   { id: "nbi", label: "NBI Clearance" },
   { id: "lto", label: "LTO & Driving" },
-  { id: "social", label: "PhilHealth & SSS" },
+  { id: "social", label: "SSS & passports" },
 ];
 
 export function LandingFooter({ signedIn }: { signedIn: boolean }) {

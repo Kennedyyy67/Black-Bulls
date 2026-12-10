@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Icon } from "../Icon";
 
 const QUESTIONS = [
-  { language: "English", lang: "en", text: "What do I need for a barangay clearance?" },
+  { language: "English", lang: "en", text: "What do I need for a new passport?" },
   { language: "Filipino", lang: "fil", text: "Magkano ang birth certificate?" },
   { language: "Hiligaynon", lang: "hil", text: "Diin makuha ang NBI clearance?" },
 ];

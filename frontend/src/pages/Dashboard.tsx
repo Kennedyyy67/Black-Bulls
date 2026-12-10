@@ -76,40 +76,36 @@ interface RouteState {
 
 /** Starter questions in all three languages residents use; the label carries the category colour instead of an icon. */
 const STARTERS: Array<{ q: string; cat: string; tone: string; lang: string }> = [
-  { q: "Paano mag-apply ng barangay clearance para sa personal use?", cat: "Barangay", tone: "barangay", lang: "Filipino" },
+  { q: "Paano mag-apply ng bagong pasaporte?", cat: "Passport", tone: "social", lang: "Filipino" },
   { q: "Pila ang bayad sa PSA birth certificate?", cat: "Civil records", tone: "civil", lang: "Hiligaynon" },
   { q: "NBI clearance for first-time jobseekers", cat: "NBI", tone: "nbi", lang: "English" },
   { q: "Ano ang kailangan para sa student permit?", cat: "LTO", tone: "lto", lang: "Filipino" },
 ];
 const MORE: Array<[string, string]> = [
-  ["Cedula", "Diin makuha ang cedula?"],
-  ["Business permit", "How do I renew my business permit?"],
+  ["Business permit", "What do I need for a new business permit?"],
   ["CENOMAR", "What do I need for a CENOMAR?"],
-  ["PhilHealth", "How do I register for PhilHealth?"],
+  ["Vehicle registration", "How do I renew my car registration?"],
+  ["Passport renewal", "How do I renew my passport?"],
   ["SSS number", "How do I get an SSS number?"],
 ];
 
 /** Next questions offered under an answer. Each names its service, so it resolves without the previous turn. */
 const FOLLOW: Record<string, string[]> = {
-  "psa-birth-certificate": ["Can I get a PSA birth certificate online?", "How much is a CENOMAR?"],
+  "psa-birth-certificate": ["Can I get a PSA birth certificate online?", "How do I apply for a new passport?"],
   "psa-cenomar": ["How much is a PSA birth certificate?", "How do I get a digital national ID?"],
-  "iloilo-barangay-clearance-personal": ["Barangay certification for first-time jobseekers", "NBI clearance for first-time jobseekers"],
   "iloilo-barangay-certification-first-time-jobseeker": ["NBI clearance for first-time jobseekers", "How do I register for SSS?"],
   "nbi-clearance-first-time-jobseeker": ["Barangay certification for first-time jobseekers", "How much is a PSA birth certificate?"],
-  "nbi-clearance-regular": ["NBI clearance for first-time jobseekers", "Barangay clearance requirements"],
-  "lto-student-driver-permit": ["How do I get a non-professional driver's license?", "Diin makuha ang cedula?"],
-  "lto-non-professional-driver-license": ["Professional driver's license requirements", "Ano ang kailangan para sa student permit?"],
+  "nbi-clearance-regular": ["NBI clearance for first-time jobseekers", "How do I apply for a new passport?"],
+  "lto-student-driver-permit": ["How do I get a non-professional driver's license?", "How do I renew my car registration?"],
+  "lto-non-professional-driver-license": ["Professional driver's license requirements", "How do I renew my car registration?"],
   "lto-professional-driver-license": ["How do I get a non-professional driver's license?", "Regular NBI clearance requirements"],
-  "iloilo-ctc-individual": ["How do I renew my business permit?", "Barangay clearance requirements"],
-  "iloilo-business-permit-new": ["Register a business name with DTI", "Diin makuha ang cedula?"],
-  "iloilo-business-permit-renewal": ["New business permit requirements", "Diin makuha ang cedula?"],
-  "dti-business-name-registration-sole-proprietor": ["New business permit requirements", "How do I register for SSS?"],
-  "philsys-digital-national-id": ["Replace a damaged national ID", "How do I register for PhilHealth?"],
+  "lto-vehicle-registration-renewal": ["How do I get a non-professional driver's license?", "Ano ang kailangan para sa student permit?"],
+  "iloilo-business-permit-new": ["How do I get an SSS number?", "Regular NBI clearance requirements"],
+  "philsys-digital-national-id": ["Replace a damaged national ID", "How much is a PSA birth certificate?"],
   "philsys-national-id-replacement-damaged": ["How do I get a digital national ID?", "How much is a PSA birth certificate?"],
-  "philhealth-membership-registration": ["How do I update my PhilHealth records?", "How do I register for SSS?"],
-  "philhealth-member-data-update": ["How do I register for PhilHealth?", "How do I get a UMID card?"],
-  "sss-membership-registration": ["How do I get a UMID card?", "How do I register for PhilHealth?"],
-  "sss-umid-card-service": ["How do I register for SSS?", "How do I update my PhilHealth records?"],
+  "sss-membership-registration": ["How much is a PSA birth certificate?", "NBI clearance for first-time jobseekers"],
+  "dfa-passport-new": ["How much is a PSA birth certificate?", "How do I renew my passport?"],
+  "dfa-passport-renewal": ["How do I apply for a new passport?", "How much is a PSA birth certificate?"],
 };
 
 /**
@@ -180,10 +176,10 @@ function useGreeting() {
 /** Real questions the placeholder cycles through on the start screen, to show what can be asked. */
 const PLACEHOLDERS = [
   "Ask about a requirement, fee, or office",
-  "e.g. Pila ang cedula?",
+  "e.g. Pila ang PSA birth certificate?",
   "e.g. What do I need for an NBI clearance?",
-  "e.g. Paano kumuha ng barangay clearance?",
-  "e.g. Where do I renew my business permit?",
+  "e.g. Paano mag-renew ng pasaporte?",
+  "e.g. When do I renew my car registration?",
 ];
 const PLACEHOLDER_MS = 3200;
 
