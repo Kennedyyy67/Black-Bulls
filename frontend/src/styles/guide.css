@@ -879,7 +879,8 @@
   color: #4a4f60;
   box-shadow: none;
 }
-html[data-chat-theme="dark"] .ask .ask-tint.is-waiting {
+html[data-chat-theme="dark"] .ask .guide .ask-tint.is-waiting,
+html[data-chat-theme="dark"] .ask .guide .ask-tint.is-waiting:hover {
   background: #343949;
   color: #c9cdda;
 }
