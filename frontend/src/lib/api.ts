@@ -73,6 +73,10 @@ const SERVER_ERRORS: Record<string, { fil: string; hil: string }> = {
     hil: "Wala sang naka-mapa nga ruta sang jeep nga nagaangot sining duha ka lugar nga malakat lang. Testingan ang Car ukon Walk.",
   },
   "You're already at the office.": { fil: "Nasa opisina ka na.", hil: "Ara ka na sa opisina." },
+  "GovPath data changed while saving. Please try again.": {
+    fil: "Nagbago ang datos ng GovPath habang sine-save. Pakisubukan ulit.",
+    hil: "Nagbag-o ang datos sang GovPath samtang ginase-save. Palihog testingan liwat.",
+  },
   "Something went wrong on our side. Please try again.": {
     fil: "May nangyaring mali sa amin. Pakisubukan ulit.",
     hil: "May sala nga natabo sa amon. Palihog testingan liwat.",
