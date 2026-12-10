@@ -189,8 +189,6 @@ export function useChatText(): ChatText {
 const REPLY = {
   en: {
     reading: "Reading your message",
-    searching: "Searching the GovPath reference",
-    matching: "Matching the right office",
     checking: "Checking the sources",
     opening: "Opening the GovPath record",
     writing: "Writing a reply",
@@ -234,8 +232,6 @@ const REPLY = {
   },
   fil: {
     reading: "Binabasa ang mensahe mo",
-    searching: "Hinahanap sa GovPath reference",
-    matching: "Hinahanap ang tamang opisina",
     checking: "Sinusuri ang mga source",
     opening: "Binubuksan ang GovPath record",
     writing: "Sumusulat ng sagot",
@@ -279,8 +275,6 @@ const REPLY = {
   },
   hil: {
     reading: "Ginabasa ang imo mensahe",
-    searching: "Ginapangita sa GovPath reference",
-    matching: "Ginapangita ang husto nga opisina",
     checking: "Ginausisa ang mga source",
     opening: "Ginabuksan ang GovPath record",
     writing: "Nagasulat sang sabat",

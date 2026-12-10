@@ -116,10 +116,10 @@ const FOLLOW: Record<string, string[]> = {
 /** the status lines the thinking row plays, in the reply's language */
 function thinkLines(r: ReplyText) {
   return {
-    answer: [r.reading, r.searching, r.matching, r.checking],
-    record: [r.reading, r.opening, r.checking],
+    answer: [r.reading, r.checking],
+    record: [r.reading, r.opening],
     smalltalk: [r.reading, r.writing],
-    nomatch: [r.reading, r.searching, r.noGuess],
+    nomatch: [r.reading, r.noGuess],
     error: [r.reading],
   };
 }
