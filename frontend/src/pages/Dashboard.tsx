@@ -1698,7 +1698,7 @@ export default function Dashboard() {
                   aria-disabled={lockedFor(focus) || undefined}
                   onClick={() => (lockedFor(focus) && activeId ? nudgeChecklist(activeId) : void routeTo(focus))}
                 >
-                  {routeLoading ? <Spinner /> : <Icon name={lockedFor(focus) ? "lock" : "navigate"} size={15} />}
+                  {routeLoading ? <Spinner /> : !lockedFor(focus) && <Icon name="navigate" size={15} />}
                   {routeLoading ? d.finding : lockedFor(focus) ? d.locked : d.routeOffice}
                 </button>
               )}

@@ -198,7 +198,7 @@ export function GuideSheet(props: GuideSheetProps) {
         >
           {held ? (
             <>
-              <Icon name="lock" size={17} /> {g.tickToContinue}
+              {g.tickToContinue}
             </>
           ) : (
             <>

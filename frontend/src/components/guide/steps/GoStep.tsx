@@ -147,7 +147,7 @@ export function GoStep({ data, done, route, routing, mode, onMode, onRoute, map,
             disabled={routing}
             onClick={() => (done ? onRoute() : setLockedTap((n) => n + 1))}
           >
-            {routing ? <Spinner /> : <Icon name={done ? "navigate" : "lock"} size={17} />}
+            {routing ? <Spinner /> : done && <Icon name="navigate" size={17} />}
             {routing ? g.finding : g.routeMe}
           </button>
         )}

@@ -572,9 +572,10 @@ html[data-chat-theme="dark"] .ask .ask-send {
 html[data-chat-theme="dark"] .ask .ask-tint:hover {
   background: var(--accent-hover);
 }
-html[data-chat-theme="dark"] .ask .ask-tint.is-locked {
-  background: #2f3866;
-  color: var(--muted);
+/* the class is doubled so this outranks the dark text colour set on every .ask-tint above */
+html[data-chat-theme="dark"] .ask .ask-tint.ask-tint.is-locked {
+  background: #343949;
+  color: #c9cdda;
 }
 
 /* glass buttons and the bar */
@@ -595,9 +596,9 @@ html[data-chat-theme="dark"] .ask .ask-glass.is-on {
   html[data-chat-theme="dark"] .ask :is(.ask-glass.is-on:hover, .ask-tool.is-on:hover) {
     background: #2e3875;
   }
-  html[data-chat-theme="dark"] .ask .ask-tint.is-locked:hover:not(:disabled) {
-    background: #38427a;
-    color: var(--ink);
+  html[data-chat-theme="dark"] .ask .ask-tint.ask-tint.is-locked:hover:not(:disabled) {
+    background: #3d4356;
+    color: #c9cdda;
   }
 }
 html[data-chat-theme="dark"] .ask .ask-dot {

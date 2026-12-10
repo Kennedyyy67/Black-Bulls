@@ -337,7 +337,7 @@ export function AnswerCard({
             aria-disabled={!done || undefined}
             title={done ? undefined : a.tickFirst}
           >
-            {routing ? <Spinner /> : <Icon name={done || needsBarangay ? "navigate" : "lock"} size={15} />}
+            {routing ? <Spinner /> : (done || needsBarangay) && <Icon name="navigate" size={15} />}
             {needsBarangay ? a.pickBarangay : routing ? a.finding : a.routeMe}
           </button>
         )}
