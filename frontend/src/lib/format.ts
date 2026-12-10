@@ -4,7 +4,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 /** "2026-11-27" → "Nov 27, 2026" (no timezone drift) */
 export function formatDate(iso: string | null | undefined): string {
-  if (!iso) return "not recorded";
+  if (!iso || typeof iso !== "string") return "not recorded"; // stored data is shown as-is, so a bad value must not crash the page
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return iso;
   return `${MONTHS[m - 1]} ${d}, ${y}`;
