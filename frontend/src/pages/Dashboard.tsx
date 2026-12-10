@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AnswerCard, checklistDone, requiredProgress, type AnswerData } from "../components/AnswerCard";
 import { SignInSheet } from "../components/auth/SignInSheet";
 import { ChatSettings } from "../components/ChatSettings";
+import { BriefAnswer, BRIEF_INTENTS } from "../components/BriefAnswer";
 import { Icon, Spinner } from "../components/Icon";
 import { LogoMark } from "../components/Logo";
 import { OfficeMap, type MapLayers } from "../components/OfficeMap";
@@ -434,7 +435,7 @@ export default function Dashboard() {
       const ready = checklistRef.current.find((c) => c.serviceId === data.service.id)?.checked;
       setMsgs((m) => [
         ...m.filter((x) => !("kind" in x && x.kind === "typing")),
-        { id, role: "bot", kind: "answer", intro, language, data, ready, view: "choose", took, fresh: true },
+        { id, role: "bot", kind: "answer", intro, language, data, ready, view: BRIEF_INTENTS.has(data.intent) ? "brief" : "choose", took, fresh: true },
       ]);
       setActiveId(id);
       setOverride(null);
@@ -1177,6 +1178,18 @@ export default function Dashboard() {
                 </p>
                 {(m.view ?? "full") === "choose" ? (
                   <GuideChooser onGuide={() => openGuide(m.id)} onFull={() => showAnswerAs(m.id, "full")} />
+                ) : m.view === "brief" ? (
+                  <BriefAnswer
+                    data={m.data}
+                    mapOpen={mapOpen}
+                    active={m.id === activeId && !override}
+                    onShowMap={() => showOnMap(m.id)}
+                    barangayHalls={halls}
+                    districts={districts}
+                    onBarangay={(hall) => chooseBarangay(m.id, hall)}
+                    onGuide={() => openGuide(m.id)}
+                    onFull={() => showAnswerAs(m.id, "full")}
+                  />
                 ) : m.view === "guide" ? (
                   <GuideResume
                     data={m.data}

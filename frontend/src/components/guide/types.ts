@@ -19,8 +19,11 @@ export type GuideStepKey = (typeof GUIDE_STEPS)[number]["key"];
 /** The step index that means every step is finished. */
 export const GUIDE_DONE = GUIDE_STEPS.length;
 
-/** How an answer is shown in the chat: the first-time choice, the full card, or the step-by-step guide. */
-export type AnswerView = "choose" | "full" | "guide";
+/**
+ * How an answer is shown in the chat: the first-time choice, the full card, the step-by-step guide,
+ * or "brief": only the part the question asked about (the fee, the time, the office, what to bring or the steps).
+ */
+export type AnswerView = "choose" | "full" | "guide" | "brief";
 
 /** Where a resident is in the guide; kept on the answer so it survives closing the sheet and reloads. */
 export interface GuideProgress {
