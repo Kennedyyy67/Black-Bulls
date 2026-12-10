@@ -338,7 +338,12 @@
 .ask .guide-wide {
   width: 100%;
   min-height: 54px;
+  padding-inline: 18px;
   font-size: 17px;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
 }
 .ask .guide-foot .ask-glass.guide-wide {
   min-height: 50px;

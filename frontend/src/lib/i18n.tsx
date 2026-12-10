@@ -37,7 +37,7 @@ const STRINGS = {
     fil: "Alamin kung ano ang dadalhin, magkano ang babayaran, at saan pupunta. Kumuha ng sagot mula sa opisyal na pinagmulan, kasama ang direksyon patungo sa tamang opisina.",
     hil: "Hibal-i kon ano ang dal-on, tagpila ang bayaran, kag diin makadto. Makakuha ka sang sabat halin sa opisyal nga ginhalinan, kag direksyon pakadto sa husto nga opisina.",
   },
-  "hero.cta": { en: "Ask your question", fil: "Itanong ang iyong tanong", hil: "Ipamangkot ang imo pamangkot" },
+  "hero.cta": { en: "Ask your question", fil: "Magtanong", hil: "Pamangkot" },
   "hero.secondary": { en: "See how it works", fil: "Tingnan kung paano ito gumagana", hil: "Tan-awa kon paano ini nagaobra" },
   "hero.assurance1": { en: "Cited answers", fil: "May sanggunian na sagot", hil: "May ginhalinan nga sabat" },
   "hero.assurance2": { en: "Mapped offices", fil: "Nakamapang mga opisina", hil: "Nakamapa nga mga opisina" },

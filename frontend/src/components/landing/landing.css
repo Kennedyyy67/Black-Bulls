@@ -112,7 +112,9 @@
   cursor: pointer;
   transition: color 0.15s ease;
 }
-@media (max-width: 760px) {
+/* phones and tablets: the notice and the utility links on two centred rows (one row has no room for the
+   longer Filipino and Hiligaynon labels below about 1100px) */
+@media (max-width: 1100px) {
   .top-bar-message p {
     display: none;
   }
@@ -123,6 +125,11 @@
   }
   .top-bar-message {
     grid-column: 1;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+    overflow-x: visible;
+    text-align: center;
   }
   .top-bar-utility {
     grid-column: 1;
@@ -380,6 +387,7 @@
   gap: 14px;
   flex: none;
   margin-left: auto;
+  white-space: nowrap;
 }
 .landing-header-cta {
   flex: none;
@@ -716,6 +724,13 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(16px, 3vw, 32px);
 }
+/* tablets: four columns beside the brand block are too narrow for the longer translated headings */
+@media (max-width: 1023px) {
+  .landing-footer-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 28px;
+  }
+}
 /* the navy mark needs a light tile to read on the dark footer photo */
 .landing-footer-brand .logo-mark {
   padding: 3px;
@@ -754,6 +769,8 @@
 }
 .landing-footer-nav h2 {
   margin: 0 0 10px;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   color: #fff;
   font-size: 0.8125rem;
   font-weight: 800;
@@ -856,14 +873,15 @@
     gap: 8px;
   }
 }
-/* small Android phones: logo, "Sign in" and "Ask a question" must share 360px */
-@media (max-width: 380px) {
+/* small phones: the mark alone, so "Sign in" and "Ask a question" fit in every language (Filipino and
+   Hiligaynon labels run longer); the link keeps its "home" label for screen readers */
+@media (max-width: 400px) {
   .landing-header .logo-mark {
     width: 34px;
     height: 34px;
   }
   .landing-header .logo-word {
-    font-size: 19px;
+    display: none;
   }
   .landing-header .nav-link {
     padding: 8px 6px;

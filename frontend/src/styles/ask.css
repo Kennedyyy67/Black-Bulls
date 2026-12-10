@@ -164,6 +164,13 @@ html:has(.ask) .toasts {
 .ask-block {
   flex: 1;
   width: 100%;
+  height: auto;
+  min-height: 44px;
+  padding-block: 8px;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
 }
 .ask-icon {
   display: grid;
@@ -571,6 +578,24 @@ html:has(.ask) .toasts {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+/* on narrow phones only the location label gives way (with an ellipsis); Map and Send keep their size */
+.ask-composer-row > * {
+  flex: none;
+}
+.ask-composer-row > .ask-tool:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.ask-composer-row > .ask-tool span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ask-composer-row > .ask-bar-sp {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .ask-tool {
   display: inline-flex;
@@ -1828,74 +1853,6 @@ html:has(.ask) .toasts {
   color: var(--muted);
   font-size: 14px;
 }
-/* map layers: plain checkboxes, ticked in the colour of their pins */
-.ask-layers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 14px;
-  padding: 0 18px 12px;
-}
-.ask-layers-label {
-  color: var(--faint);
-  font-size: 14px;
-}
-.ask-layer {
-  --c: var(--barangay);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 14.5px;
-  transition: color 150ms;
-}
-.ask-layer.is-providers {
-  --c: var(--provider);
-}
-.ask-layer-box {
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  flex: none;
-  border: 1.5px solid #c3c9dc;
-  border-radius: 5px;
-  color: #fff;
-  transition:
-    background-color 160ms,
-    border-color 160ms,
-    transform 200ms var(--ease);
-}
-.ask-layer-box svg {
-  stroke-dasharray: 20;
-  stroke-dashoffset: 20;
-  transition: stroke-dashoffset 240ms var(--ease) 30ms;
-}
-.ask-layer[aria-checked="true"] {
-  color: var(--ink);
-}
-.ask-layer[aria-checked="true"] .ask-layer-box {
-  background: var(--c);
-  border-color: var(--c);
-}
-.ask-layer[aria-checked="true"] .ask-layer-box svg {
-  stroke-dashoffset: 0;
-}
-.ask-layer:active .ask-layer-box {
-  transform: scale(0.9);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ask-layer:hover {
-    color: var(--ink);
-  }
-  .ask-layer:hover .ask-layer-box {
-    border-color: var(--c);
-  }
-}
 .ask-panel .map-wrap {
   min-height: 200px;
 }
@@ -1920,7 +1877,8 @@ html:has(.ask) .toasts {
     right: 10px;
     bottom: calc(var(--ask-dock-h, 140px) - 8px);
     width: auto;
-    height: min(54svh, 460px);
+    /* the room between the top bar and the question box, up to 520px */
+    height: min(calc(100svh - var(--ask-dock-h, 140px) - 64px), 520px);
     border-radius: 20px;
     transform: translateY(24px) scale(0.98);
     transform-origin: bottom center;
@@ -1932,12 +1890,20 @@ html:has(.ask) .toasts {
     padding: 12px 10px 6px 14px;
   }
   .ask-panel-head h2 {
+    display: -webkit-box;
+    overflow: hidden;
     font-size: 16px;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
-  .ask-layers {
-    padding: 0 14px 6px;
+  .ask-panel .map-wrap {
+    flex: 1 1 120px;
+    min-height: 120px;
   }
   .ask-panel .map-foot {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 62%;
     padding: 10px 12px 12px;
   }
   .ask-hint {
