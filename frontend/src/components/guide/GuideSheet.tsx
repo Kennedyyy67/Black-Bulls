@@ -97,7 +97,7 @@ export function GuideSheet(props: GuideSheetProps) {
     : {
         about: g.leadAbout,
         bring: g.leadBring,
-        fees: g.leadFees,
+        fees: s.headline.fee.includes("+") ? null : g.leadFees, // nothing to pick when the fees add up
         go: online ? g.leadGoOnline : null,
         office: g.leadOffice,
       }[key!];
