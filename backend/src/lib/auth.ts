@@ -22,11 +22,16 @@ export function findUserByEmail(email: string): User | undefined {
   return db.users.find((u) => u.email === e);
 }
 
+export class EmailTakenError extends Error {}
+
 export async function createUser(email: string, password: string, role: User["role"] = "resident"): Promise<User> {
+  const passwordHash = await bcrypt.hash(password, 10);
+  // checked again after the slow hash: two sign-ups for one email can both pass the caller's check while this one waits
+  if (findUserByEmail(email)) throw new EmailTakenError(email);
   const user: User = {
     id: randomUUID(),
     email: email.trim().toLowerCase(),
-    passwordHash: await bcrypt.hash(password, 10),
+    passwordHash,
     role,
     createdAt: new Date().toISOString(),
   };

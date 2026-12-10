@@ -90,3 +90,17 @@ test("/ask is rate limited per address and says when to retry", async () => {
   assert.match(limited.body.error, /wait a minute/i);
   assert.ok(Number(limited.retryAfter) > 0);
 });
+
+test("simultaneous signups for one email create one account and answer the rest with 409", async () => {
+  const rs = await Promise.all([1, 2, 3, 4, 5].map(() => post("/auth/signup", { email: "race@test.local", password: "password-123" })));
+  assert.equal(rs.filter((r) => r.status === 201).length, 1);
+  assert.equal(rs.filter((r) => r.status === 409).length, 4);
+  const login = await post("/auth/login", { email: "race@test.local", password: "password-123" });
+  assert.equal(login.status, 200);
+});
+
+test("signup refuses an email longer than 254 characters", async () => {
+  const r = await post("/auth/signup", { email: `${"a".repeat(250)}@test.local`, password: "password-123" });
+  assert.equal(r.status, 400);
+  assert.equal(r.body.field, "email");
+});
