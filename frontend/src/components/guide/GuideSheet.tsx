@@ -189,12 +189,12 @@ export function GuideSheet(props: GuideSheetProps) {
           type="button"
           className={`ask-tint guide-wide guide-primary ${held ? "is-locked" : ""}`}
           aria-disabled={held || undefined}
-          title={held ? "Tick the required items first" : undefined}
+          title={held ? "Tick every item first" : undefined}
           onClick={held ? () => setNudge((n) => n + 1) : primary.run}
         >
           {held ? (
             <>
-              <Icon name="lock" size={17} /> Tick the required items to continue
+              <Icon name="lock" size={17} /> Tick every item to continue
             </>
           ) : (
             <>

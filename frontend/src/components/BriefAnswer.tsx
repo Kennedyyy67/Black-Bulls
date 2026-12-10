@@ -41,7 +41,6 @@ export function BriefAnswer({ data, mapOpen, active, onShowMap, barangayHalls, d
   const isOnline = office?.kind === "online";
   const place = isBarangay ? data.barangay : office;
   const placeName = isBarangay ? (data.barangay?.name ?? "Your barangay hall") : (office?.name ?? s.officeLabel);
-  const mandatoryFirst = [...s.requirements].sort((a, b) => (a.level === b.level ? 0 : a.level === "Mandatory" ? -1 : 1));
 
   return (
     <article className="brief" aria-label={`${LABEL[kind]}: ${s.title}`}>
@@ -143,11 +142,8 @@ export function BriefAnswer({ data, mapOpen, active, onShowMap, barangayHalls, d
 
       {kind === "requirements" && (
         <ul className="brief-reqs">
-          {mandatoryFirst.map((r) => (
-            <li key={r.label}>
-              <span>{r.label}</span>
-              <em className={`tone-${tagTone(r.level)}`}>{r.level}</em>
-            </li>
+          {s.requirements.map((r) => (
+            <li key={r.label}>{r.label}</li>
           ))}
         </ul>
       )}

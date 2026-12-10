@@ -152,7 +152,7 @@ export function GoStep({ data, done, route, routing, mode, onMode, onRoute, map,
 
         {!done && lockedTap > 0 && (
           <p key={lockedTap} className="guide-locked" role="alert">
-            Tick the required items in <b>What to bring</b> first.{" "}
+            Tick every item in <b>What to bring</b> first.{" "}
             <button type="button" onClick={onToList}>
               Go to the list
             </button>

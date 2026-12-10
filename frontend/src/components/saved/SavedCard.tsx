@@ -23,10 +23,9 @@ export function SavedCard({ item, hall, open, onOpen, onToggle, onRemove }: Prop
   const done = checklistDone(s, item.checked);
   // a barangay service saved before a barangay was picked has no hall yet
   const place = hall?.shortName ?? (s.officeId === "barangay" ? "Your barangay hall" : item.office?.shortName ?? s.officeLabel);
-  const status = !total ? "Bring what applies to you" : done ? "Ready to go" : `${have} of ${total} required ready`;
+  const status = !total ? "Nothing to bring" : done ? "Ready to go" : `${have} of ${total} ready`;
   const bodyId = useId();
-  // required items first, as on the answer card
-  const reqs = [...s.requirements].sort((a, b) => (a.level === b.level ? 0 : a.level === "Mandatory" ? -1 : 1));
+  const reqs = s.requirements;
 
   return (
     <article className={`saved-card ${open ? "is-open" : ""}`}>
@@ -62,9 +61,6 @@ export function SavedCard({ item, hall, open, onOpen, onToggle, onRemove }: Prop
                       </span>
                       <span>
                         <strong>{r.label}</strong>
-                        <em className={r.level === "Mandatory" ? "" : "is-cond"}>
-                          {r.level === "Mandatory" ? "Required" : "Only if it applies to you"}
-                        </em>
                       </span>
                     </button>
                   </li>

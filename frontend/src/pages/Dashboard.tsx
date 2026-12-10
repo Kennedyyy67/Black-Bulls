@@ -839,7 +839,7 @@ export default function Dashboard() {
   const [nudge, setNudge] = useState<{ id: string | null; n: number }>({ id: null, n: 0 });
   /** A locked route was tapped: say why, and bring the list into view with its open boxes pulsing. */
   const nudgeChecklist = (msgId: string) => {
-    toast("Please complete the checklist first. Tick the required items under “What to bring”, then GovPath will route you there.", "info");
+    toast("Please complete the checklist first. Tick every item under “What to bring”, then GovPath will route you there.", "info");
     setNudge((x) => ({ id: msgId, n: x.n + 1 }));
     if (!wide) setMapOpen(false);
     requestAnimationFrame(() =>
@@ -1429,7 +1429,7 @@ export default function Dashboard() {
                         <span style={{ width: `${total ? (n / total) * 100 : 100}%` }} className={done ? "is-done" : ""} />
                       </span>
                       <span className="ask-history-meta">
-                        <b className={done ? "is-done" : ""}>{done ? "Required items ready" : `${n} of ${total} required ready`}</b> · Saved{" "}
+                        <b className={done ? "is-done" : ""}>{done ? "Everything ready" : `${n} of ${total} ready`}</b> · Saved{" "}
                         {formatDate(item.addedAt)}
                       </span>
                     </button>
@@ -1744,7 +1744,7 @@ export default function Dashboard() {
         return (
           <SignInSheet
             title={`${signInFor.data.service.shortTitle} checklist`}
-            progress={p.total ? `${p.have} of ${p.total} required ready` : undefined}
+            progress={p.total ? `${p.have} of ${p.total} ready` : undefined}
             onClose={closeSignIn}
             onSignedIn={async () => {
               const { data, ready } = signInFor;
