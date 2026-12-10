@@ -162,7 +162,8 @@
   left: 0;
   right: 0;
   margin-top: 8px;
-  max-height: 360px;
+  /* short screens: small enough to fit under the search box once the page scrolls it up (HeroSection) */
+  max-height: min(360px, calc(100svh - 220px));
   overflow-y: auto;
   border: 1px solid var(--hero-line);
   border-radius: 16px;

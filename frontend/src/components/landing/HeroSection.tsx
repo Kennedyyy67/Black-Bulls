@@ -70,6 +70,24 @@ export function HeroSection() {
   const showPanel = focused;
   const showingSuggestions = terms.length === 0;
 
+  // The list opens low in the hero, so on a laptop or a phone with its keyboard up its end is below the screen.
+  // Scroll just enough to show it all, like a native dropdown, but never push the search box under the sticky header.
+  const resultsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!showPanel) return;
+    const frame = requestAnimationFrame(() => {
+      const list = resultsRef.current;
+      const box = wrapRef.current;
+      if (!list || !box) return;
+      const visible = window.visualViewport?.height ?? window.innerHeight;
+      const below = list.getBoundingClientRect().bottom + 16 - visible;
+      const room = box.getBoundingClientRect().top - 96; // the sticky header's height, plus a little air
+      const by = Math.min(below, room);
+      if (by > 0) window.scrollBy({ top: by, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showPanel, showingSuggestions, results.length, catalog]);
+
   function submitSearch(event: React.FormEvent) {
     event.preventDefault();
     if (results.length === 1) {
@@ -110,7 +128,7 @@ export function HeroSection() {
               </button>
             </form>
             {showPanel && (
-              <div className="hero-search-results" role="listbox">
+              <div className="hero-search-results" role="listbox" ref={resultsRef}>
                 <p className="hero-search-meta">
                   {showingSuggestions
                     ? h.common
