@@ -18,7 +18,7 @@ import {
   type Intent,
   type Language,
 } from "./retrieval.js";
-import { barangayHallList, officeById, serviceById, serviceDTO, type ServiceDTO } from "./directory.js";
+import { barangayHallList, hallById, officeById, serviceById, serviceDTO, type ServiceDTO } from "./directory.js";
 import type { Office } from "../data/types.js";
 
 export interface AskRequest {
@@ -228,7 +228,8 @@ export function ask(req: AskRequest): AskResponse {
   let office: Office | null = null;
   let barangay: Office | null = null;
   if (service.officeId === "barangay") {
-    barangay = mentionedBarangay ?? officeById(req.barangayId ?? null);
+    // the hall saved on the phone, only if it is still a barangay hall: never another office shown as "your hall"
+    barangay = mentionedBarangay ?? hallById(req.barangayId);
     office = barangay;
   } else {
     office = officeById(service.officeId);

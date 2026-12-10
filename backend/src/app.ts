@@ -8,7 +8,7 @@ import { SERVICES, CATEGORY_LABELS } from "./data/services.js";
 import { DISTRICTS } from "./data/barangays.js";
 import type { Office } from "./data/types.js";
 import { ask } from "./lib/answer.js";
-import { allOffices, officeById, serviceById, serviceDTO } from "./lib/directory.js";
+import { allOffices, hallById, officeById, serviceById, serviceDTO } from "./lib/directory.js";
 import { commuteRoute } from "./lib/commute.js";
 import { JEEPNEY_ROUTES } from "./data/jeepney-routes.js";
 import { route, type Mode } from "./lib/routing.js";
@@ -240,7 +240,7 @@ function checklistFor(userId: string) {
 
 /** a barangay hall id that exists, otherwise null (the client's value is never stored as-is) */
 function knownHall(v: unknown): string | null {
-  return typeof v === "string" && officeById(v)?.kind === "barangay" ? v : null;
+  return hallById(v)?.id ?? null;
 }
 
 function checklistView(userId: string) {

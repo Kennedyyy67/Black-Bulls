@@ -83,6 +83,13 @@ export function officeById(id: string | null | undefined): Office | null {
   return allOffices().find((o) => o.id === id) ?? null;
 }
 
+/** the barangay hall with this id, or null for any other office or unknown id (a saved id can be stale or wrong) */
+export function hallById(id: unknown): Office | null {
+  if (typeof id !== "string") return null;
+  const o = officeById(id);
+  return o?.kind === "barangay" ? o : null;
+}
+
 export function barangayHallList(): Office[] {
   return allOffices().filter((o) => o.kind === "barangay");
 }

@@ -95,3 +95,11 @@ test("an unrelated question after an answer is refused, not answered with the la
     assert.equal(r.type === "answer" && r.service.id, "nbi-clearance-regular", question);
   }
 });
+
+test("a saved barangay id that is not a hall is ignored, not shown as the resident's hall", () => {
+  const r = ask({ question: "barangay certification for first time jobseeker", barangayId: "dfa-iloilo" });
+  assert.equal(r.type, "answer");
+  if (r.type !== "answer") return;
+  assert.equal(r.barangay, null);
+  assert.equal(r.office, null);
+});
