@@ -118,7 +118,8 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
 const hits = new Map<string, { n: number; reset: number }>();
 export function rateLimit(max: number, windowMs: number, message = "Too many attempts. Please wait a minute and try again.") {
   return (req: Request, res: Response, next: NextFunction) => {
-    const key = `${req.ip}:${req.path}`;
+    // counted per route, not per typed address: /auth/Login and /auth/login/ reach the same handler and must share one count
+    const key = `${req.ip}:${req.route?.path ?? req.path.toLowerCase()}`;
     const now = Date.now();
     if (hits.size > 2000) for (const [k, v] of hits) if (v.reset < now) hits.delete(k);
     const h = hits.get(key);
