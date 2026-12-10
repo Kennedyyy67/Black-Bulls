@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { fill, useLanguage } from "../../lib/i18n";
+import { fill, useLanguage, type UiStringKey } from "../../lib/i18n";
 import { useHeroText } from "./text";
 import { api } from "../../lib/api";
 import { Icon } from "../Icon";
 import type { Service } from "../../lib/types";
 import { HeroPhones } from "./HeroPhones";
+import { useRecordText } from "../../lib/recordText";
 import "./hero.css";
 
 const QUICK_LINKS = [
@@ -18,6 +19,7 @@ const QUICK_LINKS = [
 export function HeroSection() {
   const { t } = useLanguage();
   const h = useHeroText();
+  const rt = useRecordText();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
@@ -53,7 +55,7 @@ export function HeroSection() {
     const start = performance.now();
     const matches = catalog.services.filter((service) =>
       terms.every((term) =>
-        `${service.title} ${service.shortTitle} ${service.officeLabel} ${catalog.categories[service.category]}`
+        `${service.title} ${service.shortTitle} ${service.officeLabel} ${catalog.categories[service.category]} ${rt(service.title)} ${rt(service.shortTitle)} ${t(`cat.${service.category}` as UiStringKey)}`
           .toLowerCase().includes(term),
       ),
     );
@@ -123,8 +125,8 @@ export function HeroSection() {
                     className="hero-search-result"
                     onClick={() => setFocused(false)}
                   >
-                    <strong>{service.title}</strong>
-                    <span>{catalog?.categories[service.category]} · {service.officeLabel}</span>
+                    <strong>{rt(service.title)}</strong>
+                    <span>{t(`cat.${service.category}` as UiStringKey)} · {rt(service.officeLabel)}</span>
                   </Link>
                 ))}
                 {!showingSuggestions && catalog && results.length === 0 && (

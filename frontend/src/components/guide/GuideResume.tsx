@@ -3,6 +3,7 @@ import type { AnswerData } from "../AnswerCard";
 import { GUIDE_DONE, GUIDE_STEPS, isOnline, stepLabel, type GuideProgress } from "./types";
 import { useGuideText } from "./text";
 import { fill } from "../../lib/i18n";
+import { useRecordText } from "../../lib/recordText";
 
 interface Props {
   data: AnswerData;
@@ -14,6 +15,7 @@ interface Props {
 /** Sits in the chat while the guide is closed: where the resident is, and a way back in. */
 export function GuideResume({ data, progress, onContinue, onShowFull }: Props) {
   const g = useGuideText();
+  const rt = useRecordText();
   const finished = progress.step >= GUIDE_DONE;
   const step = Math.min(progress.step, GUIDE_DONE);
   const pct = finished ? 100 : (step / GUIDE_STEPS.length) * 100;
@@ -21,7 +23,7 @@ export function GuideResume({ data, progress, onContinue, onShowFull }: Props) {
   return (
     <div className={`guide-resume ${finished ? "is-done" : ""}`}>
       <div className="guide-resume-head">
-        <strong>{data.service.title}</strong>
+        <strong>{rt(data.service.title)}</strong>
         <span>
           {finished ? (
             <>

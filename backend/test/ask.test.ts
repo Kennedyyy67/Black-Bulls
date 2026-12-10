@@ -82,3 +82,16 @@ test("greetings get a greeting", () => {
   assert.equal(ask({ question: "Hello!" }).type, "smalltalk");
   assert.equal(ask({ question: "maayong aga" }).type, "smalltalk");
 });
+
+test("an unrelated question after an answer is refused, not answered with the last service", () => {
+  for (const question of ["how do I adopt a dragon", "how do I build a house", "how much is a haircut"]) {
+    const r = ask({ question, lastServiceId: "nbi-clearance-regular" });
+    assert.equal(r.type, "nomatch", question);
+  }
+  // real follow-ups still stay on the service being discussed
+  for (const question of ["how much?", "pila?", "diin ini?", "where is the office?", "can I do it online?"]) {
+    const r = ask({ question, lastServiceId: "nbi-clearance-regular" });
+    assert.equal(r.type, "answer", question);
+    assert.equal(r.type === "answer" && r.service.id, "nbi-clearance-regular", question);
+  }
+});

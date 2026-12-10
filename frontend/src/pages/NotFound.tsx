@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon";
 import { api } from "../lib/api";
 import type { Service } from "../lib/types";
 import { usePageText } from "../components/pageText";
+import { useRecordText } from "../lib/recordText";
 
 const POPULAR = [
   "psa-birth-certificate",
@@ -18,6 +19,7 @@ const POPULAR = [
 export default function NotFound() {
   const [services, setServices] = useState<Service[]>([]);
   const p = usePageText();
+  const rt = useRecordText();
 
   useEffect(() => {
     api
@@ -57,8 +59,8 @@ export default function NotFound() {
                 s ? (
                   <li key={s.id}>
                     <Link to={`/ask?service=${encodeURIComponent(s.id)}`} className="category-link">
-                      <span>{s.title}</span>
-                      <span className="category-meta">{s.headline.fee}</span>
+                      <span>{rt(s.title)}</span>
+                      <span className="category-meta">{rt(s.headline.fee)}</span>
                     </Link>
                   </li>
                 ) : (

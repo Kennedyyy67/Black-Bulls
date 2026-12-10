@@ -34,9 +34,6 @@
   display: grid;
   justify-items: center;
 }
-.tour-now {
-  display: none;
-}
 .tour-phone {
   position: relative;
   height: var(--phone-h);
@@ -67,7 +64,7 @@
   aspect-ratio: 390 / 844;
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(0, var(--shift, 0px), 0) scale(1.03);
+  transform: scale(1.03);
   transition: opacity 0.5s var(--ease-out), transform 0.7s var(--ease-out), visibility 0s linear 0.7s;
 }
 .tour-shot img {
@@ -78,7 +75,7 @@
 .tour-shot[data-on] {
   opacity: 1;
   visibility: visible;
-  transform: translate3d(0, var(--shift, 0px), 0);
+  transform: none;
   transition-delay: 0s;
 }
 
@@ -120,6 +117,11 @@
 }
 .tour-shot[data-on] .tour-ring:nth-of-type(3) {
   transition-delay: 1.2s;
+}
+
+/* the capture under each step, narrow screens only */
+.tour-inline {
+  display: none;
 }
 
 /* ---------- the steps and their numbered rail ---------- */
@@ -287,11 +289,8 @@
   transform: translateX(4px);
 }
 
-/* ---------- narrow screens: the screen pins on top, panned to the part being explained ---------- */
+/* ---------- narrow screens: nothing pins; each step carries its own capture, cropped to the part it explains ---------- */
 @media (max-width: 899px) {
-  .tour-chapter {
-    --tour-header: 73px;
-  }
   .tour {
     grid-template-columns: 1fr;
     gap: 0;
@@ -300,90 +299,99 @@
     margin-bottom: 8px;
   }
   .tour-stage {
-    z-index: 5;
-    top: var(--tour-header);
-    justify-items: stretch;
-    margin-inline: calc(-1 * clamp(24px, 5.25vw, 88px));
-    padding: 10px clamp(24px, 5.25vw, 88px) 14px;
-    background: color-mix(in srgb, var(--accent-soft) 85%, #fff);
-    box-shadow: 0 10px 20px -16px rgb(20 27 60 / 50%);
-  }
-  .tour-now {
-    display: block;
-    margin-bottom: 10px;
-  }
-  .tour-now-bar {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-    margin-bottom: 8px;
-  }
-  .tour-now-bar i {
-    height: 4px;
-    border-radius: 2px;
-    background: var(--line);
-    transition: background-color 0.4s;
-  }
-  .tour-now-bar i[data-on] {
-    background: var(--accent);
-  }
-  .tour-now p {
-    margin: 0;
-    overflow: hidden;
-    color: var(--ink);
-    font: 600 14.5px/1.3 var(--body);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tour-now p b {
-    color: var(--accent);
-  }
-  .tour-phone {
-    width: 100%;
-    height: min(46vh, 420px);
-    aspect-ratio: auto;
-    padding: 6px;
-    border-radius: 26px;
-  }
-  .tour-phone::before {
     display: none;
   }
-  .tour-screen {
-    border-radius: 20px;
-  }
   .tour-steps {
-    padding-left: 50px;
+    padding-left: 48px;
   }
   .tour-step,
-  .tour-step:first-child {
-    --pt: 28px;
-    min-height: 64vh;
-  }
+  .tour-step:first-child,
   .tour-step:last-child {
-    min-height: 46vh;
-    padding-bottom: 6vh;
+    --pt: 32px;
+    min-height: 0;
+    padding-bottom: 8px;
+  }
+  .tour-step:first-child {
+    --pt: 16px;
   }
   .tour-step:not(:last-child)::before,
   .tour-step:not(:last-child)::after {
-    left: -34px;
-    bottom: calc(-28px + 4px);
+    left: -31px;
+    top: calc(var(--pt) + 36px);
+    bottom: calc(-32px + 4px);
   }
   .tour-node {
-    left: -50px;
+    left: -48px;
     top: calc(var(--pt) - 6px);
     width: 34px;
     height: 34px;
     font-size: 13px;
   }
+  .tour-body,
+  .tour-step[data-active] .tour-body {
+    opacity: 1;
+  }
+  .tour-kicker {
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
   .tour-step h3 {
-    font-size: 1.45rem;
+    font-size: clamp(1.3rem, 5.6vw, 1.6rem);
   }
   .tour-body > p {
-    font-size: 1.04rem;
+    font-size: 1.02rem;
+  }
+
+  /* the window: a phone-width frame, with the capture shifted so its focus sits in the middle */
+  .tour-inline {
+    display: block;
+    max-width: 380px;
+    margin-top: 18px;
+    padding: 6px;
+    border-radius: 26px;
+    background: #141b3c;
+    box-shadow: 0 30px 60px -36px rgb(20 27 60 / 60%), inset 0 0 0 2px #2b3560;
+    container-type: inline-size;
+  }
+  /*
+   * The window is tall enough for every ring on the screen (plus room for the number badges), capped to the
+   * viewport, and the capture is shifted so that band sits in the middle without showing past either edge.
+   */
+  .tour-inline-screen {
+    --h: calc(100cqw * 844 / 390);
+    --win: min(calc((var(--bottom) - var(--top)) * var(--h) + 56px), 72svh, var(--h));
+    position: relative;
+    height: var(--win);
+    overflow: hidden;
+    border-radius: 20px;
+    background: #f6f7fb;
+  }
+  .tour-inline-shot {
+    position: absolute;
+    inset: 0 0 auto;
+    aspect-ratio: 390 / 844;
+    transform: translateY(clamp(calc(var(--win) - var(--h)), calc(var(--win) / 2 - (var(--top) + var(--bottom)) / 2 * var(--h)), 0px));
+  }
+  .tour-inline-shot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .tour-inline .tour-ring {
+    opacity: 1;
+    transform: none;
   }
   .tour-notice {
     margin-top: 16px;
     padding: 12px 14px;
+  }
+  .tour-notice li {
+    font-size: 0.98rem;
+  }
+  .tour-cta {
+    width: 100%;
+    max-width: 380px;
+    justify-content: center;
   }
 }
 
@@ -392,8 +400,7 @@
   .tour-ring,
   .tour-node,
   .tour-body,
-  .tour-step::after,
-  .tour-now-bar i {
+  .tour-step::after {
     transition: none !important;
   }
 }

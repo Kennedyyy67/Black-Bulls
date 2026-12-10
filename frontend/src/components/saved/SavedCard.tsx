@@ -5,6 +5,7 @@ import { checklistDone, requiredProgress } from "../AnswerCard";
 import type { ChecklistItem, Office } from "../../lib/types";
 import { fill } from "../../lib/i18n";
 import { usePageText } from "../pageText";
+import { useLocalService } from "../../lib/recordText";
 
 interface Props {
   item: ChecklistItem;
@@ -20,7 +21,7 @@ const RING = 2 * Math.PI * 22;
 
 /** One saved checklist: a summary row with a progress ring that opens into what to bring and how to get it. */
 export function SavedCard({ item, hall, open, onOpen, onToggle, onRemove }: Props) {
-  const s = item.service;
+  const s = useLocalService(item.service);
   const p = usePageText();
   const { have, total } = requiredProgress(s, item.checked);
   const done = checklistDone(s, item.checked);
@@ -63,7 +64,7 @@ export function SavedCard({ item, hall, open, onOpen, onToggle, onRemove }: Prop
                         <Icon name="check" size={15} strokeWidth={3.2} />
                       </span>
                       <span>
-                        <strong>{r.label}</strong>
+                        <strong>{r.shown ?? r.label}</strong>
                       </span>
                     </button>
                   </li>

@@ -9,7 +9,7 @@ import { LogoMark } from "../components/Logo";
 import { OfficeMap, type MapLayers } from "../components/OfficeMap";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { GuideChooser, GuideResume, GuideSheet, GUIDE_STEPS, guideOffice, type AnswerView, type GuideProgress } from "../components/guide";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, errorIn } from "../lib/api";
 import {
   ILOILO_CENTER,
   LANGUAGE_NAME,
@@ -22,6 +22,7 @@ import {
 } from "../lib/format";
 import { suggestProviders } from "../lib/providers";
 import { questionIn, useDashText } from "./dashText";
+import { localizeIntro, recordIn, useRecordText } from "../lib/recordText";
 import { pinNote, useMapText } from "../components/mapText";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { useSession } from "../lib/session";
@@ -29,17 +30,25 @@ import { useToast } from "../lib/toast";
 import { motionReduced, useChatSettings } from "../lib/chatSettings";
 import { fill, replyText, useChatText, type ReplyText } from "../lib/chatStrings";
 import { useLanguage } from "../lib/i18n";
+import { routeStepIn } from "../lib/routeText";
 import type { ChecklistItem, Language, Office, RouteResult, TravelMode } from "../lib/types";
 import "../styles/ask.css";
 
 type Msg =
-  | { id: string; role: "user"; text: string }
+  /** texts: set when GovPath wrote the question for the reader (e.g. "Open my saved…"), so it follows a language switch */
+  | { id: string; role: "user"; text: string; texts?: Partial<Record<Language, string>> }
   | {
       id: string;
       role: "bot";
       kind: "text";
       text: string;
+      /** the same reply in every language (from the API, or written here) */
+      texts?: Partial<Record<Language, string>>;
       suggestions?: string[];
+      suggestionsBy?: Partial<Record<Language, string[]>>;
+      /** the language the reply was given in, and whether it was read from the question (English picked) */
+      language?: Language;
+      auto?: boolean;
       tone?: "warn" | "error";
       retry?: string;
       took?: number;
@@ -50,7 +59,10 @@ type Msg =
       role: "bot";
       kind: "answer";
       intro: string;
+      intros?: Partial<Record<Language, string>>;
       language: Language;
+      /** true when English was picked and the reply's language was read from the question */
+      auto?: boolean;
       data: AnswerData;
       /** requirement labels ticked as ready; routing to the office waits until all are */
       ready?: string[];
@@ -175,13 +187,12 @@ function useGreeting() {
 }
 
 /** Real questions the placeholder cycles through on the start screen, to show what can be asked. */
-const PLACEHOLDERS = [
-  "", // the first is the reader's own language: tx.placeholder
-  "e.g. Pila ang PSA birth certificate?",
-  "e.g. What do I need for an NBI clearance?",
-  "e.g. Paano mag-renew ng pasaporte?",
-  "e.g. When do I renew my car registration?",
-];
+/** Example questions the placeholder cycles through, in the picked language; the first slot is tx.placeholder. */
+const PLACEHOLDERS: Record<Language, string[]> = {
+  en: ["", "e.g. How much is a PSA birth certificate?", "e.g. What do I need for an NBI clearance?", "e.g. How do I renew my passport?", "e.g. When do I renew my car registration?"],
+  fil: ["", "hal. Magkano ang PSA birth certificate?", "hal. Ano ang kailangan para sa NBI clearance?", "hal. Paano mag-renew ng pasaporte?", "hal. Paano i-renew ang rehistro ng sasakyan?"],
+  hil: ["", "pananglitan: Pila ang PSA birth certificate?", "pananglitan: Diin makuha ang NBI clearance?", "pananglitan: Paano mag-renew sang pasaporte?", "pananglitan: Paano mag-renew sang rehistro sang salakyan?"],
+};
 const PLACEHOLDER_MS = 3200;
 
 function loadChat(): { msgs: Msg[]; activeId: string | null; lastServiceId: string | null } {
@@ -268,6 +279,20 @@ function BotHead({ fresh, note }: { fresh?: boolean; note: string }) {
 }
 
 /** Splits text into words so a new reply can fade in as if it is being written. */
+/** one string per language */
+function textsIn(make: (l: Language) => string): Record<Language, string> {
+  return { en: make("en"), fil: make("fil"), hil: make("hil") };
+}
+
+/**
+ * The language a reply is shown in. Filipino or Hiligaynon picked: that language, for every reply, old ones too.
+ * English picked: a reply whose language was read from the question keeps it; the rest show in English.
+ */
+function shownIn(m: { language?: Language; auto?: boolean }, ui: Language): Language {
+  if (ui !== "en") return ui;
+  return m.auto && m.language ? m.language : "en";
+}
+
 function Stream({ text, fresh }: { text: string; fresh?: boolean }) {
   if (!fresh) return <>{text}</>;
   return (
@@ -289,6 +314,7 @@ export default function Dashboard() {
   const tx = useChatText();
   const d = useDashText();
   const mt = useMapText();
+  const rt = useRecordText();
   const { language: uiLang } = useLanguage();
   // read inside the ask callbacks, so switching language never re-creates them mid-question
   const uiLangRef = useRef(uiLang);
@@ -439,12 +465,12 @@ export default function Dashboard() {
   checklistRef.current = checklist;
 
   const pushAnswer = useCallback(
-    (intro: string, language: Language, data: AnswerData, took?: number) => {
+    (intro: string, language: Language, data: AnswerData, took?: number, intros?: Record<Language, string>, auto?: boolean) => {
       const id = uid();
       const ready = checklistRef.current.find((c) => c.serviceId === data.service.id)?.checked;
       setMsgs((m) => [
         ...m.filter((x) => !("kind" in x && x.kind === "typing")),
-        { id, role: "bot", kind: "answer", intro, language, data, ready, view: BRIEF_INTENTS.has(data.intent) ? "brief" : "choose", took, fresh: true },
+        { id, role: "bot", kind: "answer", intro, intros, language, auto, data, ready, view: BRIEF_INTENTS.has(data.intent) ? "brief" : "choose", took, fresh: true },
       ]);
       setActiveId(id);
       setOverride(null);
@@ -493,6 +519,8 @@ export default function Dashboard() {
               alternatives: r.alternatives,
             },
             took,
+            r.intros,
+            pick === "en",
           );
         } else {
           setMsgs((m) => [
@@ -502,7 +530,11 @@ export default function Dashboard() {
               role: "bot",
               kind: "text",
               text: r.intro,
+              texts: r.intros,
               suggestions: r.suggestions,
+              suggestionsBy: r.suggestionsBy,
+              language: r.language,
+              auto: pick === "en",
               tone: r.type === "nomatch" ? "warn" : undefined,
               took,
               fresh: true,
@@ -514,7 +546,16 @@ export default function Dashboard() {
         if (stale()) return;
         setMsgs((m) => [
           ...m.filter((x) => !("kind" in x && x.kind === "typing")),
-          { id: uid(), role: "bot", kind: "text", text: (err as ApiError).message, tone: "error", retry: q, fresh: true },
+          {
+            id: uid(),
+            role: "bot",
+            kind: "text",
+            text: (err as ApiError).message,
+            texts: textsIn((l) => errorIn(err, l)),
+            tone: "error",
+            retry: q,
+            fresh: true,
+          },
         ]);
       } finally {
         if (!stale()) {
@@ -527,12 +568,12 @@ export default function Dashboard() {
   );
 
   const askService = useCallback(
-    async (serviceId: string, opts: { echo?: string } = {}) => {
+    async (serviceId: string, opts: { echo?: string; echoTexts?: Record<Language, string> } = {}) => {
       if (busy) return;
       setBusy(true);
       setMsgs((m) => [
         ...m,
-        ...(opts.echo ? [{ id: uid(), role: "user" as const, text: opts.echo }] : []),
+        ...(opts.echo ? [{ id: uid(), role: "user" as const, text: opts.echo, texts: opts.echoTexts }] : []),
         { id: "typing", role: "bot", kind: "typing" },
       ]);
       const t0 = performance.now();
@@ -547,19 +588,27 @@ export default function Dashboard() {
         const took = await settle(t0, lines);
         if (stale()) return;
         const brgy = service.officeId === "barangay" ? halls.find((h) => h.id === barangayId) ?? null : null;
-        pushAnswer(fill(replyText(lang).record, { title: service.title }), lang, {
-          service,
-          office: brgy ?? office,
-          barangay: brgy,
-          intent: "general",
-          alternatives: [],
-        }, took);
+        pushAnswer(
+          fill(replyText(lang).record, { title: recordIn(service.title, lang) }),
+          lang,
+          { service, office: brgy ?? office, barangay: brgy, intent: "general", alternatives: [] },
+          took,
+          textsIn((l) => fill(replyText(l).record, { title: recordIn(service.title, l) })),
+        );
       } catch (err) {
         await settle(t0, thinkLines(replyText(uiLangRef.current)).error);
         if (stale()) return;
         setMsgs((m) => [
           ...m.filter((x) => !("kind" in x && x.kind === "typing")),
-          { id: uid(), role: "bot", kind: "text", text: (err as ApiError).message, tone: "error", fresh: true },
+          {
+            id: uid(),
+            role: "bot",
+            kind: "text",
+            text: (err as ApiError).message,
+            texts: textsIn((l) => errorIn(err, l)),
+            tone: "error",
+            fresh: true,
+          },
         ]);
       } finally {
         if (!stale()) setBusy(false);
@@ -715,7 +764,7 @@ export default function Dashboard() {
       // keep what was already ticked in the chat
       if (ready.length) ({ items } = await api.updateChecklist(id, { checked: ready }));
       setChecklist(items);
-      toast(fill(d.savedHistory, { name: data.service.shortTitle }), "ok");
+      toast(fill(d.savedHistory, { name: rt(data.service.shortTitle) }), "ok");
     } catch (err) {
       toast((err as ApiError).message, "error");
     } finally {
@@ -780,12 +829,13 @@ export default function Dashboard() {
     const id = uid();
     setMsgs((m) => [
       ...m.filter((x) => !("kind" in x && x.kind === "typing")),
-      { id: uid(), role: "user", text: fill(d.openSaved, { name: s.shortTitle }) },
+      { id: uid(), role: "user", text: fill(d.openSaved, { name: rt(s.shortTitle) }), texts: textsIn((l) => fill(useDashText.in(l).openSaved, { name: recordIn(s.shortTitle, l) })) },
       {
         id,
         role: "bot",
         kind: "answer",
         intro: fill(d.hereSaved, { name: s.title }),
+        intros: textsIn((l) => fill(useDashText.in(l).hereSaved, { name: recordIn(s.title, l) })),
         language: "en",
         data: { service: s, office: brgy ?? item.office, barangay: brgy, intent: "general", alternatives: [] },
         ready: item.checked,
@@ -802,7 +852,7 @@ export default function Dashboard() {
     try {
       const { items } = await api.removeFromChecklist(item.serviceId);
       setChecklist(items);
-      toast(fill(d.removedHistory, { name: item.service.shortTitle }), "info");
+      toast(fill(d.removedHistory, { name: rt(item.service.shortTitle) }), "info");
     } catch (err) {
       toast((err as ApiError).message, "error");
     }
@@ -906,7 +956,7 @@ export default function Dashboard() {
   const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
   useEffect(() => {
     if (!fresh || input || calm) return;
-    const id = window.setInterval(() => setHint((h) => (h + 1) % PLACEHOLDERS.length), PLACEHOLDER_MS);
+    const id = window.setInterval(() => setHint((h) => (h + 1) % PLACEHOLDERS.en.length), PLACEHOLDER_MS);
     return () => window.clearInterval(id);
   }, [fresh, input, calm]);
 
@@ -1123,11 +1173,11 @@ export default function Dashboard() {
                   className={`ask-card tone-${s.tone}`}
                   style={{ "--k": k } as React.CSSProperties}
                   disabled={busy || !fresh}
-                  onClick={() => void ask(s.q)}
+                  onClick={() => void ask(questionIn(s.q, uiLang))}
                 >
                   <span className="ask-card-cat">{d[s.cat]}</span>
-                  <span className="ask-card-q">{s.q}</span>
-                  <span className="ask-card-lang">{s.lang}</span>
+                  <span className="ask-card-q">{questionIn(s.q, uiLang)}</span>
+                  <span className="ask-card-lang">{uiLang === "en" ? s.lang : LANGUAGE_NAME[uiLang]}</span>
                 </button>
               ))}
             </div>
@@ -1148,11 +1198,14 @@ export default function Dashboard() {
             if (m.role === "user")
               return (
                 <div key={m.id} id={`m-${m.id}`} className="ask-q">
-                  {m.text}
+                  {m.texts?.[uiLang] ?? m.text}
                 </div>
               );
             if (m.kind === "typing") return <Thinking key={m.id} lines={m.lines ?? [replyText(uiLang).reading]} />;
-            if (m.kind === "text")
+            if (m.kind === "text") {
+              const L = shownIn(m, uiLang);
+              const text = m.texts?.[L] ?? m.text;
+              const suggestions = m.suggestionsBy?.[L] ?? m.suggestions;
               return (
                 <div key={m.id} className={`ask-bot ${m.fresh ? "is-fresh" : ""}`}>
                   <BotHead
@@ -1162,17 +1215,17 @@ export default function Dashboard() {
                   <p className={`ask-prose ${m.tone ? `tone-${m.tone}` : ""}`}>
                     {m.tone && <Icon name={m.tone === "error" ? "alert" : "info"} size={16} />}
                     <span>
-                      <Stream text={m.text} fresh={m.fresh} />
+                      <Stream text={text} fresh={m.fresh} />
                     </span>
                   </p>
-                  {(m.retry || (m.suggestions && m.suggestions.length > 0)) && (
+                  {(m.retry || (suggestions && suggestions.length > 0)) && (
                     <div className="ask-follow ask-rv">
                       {m.retry && (
                         <button type="button" className="ask-tint" onClick={() => void ask(m.retry!)}>
                           {d.retry}
                         </button>
                       )}
-                      {m.suggestions?.map((s) => (
+                      {suggestions?.map((s) => (
                         <button key={s} type="button" className="ask-glass" disabled={busy} onClick={() => void ask(s)}>
                           {s}
                         </button>
@@ -1181,7 +1234,10 @@ export default function Dashboard() {
                   )}
                 </div>
               );
-            const words = m.intro.split(/\s+/).length;
+            }
+            const L = shownIn(m, uiLang);
+            const intro = localizeIntro(m.intros?.[L] ?? m.intro, m.data.service, L);
+            const words = intro.split(/\s+/).length;
             return (
               <div
                 key={m.id}
@@ -1191,16 +1247,16 @@ export default function Dashboard() {
               >
                 <BotHead
                   fresh={m.fresh}
-                  note={`${m.data.service.cited ? replyText(m.language).cited : replyText(m.language).toCheck}${m.language !== "en" ? ` · ${LANGUAGE_NAME[m.language]}` : ""}${m.took ? ` · ${fill(replyText(m.language).checkedIn, { s: m.took })}` : ""}`}
+                  note={`${m.data.service.cited ? replyText(L).cited : replyText(L).toCheck}${L !== "en" ? ` · ${LANGUAGE_NAME[L]}` : ""}${m.took ? ` · ${fill(replyText(L).checkedIn, { s: m.took })}` : ""}`}
                 />
                 <p className="ask-prose">
-                  <Stream text={m.intro} fresh={m.fresh} />
+                  <Stream text={intro} fresh={m.fresh} />
                 </p>
                 {(m.view ?? "full") === "choose" ? (
-                  <GuideChooser language={m.language} onGuide={() => openGuide(m.id)} onFull={() => showAnswerAs(m.id, "full")} />
+                  <GuideChooser language={L} onGuide={() => openGuide(m.id)} onFull={() => showAnswerAs(m.id, "full")} />
                 ) : m.view === "brief" ? (
                   <BriefAnswer
-                    language={m.language}
+                    language={L}
                     data={m.data}
                     mapOpen={mapOpen}
                     active={m.id === activeId && !override}
@@ -1247,7 +1303,8 @@ export default function Dashboard() {
                     onBarangay={(hall) => chooseBarangay(m.id, hall)}
                     onAsk={(id) => {
                       const title = id === m.data.service.id ? m.data.service.title : undefined;
-                      void askService(id, { echo: title ?? m.data.alternatives.find((a) => a.id === id)?.title ?? d.related });
+                      const named = title ?? m.data.alternatives.find((a) => a.id === id)?.title;
+                      void askService(id, named ? { echo: rt(named), echoTexts: textsIn((l) => recordIn(named, l)) } : { echo: d.related, echoTexts: textsIn((l) => useDashText.in(l).related) });
                     }}
                     providers={providerOffices}
                     providerFrom={start && start.kind !== "sample" ? { point: start.point, label: startName.toLowerCase() } : null}
@@ -1290,7 +1347,7 @@ export default function Dashboard() {
             autoComplete="off"
             enterKeyHint="send"
             maxLength={500}
-            placeholder={fresh ? (hint === 0 ? tx.placeholder : PLACEHOLDERS[hint]) : tx.followUp}
+            placeholder={fresh ? (hint === 0 ? tx.placeholder : PLACEHOLDERS[uiLang][hint]) : tx.followUp}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
@@ -1444,7 +1501,7 @@ export default function Dashboard() {
                 return (
                   <li key={item.serviceId}>
                     <button type="button" className="ask-history-item" onClick={() => openFromHistory(item)}>
-                      <span className="ask-history-name">{item.service.title}</span>
+                      <span className="ask-history-name">{rt(item.service.title)}</span>
                       {where && <span className="ask-history-where">{where}</span>}
                       <span className="ask-history-bar" aria-hidden="true">
                         <span style={{ width: `${total ? (n / total) * 100 : 100}%` }} className={done ? "is-done" : ""} />
@@ -1457,7 +1514,7 @@ export default function Dashboard() {
                     <button
                       type="button"
                       className="ask-icon ask-history-remove"
-                      aria-label={fill(d.removeNamed, { name: item.service.shortTitle })}
+                      aria-label={fill(d.removeNamed, { name: rt(item.service.shortTitle) })}
                       title={d.remove}
                       onClick={() => void removeFromHistory(item)}
                     >
@@ -1490,32 +1547,6 @@ export default function Dashboard() {
             </button>
           </div>
         )}
-        <div className="ask-layers" role="group" aria-labelledby="ask-layers-label">
-          <span id="ask-layers-label" className="ask-layers-label">
-            {d.alsoShow}
-          </span>
-          {(
-            [
-              ["barangay", d.halls],
-              ["providers", d.providers],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="checkbox"
-              aria-checked={layers[key]}
-              className={`ask-layer is-${key}`}
-              onClick={() => setLayers((l) => ({ ...l, [key]: !l[key] }))}
-            >
-              <span className="ask-layer-box" aria-hidden="true">
-                <Icon name="check" size={11} strokeWidth={3.4} />
-              </span>
-              {label}
-            </button>
-          ))}
-        </div>
-
         <div className="map-wrap">
           <ErrorBoundary
             fallback={
@@ -1598,7 +1629,7 @@ export default function Dashboard() {
                     {fill(d.stepOf, { n: stepIdx + 1, total: steps.length })}
                     {start?.kind === "gps" ? d.live : ""}
                   </div>
-                  <div className="nav-current">{steps[stepIdx]?.instruction}</div>
+                  <div className="nav-current">{routeStepIn(steps[stepIdx]?.instruction ?? "", uiLang)}</div>
                 </div>
                 <div className="nav-arrows">
                   <button type="button" className="icon-btn" aria-label={d.prev} disabled={stepIdx === 0} onClick={() => setStepIdx((i) => i - 1)}>
@@ -1619,7 +1650,7 @@ export default function Dashboard() {
                 {steps.map((s, i) => (
                   <li key={i} className={i === stepIdx ? "is-current" : i < stepIdx ? "is-done" : ""}>
                     <button type="button" onClick={() => setStepIdx(i)}>
-                      <span className="nav-step-text">{s.instruction}</span>
+                      <span className="nav-step-text">{routeStepIn(s.instruction, uiLang)}</span>
                       {s.distance > 0 && <span className="nav-step-dist">{formatDistance(s.distance)}</span>}
                     </button>
                   </li>
@@ -1726,7 +1757,7 @@ export default function Dashboard() {
           onToggle={(label) => toggleReady(guideMsg.id, label)}
           onAsk={(id) => {
             closeGuide();
-            void askService(id, { echo: questionIn("How do I get this first?", uiLang) });
+            void askService(id, { echo: questionIn("How do I get this first?", uiLang), echoTexts: textsIn((l) => questionIn("How do I get this first?", l)) });
           }}
           route={guideRoute}
           routing={routeLoading && activeId === guideMsg.id}
@@ -1764,7 +1795,7 @@ export default function Dashboard() {
         const p = requiredProgress(signInFor.data.service, signInFor.ready);
         return (
           <SignInSheet
-            title={`${signInFor.data.service.shortTitle} checklist`}
+            title={`${rt(signInFor.data.service.shortTitle)} checklist`}
             progress={p.total ? `${p.have} of ${p.total} ready` : undefined}
             onClose={closeSignIn}
             onSignedIn={async () => {

@@ -5,6 +5,10 @@ export class ApiError extends Error {
     message: string,
     public status: number,
     public field?: string,
+    /** set when the client wrote the message itself, so it can be shown again in another language */
+    public kind?: "offline" | "failed",
+    /** the server's own English message, kept so it can be shown again in another language */
+    public raw?: string,
   ) {
     super(message);
   }
@@ -24,14 +28,107 @@ const CLIENT_ERRORS = {
   },
 } as const;
 
-function clientError(kind: keyof typeof CLIENT_ERRORS): string {
-  let lang: string | null = null;
+/** The server's fixed error sentences (backend/src), in Filipino and Hiligaynon. Unknown ones show as sent. */
+const SERVER_ERRORS: Record<string, { fil: string; hil: string }> = {
+  "Too many questions at once. Please wait a minute and try again.": {
+    fil: "Sobrang daming tanong nang sabay. Maghintay ng isang minuto at subukan ulit.",
+    hil: "Madamo gid nga pamangkot sa isa ka higayon. Maghulat sang isa ka minuto kag testingan liwat.",
+  },
+  "Too many route requests. Please wait a minute and try again.": {
+    fil: "Sobrang daming hiling ng ruta. Maghintay ng isang minuto at subukan ulit.",
+    hil: "Madamo gid nga pangayo sang ruta. Maghulat sang isa ka minuto kag testingan liwat.",
+  },
+  "Too many attempts. Please wait a minute and try again.": {
+    fil: "Sobrang daming pagsubok. Maghintay ng isang minuto at subukan ulit.",
+    hil: "Madamo gid nga pagtilaw. Maghulat sang isa ka minuto kag testingan liwat.",
+  },
+  "Type a question first.": { fil: "Mag-type muna ng tanong.", hil: "Mag-type anay sang pamangkot." },
+  "An account with this email already exists. Log in instead.": {
+    fil: "May account na gamit ang email na ito. Mag-log in na lang.",
+    hil: "May account na nga naggamit sini nga email. Mag-log in na lang.",
+  },
+  "Enter a valid email address.": { fil: "Maglagay ng tamang email address.", hil: "Magbutang sang husto nga email address." },
+  "That email and password don't match an account.": {
+    fil: "Walang account na tugma sa email at password na iyan.",
+    hil: "Wala sang account nga nagatupong sa amo nga email kag password.",
+  },
+  "Use at least 8 characters for your password.": {
+    fil: "Gumamit ng hindi bababa sa 8 karakter para sa password mo.",
+    hil: "Gamita ang indi magnubo sa 8 ka karakter para sa imo password.",
+  },
+  "Use at most 72 characters for your password (fewer if it has accents or symbols).": {
+    fil: "Hanggang 72 karakter lang ang password mo (mas kaunti kung may accent o simbolo).",
+    hil: "Tubtob 72 ka karakter lang ang imo password (mas diutay kon may accent ukon simbolo).",
+  },
+  "Use at most 128 characters for your password.": {
+    fil: "Hanggang 128 karakter lang ang password mo.",
+    hil: "Tubtob 128 ka karakter lang ang imo password.",
+  },
+  "Sign in to use your saved checklist.": {
+    fil: "Mag-sign in para magamit ang naka-save mong checklist.",
+    hil: "Mag-sign in para magamit ang imo naka-save nga checklist.",
+  },
+  "That service isn't on your checklist.": {
+    fil: "Wala sa checklist mo ang serbisyong iyan.",
+    hil: "Wala sa imo checklist ang amo nga serbisyo.",
+  },
+  "No mapped jeepney route links these two places within walking distance. Try Car or Walk.": {
+    fil: "Walang naka-mapang ruta ng jeep na nagdurugtong sa dalawang lugar na ito nang malalakad lang. Subukan ang Car o Walk.",
+    hil: "Wala sang naka-mapa nga ruta sang jeep nga nagaangot sining duha ka lugar nga malakat lang. Testingan ang Car ukon Walk.",
+  },
+  "You're already at the office.": { fil: "Nasa opisina ka na.", hil: "Ara ka na sa opisina." },
+  "GovPath data changed while saving. Please try again.": {
+    fil: "Nagbago ang datos ng GovPath habang sine-save. Pakisubukan ulit.",
+    hil: "Nagbag-o ang datos sang GovPath samtang ginase-save. Palihog testingan liwat.",
+  },
+  "Something went wrong on our side. Please try again.": {
+    fil: "May nangyaring mali sa amin. Pakisubukan ulit.",
+    hil: "May sala nga natabo sa amon. Palihog testingan liwat.",
+  },
+  "No office with that id.": { fil: "Walang opisinang may ganyang id.", hil: "Wala sang opisina nga may amo nga id." },
+  "No service with that id.": { fil: "Walang serbisyong may ganyang id.", hil: "Wala sang serbisyo nga may amo nga id." },
+  "Not found.": { fil: "Hindi nahanap.", hil: "Wala makita." },
+  "Unknown service.": { fil: "Hindi kilalang serbisyo.", hil: "Wala nakilala nga serbisyo." },
+  "This field can't be empty.": { fil: "Hindi puwedeng walang laman ito.", hil: "Indi puede nga wala sing sulod ini." },
+  "Sign in as an admin to manage office data.": {
+    fil: "Mag-sign in bilang admin para mapamahalaan ang datos ng opisina.",
+    hil: "Mag-sign in subong admin para madumalahan ang datos sang opisina.",
+  },
+  "This account doesn't have admin access.": {
+    fil: "Walang admin access ang account na ito.",
+    hil: "Wala sang admin access ini nga account.",
+  },
+};
+
+function storedLanguage(language?: string): "en" | "fil" | "hil" {
+  let lang: string | null = language ?? null;
   try {
-    lang = localStorage.getItem("gp_lang");
+    lang ??= localStorage.getItem("gp_lang");
   } catch {
     /* private mode */
   }
-  return CLIENT_ERRORS[kind][lang === "fil" || lang === "hil" ? lang : "en"];
+  return lang === "fil" || lang === "hil" ? lang : "en";
+}
+
+/** A server error sentence in the given language (or the one picked in settings). */
+export function serverError(raw: string, language?: string): string {
+  const lang = storedLanguage(language);
+  return lang === "en" ? raw : SERVER_ERRORS[raw]?.[lang] ?? raw;
+}
+
+/** Any caught error as text in the given language. */
+export function errorIn(err: unknown, language?: string): string {
+  if (err instanceof ApiError) {
+    if (err.kind) return clientError(err.kind, language);
+    if (err.raw) return serverError(err.raw, language);
+  }
+  return err instanceof Error ? err.message : clientError("failed", language);
+}
+
+export type ClientErrorKind = keyof typeof CLIENT_ERRORS;
+
+export function clientError(kind: ClientErrorKind, language?: string): string {
+  return CLIENT_ERRORS[kind][storedLanguage(language)];
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -43,10 +140,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
     });
   } catch {
-    throw new ApiError(clientError("offline"), 0);
+    throw new ApiError(clientError("offline"), 0, undefined, "offline");
   }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(body.error ?? clientError("failed"), res.status, body.field);
+  if (!res.ok) {
+    if (typeof body.error === "string") throw new ApiError(serverError(body.error), res.status, body.field, undefined, body.error);
+    throw new ApiError(clientError("failed"), res.status, body.field, "failed");
+  }
   return body as T;
 }
 

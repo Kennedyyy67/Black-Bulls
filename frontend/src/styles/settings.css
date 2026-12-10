@@ -457,7 +457,7 @@
   font: 700 16.5px var(--body);
 }
 
-/* phones: a full-screen page, tabs as a row of chips */
+/* phones: a full-screen page, the three tabs sharing one row so none is ever pushed off screen */
 @media (max-width: 640px) {
   .gp-set {
     inset: 0;
@@ -475,17 +475,25 @@
     grid-template-rows: auto 1fr;
   }
   .gp-set-nav {
-    flex-direction: row;
-    overflow-x: auto;
-    padding: 0 16px 12px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 0 12px 12px;
     border-right: 0;
     border-bottom: 1px solid var(--line-soft);
-    scrollbar-width: none;
   }
   .gp-set-nav button {
-    flex: none;
-    min-height: 44px;
-    border-radius: 999px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 58px;
+    padding: 8px 6px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
   .gp-set-main {
     padding: 16px 20px 32px;
@@ -561,7 +569,7 @@ html[data-chat-theme="dark"] .ask-loader {
 }
 
 /* text on an indigo, green or light fill turns dark navy */
-html[data-chat-theme="dark"] .ask :is(.ask-skip, .ask-tint, .ask-tint:hover, .ask-count, .ask-send, .ans-box, .ask-layer-box, .guide-opt.is-primary .guide-opt-ic, .guide-box, .guide-total, .signin-rule.is-ok span, .signin-submit, .map-popup-btn, .gp-set-dot) {
+html[data-chat-theme="dark"] .ask :is(.ask-skip, .ask-tint, .ask-tint:hover, .ask-count, .ask-send, .ans-box, .guide-opt.is-primary .guide-opt-ic, .guide-box, .guide-total, .signin-rule.is-ok span, .signin-submit, .map-popup-btn, .gp-set-dot) {
   color: #0e1330;
 }
 html[data-chat-theme="dark"] .ask .ask-tint,
@@ -655,7 +663,7 @@ html[data-chat-theme="dark"] .ask .ask-prose.tone-error {
 html[data-chat-theme="dark"] .ask .ask-prose.tone-error svg {
   color: #ff9b9b;
 }
-html[data-chat-theme="dark"] .ask :is(.ans-box, .ask-layer-box, .guide-box, .guide-radio, .signin-rule span) {
+html[data-chat-theme="dark"] .ask :is(.ans-box, .guide-box, .guide-radio, .signin-rule span) {
   border-color: #4a5488;
 }
 html[data-chat-theme="dark"] .ask .ans-check[aria-checked="true"] .ans-box {
@@ -668,7 +676,7 @@ html[data-chat-theme="dark"] .ask :is(.ans-onmap.is-link, .brgy-trigger:hover, .
   text-decoration-color: rgb(141 156 246 / 40%);
   border-color: rgb(141 156 246 / 40%);
 }
-html[data-chat-theme="dark"] .ask :is(.ans-brgy.is-needed, .ans-more details.is-warn) {
+html[data-chat-theme="dark"] .ask .ans-brgy.is-needed {
   border-color: rgb(232 184 114 / 35%);
 }
 html[data-chat-theme="dark"] .ask :is(.brgy-panel, .ask-panel) {

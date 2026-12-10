@@ -7,6 +7,7 @@ import { fill } from "../lib/i18n";
 import { useAnswerText, useTagText } from "./answerText";
 import { useToast } from "../lib/toast";
 import type { Intent, Office, Service } from "../lib/types";
+import { useLocalService, useRecordText } from "../lib/recordText";
 
 export interface AnswerData {
   service: Service;
@@ -95,7 +96,9 @@ export function AnswerCard({
   const tag = useTagText();
   const SOURCE_STATUS: Record<string, string> = { verified: a.verified, "to-check": a.toCheck, related: a.related, "office-only": a.officeOnly };
   const NEED: Record<string, string> = { "driving-school": a.schools, clinic: a.clinics };
-  const { service: s, office, intent, alternatives } = data;
+  const { office, intent, alternatives } = data;
+  const s = useLocalService(data.service);
+  const rt = useRecordText();
   const isBarangay = s.officeId === "barangay";
   const isOnline = office?.kind === "online";
   const needsBarangay = isBarangay && !data.barangay;
@@ -123,7 +126,7 @@ export function AnswerCard({
       `${a.copyWhere}: ${officeName}${office?.address ? `, ${office.address}` : ""}`,
       "",
       `${a.bring}:`,
-      ...mandatoryFirst.map((r) => `• ${r.label}`),
+      ...mandatoryFirst.map((r) => `• ${r.shown ?? r.label}`),
       "",
       `${a.copySource}: ${s.sources[0]?.title ?? "GovPath reference"}`,
     ].join("\n");
@@ -211,7 +214,7 @@ export function AnswerCard({
                   <span className="ans-box" aria-hidden="true">
                     <Icon name="check" size={13} strokeWidth={3.2} />
                   </span>
-                  <span className="ans-req">{r.label}</span>
+                  <span className="ans-req">{r.shown ?? r.label}</span>
                 </button>
                 {r.related && (
                   <button type="button" className="ans-related" onClick={() => onAsk(r.related!)}>
@@ -235,7 +238,7 @@ export function AnswerCard({
               {s.fees.map((f) => (
                 <li key={f.label}>
                   <div>
-                    <span>{f.label}</span>
+                    <span>{f.shown ?? f.label}</span>
                     <span className={`ans-fee tone-${tagTone(f.tag)}`}>
                       {f.amount ?? tag[f.tag]}
                       {f.amount && <em> · {tag[f.tag]}</em>}
@@ -287,20 +290,6 @@ export function AnswerCard({
                 </>
               )}
             </dl>
-          </details>
-        )}
-
-        {s.toVerify.length > 0 && (
-          <details className="is-warn">
-            <summary>
-              {a.toVerify} <span className="ans-count">{s.toVerify.length}</span>
-              <Icon name="chevron-down" size={16} />
-            </summary>
-            <ul className="ans-verify">
-              {s.toVerify.map((v) => (
-                <li key={v}>{v}</li>
-              ))}
-            </ul>
           </details>
         )}
       </div>
@@ -385,7 +374,7 @@ export function AnswerCard({
           <span>{a.didYouMean}</span>
           {alternatives.map((alt) => (
             <button key={alt.id} type="button" className="ask-glass" onClick={() => onAsk(alt.id)}>
-              {alt.title}
+              {rt(alt.title)}
             </button>
           ))}
         </div>

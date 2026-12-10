@@ -379,6 +379,13 @@ for (const s of SERVICES) {
     for (const t of tf.keys()) DF.set(t, (DF.get(t) ?? 0) + 1);
   }
 }
+/**
+ * Content words in a question that no service record uses ("adopt", "dragon"). A question with any of these is about
+ * something GovPath has no record for, so it must not be read as a follow-up on the service just discussed.
+ */
+export function unknownWords(question: string): string[] {
+  return terms(question, { dropIntentWords: true }).filter((t) => !t.includes("_") && !/^\d+$/.test(t) && !DF.has(t));
+}
 const AVG_LEN = CHUNKS.reduce((a, c) => a + c.length, 0) / CHUNKS.length;
 const N = CHUNKS.length;
 const K1 = 1.2;

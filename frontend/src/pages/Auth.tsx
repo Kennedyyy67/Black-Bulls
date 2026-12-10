@@ -8,6 +8,7 @@ import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import { fill } from "../lib/i18n";
 import { useAuthText } from "../components/auth/text";
+import { useRecordText } from "../lib/recordText";
 
 /** only allow same-site relative redirects */
 function safeNext(raw: string | null): string {
@@ -21,6 +22,7 @@ export default function Auth() {
   const navigate = useNavigate();
   const toast = useToast();
   const a = useAuthText();
+  const rt = useRecordText();
   const { user, ready, setChecklist } = useSession();
   const [saveTitle, setSaveTitle] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -53,7 +55,7 @@ export default function Auth() {
       try {
         const { items } = await api.saveToChecklist(saveId, barangayId);
         setChecklist(items);
-        toast(saveTitle ? fill(a.savedToNamed, { name: saveTitle }) : a.savedTo, "ok");
+        toast(saveTitle ? fill(a.savedToNamed, { name: rt(saveTitle) }) : a.savedTo, "ok");
       } catch {
         toast(a.savedFailed, "error");
       }
@@ -81,7 +83,7 @@ export default function Auth() {
             initialMode={mode}
             autoFocus={window.matchMedia("(hover: hover) and (pointer: fine)").matches}
             title={{
-              signup: saveTitle ? fill(a.saveNamed, { name: saveTitle }) : a.saveList,
+              signup: saveTitle ? fill(a.saveNamed, { name: rt(saveTitle) }) : a.saveList,
               login: a.welcome,
             }}
             lead={{
