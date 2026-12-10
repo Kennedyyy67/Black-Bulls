@@ -26,6 +26,11 @@
   background: var(--hero-bg);
   color: var(--hero-ink);
 }
+/* the open search results reach past the hero's bottom edge: stop clipping them, and lift the hero over the section below */
+.hero:has(.hero-search-results) {
+  overflow: visible;
+  z-index: 5;
+}
 /* faint grid, fading out from the top */
 .hero::before {
   content: "";
@@ -105,6 +110,8 @@
 /* search: pill input with live results underneath */
 .hero-search-wrap {
   position: relative;
+  /* the entrance animation gives this and the chips a layer each; without this the later chips cover the results */
+  z-index: 40;
   max-width: 580px;
 }
 .hero-search {
@@ -229,6 +236,7 @@
    Phone mockups
    ========================================================= */
 .hero-phones {
+  isolation: isolate; /* the phones' own z-indexes stay below the search results */
   position: relative;
   height: 100%;
   min-height: 0;
