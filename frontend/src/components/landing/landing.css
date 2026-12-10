@@ -778,6 +778,9 @@
   min-height: 34px;
   font-size: 0.9375rem;
 }
+@media (pointer: coarse) {
+  .landing-footer-nav a { min-height: 44px; }
+}
 .landing-footer-nav a:hover,
 .landing-footer-top:hover {
   color: #fff;

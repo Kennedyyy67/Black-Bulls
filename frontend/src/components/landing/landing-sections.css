@@ -622,6 +622,7 @@
 }
 
 .directory {
+  scroll-margin-top: 96px; /* clear of the sticky header when a footer link lands here */
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--surface);
@@ -680,6 +681,10 @@
   background: transparent;
   font: 400 1rem var(--supporting);
   color: var(--ink);
+}
+
+.directory-search input {
+  text-overflow: ellipsis;
 }
 
 .directory-search input::placeholder {
