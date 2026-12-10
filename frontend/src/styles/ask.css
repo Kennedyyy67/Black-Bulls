@@ -2069,3 +2069,28 @@ html:has(.ask) .toasts {
     stroke-dashoffset: 0;
   }
 }
+
+/* ── touch screens: a bigger area to tap; the buttons look the same ── */
+@media (pointer: coarse) {
+  /* :where() so a button placed with position: absolute stays where it is */
+  :where(.ask-icon, .ask-tint) {
+    position: relative;
+  }
+  .ask-glass::after,
+  .ask-tint::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+  }
+  /* the filled buttons are taller already, and sit close under other buttons */
+  .ask-tint::after {
+    inset: -3px 0;
+  }
+  /* the narrow, icon-only ones need the extra room at the sides too */
+  .ask-icon::after,
+  .ask-bar .ask-glass::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
+}

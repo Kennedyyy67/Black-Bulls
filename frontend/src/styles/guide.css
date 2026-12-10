@@ -254,6 +254,18 @@
   transform: scaleX(1);
   background: var(--mark);
 }
+/* touch screens: the step bars look the same but are easier to tap */
+@media (pointer: coarse) {
+  .guide-progress button {
+    z-index: 1; /* the step below would otherwise cover the lower half */
+    height: 40px;
+    margin: -9px 0;
+  }
+  .guide-progress button::before,
+  .guide-progress button::after {
+    inset: 16px 0;
+  }
+}
 
 .guide-stage {
   position: relative;
