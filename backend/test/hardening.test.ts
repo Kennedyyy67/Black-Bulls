@@ -112,3 +112,20 @@ test("signup counts bytes, not characters, against the 72-byte password limit", 
   assert.equal(tooLong.status, 400);
   assert.equal(tooLong.body.field, "password");
 });
+
+test("an admin edit that leaves the pin alone keeps its status; moving the pin makes it approximate", async () => {
+  const li = await post("/auth/login", { email: "admin@test.local", password: "test-admin-password" });
+  const patch = (b: unknown) => call("/admin/offices/dti-iloilo", { method: "PATCH", cookie: li.cookie, body: JSON.stringify(b) });
+  const before = (await call("/offices")).body.offices.find((o: { id: string }) => o.id === "dti-iloilo");
+  assert.equal(before.coordSource, "cross-checked");
+  // the same coordinates sent back with a changed note: the pin and its status stay
+  const same = await patch({ lat: before.lat, lng: before.lng, note: "Mon–Fri only." });
+  assert.equal(same.status, 200);
+  assert.equal(same.body.office.coordSource, "cross-checked");
+  assert.equal(same.body.office.lat, before.lat);
+  assert.equal(same.body.office.note, "Mon–Fri only.");
+  // a coordinate that really changed: the pin is approximate again
+  const moved = await patch({ lat: before.lat + 0.0005, lng: before.lng });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.body.office.coordSource, "approximate");
+});

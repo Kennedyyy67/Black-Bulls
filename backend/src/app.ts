@@ -340,7 +340,13 @@ api.patch(
         (patch as Record<string, unknown>)[key] = s.slice(0, 400);
       }
     }
-    if ("lat" in patch || "lng" in patch) patch.coordSource = "approximate";
+    // a pin sent back unchanged (an edit to some other field) keeps its status; only a pin that really moved is approximate again
+    const moved = (patch.lat !== undefined && patch.lat !== office.lat) || (patch.lng !== undefined && patch.lng !== office.lng);
+    if (moved) patch.coordSource = "approximate";
+    else {
+      delete patch.lat;
+      delete patch.lng;
+    }
     db.officeOverrides[office.id] = { ...(db.officeOverrides[office.id] ?? {}), ...patch };
     audit(req.user!.email, "office.update", office.id);
     await save();
