@@ -1,4 +1,4 @@
-import type { AskResponse, AuditEntry, ChecklistItem, Office, RouteResult, Service, TravelMode, User } from "./types";
+import type { AskResponse, AuditEntry, ChecklistItem, Language, Office, RouteResult, Service, TravelMode, User } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -32,8 +32,9 @@ export const api = {
   services: () => request<{ categories: Record<string, string>; services: Service[] }>("/services"),
   service: (id: string) => request<{ service: Service; office: Office | null }>(`/services/${encodeURIComponent(id)}`),
   offices: () => request<{ districts: string[]; offices: Office[] }>("/offices"),
-  ask: (question: string, lastServiceId: string | null, barangayId: string | null) =>
-    request<AskResponse>("/ask", { method: "POST", ...json({ question, lastServiceId, barangayId }) }),
+  /** language: the one picked in Settings, or null to let GovPath reply in the language of the question */
+  ask: (question: string, lastServiceId: string | null, barangayId: string | null, language: Language | null) =>
+    request<AskResponse>("/ask", { method: "POST", ...json({ question, lastServiceId, barangayId, language }) }),
   route: (from: [number, number], to: [number, number], mode: TravelMode) =>
     request<RouteResult>(`/route?from=${from.join(",")}&to=${to.join(",")}&mode=${mode}`),
   weather: () =>

@@ -26,7 +26,8 @@ import { useMediaQuery } from "../lib/useMediaQuery";
 import { useSession } from "../lib/session";
 import { useToast } from "../lib/toast";
 import { motionReduced, useChatSettings } from "../lib/chatSettings";
-import { useChatText } from "../lib/chatStrings";
+import { fill, replyText, useChatText, type ReplyText } from "../lib/chatStrings";
+import { useLanguage } from "../lib/i18n";
 import type { ChecklistItem, Language, Office, RouteResult, TravelMode } from "../lib/types";
 import "../styles/ask.css";
 
@@ -115,14 +116,16 @@ const FOLLOW: Record<string, string[]> = {
  * What the thinking row says. It opens on a neutral line; the API replies well before that line
  * is done, so the rest is picked to fit the reply: small talk doesn't pretend to search for offices.
  */
-const READING = "Reading your message";
-const THINK = {
-  answer: [READING, "Searching the GovPath reference", "Matching the right office", "Checking the sources"],
-  record: [READING, "Opening the GovPath record", "Checking the sources"],
-  smalltalk: [READING, "Writing a reply"],
-  nomatch: [READING, "Searching the GovPath reference", "No match found, so no guessing"],
-  error: [READING],
-};
+/** the status lines the thinking row plays, in the reply's language */
+function thinkLines(r: ReplyText) {
+  return {
+    answer: [r.reading, r.searching, r.matching, r.checking],
+    record: [r.reading, r.opening, r.checking],
+    smalltalk: [r.reading, r.writing],
+    nomatch: [r.reading, r.searching, r.noGuess],
+    error: [r.reading],
+  };
+}
 
 // The thinking row always plays out in full, however fast the reply comes back:
 // every status line gets its turn, and the reply lands only at the end of a route-mark loop.
@@ -286,6 +289,10 @@ export default function Dashboard() {
   const { user, ready, checklist, setChecklist, logout } = useSession();
   const toast = useToast();
   const tx = useChatText();
+  const { language: uiLang } = useLanguage();
+  // read inside the ask callbacks, so switching language never re-creates them mid-question
+  const uiLangRef = useRef(uiLang);
+  uiLangRef.current = uiLang;
   const { settings, update: updateSettings } = useChatSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const gearRef = useRef<HTMLButtonElement>(null);
@@ -465,9 +472,10 @@ export default function Dashboard() {
       const convo = convoRef.current;
       const stale = () => convo !== convoRef.current;
       try {
-        const r = await api.ask(q, lastServiceId, barangayId);
+        const pick = uiLangRef.current;
+        const r = await api.ask(q, lastServiceId, barangayId, pick === "en" ? null : pick);
         if (stale()) return;
-        const lines = THINK[r.type];
+        const lines = thinkLines(replyText(r.language))[r.type];
         planThinking(lines);
         const took = await settle(t0, lines);
         if (stale()) return;
@@ -500,7 +508,7 @@ export default function Dashboard() {
           ]);
         }
       } catch (err) {
-        await settle(t0, THINK.error);
+        await settle(t0, thinkLines(replyText(uiLangRef.current)).error);
         if (stale()) return;
         setMsgs((m) => [
           ...m.filter((x) => !("kind" in x && x.kind === "typing")),
@@ -531,11 +539,13 @@ export default function Dashboard() {
       try {
         const { service, office } = await api.service(serviceId);
         if (stale()) return;
-        planThinking(THINK.record);
-        const took = await settle(t0, THINK.record);
+        const lang = uiLangRef.current;
+        const lines = thinkLines(replyText(lang)).record;
+        planThinking(lines);
+        const took = await settle(t0, lines);
         if (stale()) return;
         const brgy = service.officeId === "barangay" ? halls.find((h) => h.id === barangayId) ?? null : null;
-        pushAnswer(`Here's the GovPath record for the ${service.title}.`, "en", {
+        pushAnswer(fill(replyText(lang).record, { title: service.title }), lang, {
           service,
           office: brgy ?? office,
           barangay: brgy,
@@ -543,7 +553,7 @@ export default function Dashboard() {
           alternatives: [],
         }, took);
       } catch (err) {
-        await settle(t0, THINK.error);
+        await settle(t0, thinkLines(replyText(uiLangRef.current)).error);
         if (stale()) return;
         setMsgs((m) => [
           ...m.filter((x) => !("kind" in x && x.kind === "typing")),
@@ -1131,7 +1141,7 @@ export default function Dashboard() {
                   {m.text}
                 </div>
               );
-            if (m.kind === "typing") return <Thinking key={m.id} lines={m.lines ?? [READING]} />;
+            if (m.kind === "typing") return <Thinking key={m.id} lines={m.lines ?? [replyText(uiLang).reading]} />;
             if (m.kind === "text")
               return (
                 <div key={m.id} className={`ask-bot ${m.fresh ? "is-fresh" : ""}`}>
@@ -1171,15 +1181,16 @@ export default function Dashboard() {
               >
                 <BotHead
                   fresh={m.fresh}
-                  note={`${m.data.service.cited ? "cited answer" : "source to check"}${m.language !== "en" ? ` · ${LANGUAGE_NAME[m.language]}` : ""}${m.took ? ` · checked in ${m.took}s` : ""}`}
+                  note={`${m.data.service.cited ? replyText(m.language).cited : replyText(m.language).toCheck}${m.language !== "en" ? ` · ${LANGUAGE_NAME[m.language]}` : ""}${m.took ? ` · ${fill(replyText(m.language).checkedIn, { s: m.took })}` : ""}`}
                 />
                 <p className="ask-prose">
                   <Stream text={m.intro} fresh={m.fresh} />
                 </p>
                 {(m.view ?? "full") === "choose" ? (
-                  <GuideChooser onGuide={() => openGuide(m.id)} onFull={() => showAnswerAs(m.id, "full")} />
+                  <GuideChooser language={m.language} onGuide={() => openGuide(m.id)} onFull={() => showAnswerAs(m.id, "full")} />
                 ) : m.view === "brief" ? (
                   <BriefAnswer
+                    language={m.language}
                     data={m.data}
                     mapOpen={mapOpen}
                     active={m.id === activeId && !override}

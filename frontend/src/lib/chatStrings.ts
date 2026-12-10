@@ -2,7 +2,7 @@ import { useLanguage, type UiLanguage } from "./i18n";
 
 /**
  * The chat page's own words (bar, start screen, composer, menu, Settings) in the three languages.
- * Answers are not translated here: GovPath replies in the language the question was typed in.
+ * GovPath's replies follow the language picked here (see REPLY below); on English it follows the question.
  */
 const CHAT = {
   en: {
@@ -34,7 +34,7 @@ const CHAT = {
     tabData: "Your data",
     language: "Language",
     languageLead: "Buttons and menus on this page.",
-    languageNote: "Answers come in the language you type your question in.",
+    languageNote: "GovPath replies in this language too. On English, it replies in the language you type in.",
     appearance: "Appearance",
     appearanceLead: "Auto follows your phone or computer.",
     light: "Light",
@@ -89,7 +89,7 @@ const CHAT = {
     tabData: "Ang data mo",
     language: "Wika",
     languageLead: "Mga button at menu sa pahinang ito.",
-    languageNote: "Sasagot ang GovPath sa wikang ginamit mo sa tanong.",
+    languageNote: "Sa wikang ito rin sasagot ang GovPath. Kapag English, sasagot ito sa wikang ginamit mo sa tanong.",
     appearance: "Itsura",
     appearanceLead: "Sinusunod ng Auto ang phone o computer mo.",
     light: "Maliwanag",
@@ -144,7 +144,7 @@ const CHAT = {
     tabData: "Imo data",
     language: "Lenggwahe",
     languageLead: "Mga button kag menu sa sini nga pahina.",
-    languageNote: "Magasabat ang GovPath sa lenggwahe nga ginagamit mo sa pamangkot.",
+    languageNote: "Sa sini man nga lenggwahe magasabat ang GovPath. Kon English, magasabat ini sa lenggwahe nga ginagamit mo sa pamangkot.",
     appearance: "Itsura",
     appearanceLead: "Ang Auto nagasunod sa imo phone ukon computer.",
     light: "Masanag",
@@ -179,4 +179,159 @@ const COMPLETE: Record<UiLanguage, ChatText> = CHAT;
 
 export function useChatText(): ChatText {
   return COMPLETE[useLanguage().language];
+}
+
+/**
+ * What GovPath itself says around an answer: the thinking lines, the chooser and the short-answer card.
+ * These follow the answer's language, so a Filipino reply never comes wrapped in English.
+ * The service records themselves (document names, steps) stay as the office publishes them.
+ */
+const REPLY = {
+  en: {
+    reading: "Reading your message",
+    searching: "Searching the GovPath reference",
+    matching: "Matching the right office",
+    checking: "Checking the sources",
+    opening: "Opening the GovPath record",
+    writing: "Writing a reply",
+    noGuess: "No match found, so no guessing",
+    record: "Here's the GovPath record for the {title}.",
+    cited: "cited answer",
+    toCheck: "source to check",
+    checkedIn: "checked in {s}s",
+    howSee: "How would you like to see it?",
+    guideMe: "Guide me step by step",
+    guideSteps: "{n} short steps, one at a time",
+    showFull: "Show the full checklist",
+    oneCard: "Everything on one card",
+    fee: "Fee",
+    time: "Processing time",
+    where: "Where to go",
+    requirements: "What to bring",
+    steps: "How to apply",
+    published: "Published service standard",
+    supplied: "Supplied estimate",
+    unpublished: "Time not published",
+    serviceStandard: "Service standard",
+    counterOnline: "Counter / online",
+    release: "End-to-end release",
+    exception: "Exception",
+    note: "Note",
+    confirmFees: "Supplied amounts need confirmation at the office.",
+    online: "Online service. No office visit needed.",
+    yourHall: "Your barangay hall",
+    onMap: "On the map",
+    showMap: "Show on map",
+    yourBarangay: "Your barangay",
+    whichBarangay: "Which barangay do you live in?",
+    chooseFrom: "Choose from {n} barangays…",
+    nextStep: "Next step",
+    planning: "Planning to get your {name}?",
+    planningLead: "See what to bring, where to go, and track it until you're ready.",
+    seeEverything: "See everything",
+    notNow: "Not now",
+    fullChecklist: "See the full {name} checklist",
+  },
+  fil: {
+    reading: "Binabasa ang mensahe mo",
+    searching: "Hinahanap sa GovPath reference",
+    matching: "Hinahanap ang tamang opisina",
+    checking: "Sinusuri ang mga source",
+    opening: "Binubuksan ang GovPath record",
+    writing: "Sumusulat ng sagot",
+    noGuess: "Walang tugma, kaya hindi kami manghuhula",
+    record: "Ito ang GovPath record para sa {title}.",
+    cited: "may source ang sagot",
+    toCheck: "suriin ang source",
+    checkedIn: "nasuri sa {s}s",
+    howSee: "Paano mo ito gustong makita?",
+    guideMe: "Gabayan ako hakbang-hakbang",
+    guideSteps: "{n} maiikling hakbang, isa-isa",
+    showFull: "Ipakita ang buong checklist",
+    oneCard: "Lahat sa iisang card",
+    fee: "Bayad",
+    time: "Tagal ng proseso",
+    where: "Saan pupunta",
+    requirements: "Ano ang dadalhin",
+    steps: "Paano mag-apply",
+    published: "Nakalathalang service standard",
+    supplied: "Tantiyang ibinigay",
+    unpublished: "Walang nakalathalang tagal",
+    serviceStandard: "Service standard",
+    counterOnline: "Sa counter / online",
+    release: "Hanggang makuha",
+    exception: "Eksepsiyon",
+    note: "Paalala",
+    confirmFees: "Kumpirmahin sa opisina ang mga halagang ibinigay.",
+    online: "Online na serbisyo. Hindi kailangang pumunta sa opisina.",
+    yourHall: "Ang barangay hall mo",
+    onMap: "Nasa mapa",
+    showMap: "Ipakita sa mapa",
+    yourBarangay: "Ang barangay mo",
+    whichBarangay: "Saang barangay ka nakatira?",
+    chooseFrom: "Pumili sa {n} barangay…",
+    nextStep: "Susunod na hakbang",
+    planning: "Balak mo bang kumuha ng {name}?",
+    planningLead: "Alamin ang dadalhin at kung saan pupunta, at subaybayan hanggang handa ka na.",
+    seeEverything: "Tingnan lahat",
+    notNow: "Hindi muna",
+    fullChecklist: "Tingnan ang buong checklist ng {name}",
+  },
+  hil: {
+    reading: "Ginabasa ang imo mensahe",
+    searching: "Ginapangita sa GovPath reference",
+    matching: "Ginapangita ang husto nga opisina",
+    checking: "Ginausisa ang mga source",
+    opening: "Ginabuksan ang GovPath record",
+    writing: "Nagasulat sang sabat",
+    noGuess: "Wala sang nagtugma, gani indi kami magtagna",
+    record: "Ari ang GovPath record para sa {title}.",
+    cited: "may source ang sabat",
+    toCheck: "usisaa ang source",
+    checkedIn: "nausisa sa {s}s",
+    howSee: "Paano mo ini luyag makita?",
+    guideMe: "Giyahan ako sa kada hakbang",
+    guideSteps: "{n} ka malip-ot nga hakbang, isa-isa",
+    showFull: "Ipakita ang bug-os nga checklist",
+    oneCard: "Tanan sa isa lang ka card",
+    fee: "Bayad",
+    time: "Kadugayon sang proseso",
+    where: "Diin makadto",
+    requirements: "Ano ang dalhon",
+    steps: "Paano mag-apply",
+    published: "Ginbantala nga service standard",
+    supplied: "Ginhatag nga banta",
+    unpublished: "Wala ginbantala ang kadugayon",
+    serviceStandard: "Service standard",
+    counterOnline: "Sa counter / online",
+    release: "Tubtob makuha",
+    exception: "Eksepsiyon",
+    note: "Pahanumdom",
+    confirmFees: "Kumpirmaha sa opisina ang mga kantidad nga ginhatag.",
+    online: "Online nga serbisyo. Indi kinahanglan magkadto sa opisina.",
+    yourHall: "Ang imo barangay hall",
+    onMap: "Ara sa mapa",
+    showMap: "Ipakita sa mapa",
+    yourBarangay: "Ang imo barangay",
+    whichBarangay: "Diin nga barangay ka nagaistar?",
+    chooseFrom: "Magpili sa {n} ka barangay…",
+    nextStep: "Masunod nga hakbang",
+    planning: "Plano mo bala magkuha sang {name}?",
+    planningLead: "Hibal-a ang dalhon kag diin makadto, kag sundan ini tubtob handa ka na.",
+    seeEverything: "Tan-awa tanan",
+    notNow: "Indi anay",
+    fullChecklist: "Tan-awa ang bug-os nga checklist sang {name}",
+  },
+} satisfies Record<UiLanguage, Record<string, string>>;
+
+export type ReplyText = (typeof REPLY)["en"];
+const REPLY_COMPLETE: Record<UiLanguage, ReplyText> = REPLY;
+
+export function replyText(language: UiLanguage): ReplyText {
+  return REPLY_COMPLETE[language];
+}
+
+/** "{name}" style placeholders */
+export function fill(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
 }
