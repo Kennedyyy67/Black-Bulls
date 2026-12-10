@@ -26,6 +26,11 @@
   background: var(--hero-bg);
   color: var(--hero-ink);
 }
+/* the open search results reach past the hero's bottom edge: stop clipping them, and lift the hero over the section below */
+.hero:has(.hero-search-results) {
+  overflow: visible;
+  z-index: 5;
+}
 /* faint grid, fading out from the top */
 .hero::before {
   content: "";
