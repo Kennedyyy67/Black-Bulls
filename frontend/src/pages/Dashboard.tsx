@@ -889,7 +889,8 @@ export default function Dashboard() {
       ? `https://www.google.com/maps/dir/?api=1&origin=${start.point.join(",")}&destination=${focus.lat},${focus.lng}&travelmode=${{ car: "driving", foot: "walking", commute: "transit" }[mode]}`
       : null;
 
-  const fresh = !msgs.some((m) => m.role === "user");
+  // not "any question yet": a /ask?service= link adds only the reply, and that is a chat too
+  const fresh = !msgs.length;
   const hello = useGreeting();
 
   // the start screen's placeholder cycles through real questions while the box is empty
